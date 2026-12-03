@@ -1,0 +1,16 @@
+import json,sys,re
+src='/mnt/project-files/stop-in-tracker/stop-in-tracker-local.html'
+cfg=json.load(open('config.json')) if __import__('os').path.exists('config.json') else {"url":"","key":""}
+s=open(src).read()
+i=s.index('window.__SEED__=');j=i+len('window.__SEED__=')
+_,end=json.JSONDecoder().raw_decode(s,j)
+assert s[end]==';'
+s=s[:i]+s[end+1:]
+a=s.index('<script>/* Local copy:');b=s.index('</script>',a)+len('</script>')
+shim=open('cloud_shim.js').read()
+s=s[:a]+'<script>window.__SB__='+json.dumps(cfg)+';</script><script>'+shim+'</script>'+s[b:]
+s=s.replace('<title>Stop-In Tracker (local)</title>','<title>Stop-In Tracker</title>',1)
+t="const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude account and try again in a moment.')},10000);"
+assert s.count(t)==1; s=s.replace(t,"const timer=null;")
+assert '__SEED__' not in s and 'Branthaven' not in s and 'stephensons.ca' not in s, 'client data leaked'
+open('index.html','w').write(s);print(len(s))
