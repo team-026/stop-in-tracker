@@ -1506,10 +1506,12 @@ body.swopen{overflow:hidden}
 .tkpill{all:unset;cursor:pointer;display:block;font:600 11.5px/1.25 Inter,sans-serif;border-radius:6px;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:4px solid}
 .tkpill.over{background:#fde3e1;color:#9b1c13;border-color:#d2483f}.tkpill.soon{background:#ffe7cf;color:#8a4200;border-color:#f08a24}.tkpill.week{background:#fff5c2;color:#6b5600;border-color:#e0bb20}.tkpill.later{background:#dff3e4;color:#17602f;border-color:#2f9e55}.tkpill.fin{background:#eee;color:#777;border-color:#bbb;text-decoration:line-through}
 #tkNoDue{margin-top:16px}
-#tkAgenda{display:none}.tkag{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;margin-top:6px;border-radius:12px;background:#fff;border:1px solid var(--line);border-left:5px solid #bbb}
+.tkag{color:var(--ink,#1b1b1b)}.tacts a.btn{min-height:0;padding:5px 11px;font-size:12px}.tkag a.btn{min-height:0;padding:6px 12px;font-size:12.5px}
+.tkagb{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;flex:1;min-width:0}.tkag .btn{flex:none}
+.tkag{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%;padding:9px 10px;margin-top:6px;border-radius:12px;background:#fff;border:1px solid var(--line);border-left:5px solid #bbb}
 .tkag.over{border-left-color:#d2483f}.tkag.soon{border-left-color:#f08a24}.tkag.week{border-left-color:#e0bb20}.tkag.later{border-left-color:#2f9e55}.tkag.fin{border-left-color:#c9c9c9;opacity:.8}
 .tkagd{font:600 12.5px Inter,sans-serif;color:var(--muted);flex:none;width:52px}.tkagt{flex:1;min-width:0;font-weight:600;font-size:14px}.tkagt small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
-@media(max-width:700px){#tkAgenda{display:block}#tkNew{display:none}.tkday{min-height:58px;padding:3px}.tkpill{font-size:10.5px;padding:2px 3px;border-left-width:3px}.tkdates,.tkdesc,.tkacts{margin-left:0}}
+@media(max-width:700px){#tkNew{display:none}.tkagb{flex:1 1 100%;flex-wrap:wrap;row-gap:4px}.tkagt{flex:1 1 150px}.tkagb .tku{margin-left:62px}.tkag a.btn{margin:0 0 0 62px}.tkday{min-height:58px;padding:3px}.tkpill{font-size:10.5px;padding:2px 3px;border-left-width:3px}.tkdates,.tkdesc,.tkacts{margin-left:0}}
 .qsubrow{display:flex;gap:6px;align-items:center;margin-top:6px}.qsubrow input{flex:1;min-width:0;width:auto}.qsubrow button{flex:none;min-height:0;padding:6px 11px;font-weight:700}
 .tasks li{flex-wrap:wrap}.tasks li .tx{flex:1 1 210px}.tacts{margin-left:auto}
 .attncard{border-left:5px solid #d2483f!important}
@@ -3309,6 +3311,8 @@ S.tk={mode:'list',show:'open',q:'',y:new Date().getFullYear(),m:new Date().getMo
 const tkUrg=x=>{if(x.status==='done')return 'fin';if(!x.due)return 'none';const n=days(x.due,today());return n<0?'over':n<=2?'soon':n<=7?'week':'later'};
 const TKL={over:'Overdue',soon:'Due soon',week:'This week',later:'Later',none:'No due date',fin:'Done'};
 const tkWhen=x=>{const u=tkUrg(x);if(u==='fin')return x.cancelled?'Cancelled '+fmt(x.doneAt):'Done '+fmt(x.doneAt);if(u==='none')return 'No due date';const n=days(x.due,today());return n<0?`${-n} day${n===-1?'':'s'} overdue`:n===0?'Due today':n===1?'Due tomorrow':`Due in ${n} days`};
+const tkStop=x=>{const st=x.siteId&&S.stops.find(s=>s.id===x.siteId);if(st&&(st.address||hasPin(st)))return st;const k=ckey(x.company);return k?S.stops.find(s=>ckey(s.company)===k&&hasPin(s))||S.stops.find(s=>ckey(s.company)===k&&s.address):null};
+const tkDir=x=>{const st=tkStop(x);return st?`<a class="btn small" href="${esc(gDir(st))}" target="_blank" rel="noopener" title="${esc(st.address||'Directions')}">Directions</a>`:''};
 const tkCreated=x=>x.asked||String(x.createdAt||'').slice(0,10);
 function tkFiltered(){const q=S.tk.q.trim().toLowerCase();return S.tasks.filter(x=>S.tk.show==='all'||(S.tk.show==='done')===(x.status==='done')).filter(x=>!q||[x.title,x.company,x.details,x.requestedBy,x.doneNote,x.assignedBy].join(' ').toLowerCase().includes(q))}
 function tkCard(x){const u=tkUrg(x),done=x.status==='done',site=x.siteId&&S.stops.find(s=>s.id===x.siteId);
@@ -3318,7 +3322,7 @@ function tkCard(x){const u=tkUrg(x),done=x.status==='done',site=x.siteId&&S.stop
     <span class="tku ${u}">${esc(tkWhen(x))}</span></div>
     <div class="tkdates"><span>Created <b>${esc(fmt(tkCreated(x))||'?')}</b></span><span>Due <b>${esc(x.due?fmt(x.due):'not set')}</b></span>${x.requestedBy?`<span>Asked by <b>${esc(x.requestedBy)}</b></span>`:''}${x.rep?`<span>Rep <b>${esc(repDisp?repDisp(x.rep):x.rep)}</b></span>`:''}</div>
     ${x.details?`<div class="tkdesc">${esc(x.details)}</div>`:''}${done&&x.doneNote?`<div class="tkdesc" style="color:var(--muted)">${esc(x.doneNote)}</div>`:''}
-    <div class="tacts tkacts">${!done&&window.__cloud?`<button type="button" class="small" data-tassign="${esc(x.id)}" title="Send this task to a teammate">👋 Assign</button>`:''}<button type="button" class="small" data-tedit="${esc(x.id)}">Edit</button><button type="button" class="small danger" data-tdel2="${esc(x.id)}">Delete</button></div></div>`}
+    <div class="tacts tkacts">${done?'':tkDir(x)}${!done&&window.__cloud?`<button type="button" class="small" data-tassign="${esc(x.id)}" title="Send this task to a teammate">👋 Assign</button>`:''}<button type="button" class="small" data-tedit="${esc(x.id)}">Edit</button><button type="button" class="small danger" data-tdel2="${esc(x.id)}">Delete</button></div></div>`}
 const tkSort=(a,b)=>(a.status==='done')-(b.status==='done')||(a.status==='done'?String(b.doneAt).localeCompare(String(a.doneAt)):(!a.due)-(!b.due)||String(a.due).localeCompare(String(b.due)))||String(a.title).localeCompare(String(b.title));
 function rTasks(){const T=S.tk;$$('[data-tkmode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tkmode===T.mode));$$('[data-tkshow]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tkshow===T.show));
   if($('#tkQ').value!==T.q&&document.activeElement!==$('#tkQ'))$('#tkQ').value=T.q;
@@ -3331,7 +3335,7 @@ function rTasks(){const T=S.tk;$$('[data-tkmode]').forEach(b=>b.setAttribute('ar
   for(let i=0;i<42;i++){const d=addDays(i,start),dd=new Date(d+'T12:00'),inM=dd.getMonth()===T.m,a=by[d]||[];
     h+=`<div class="tkday${inM?'':' out'}${d===tdy?' now':''}" data-tkday="${d}"><div class="tkdn">${dd.getDate()}</div>${a.map(x=>`<button type="button" class="tkpill ${tkUrg(x)}" data-tedit="${esc(x.id)}" title="${esc((x.title||'Task')+(x.company?' · '+x.company:''))}">${esc(x.title||'Task')}</button>`).join('')}</div>`}
   $('#tkGrid').innerHTML=h;const nd=ts.filter(x=>!x.due),mk=`${T.y}-${String(T.m+1).padStart(2,'0')}`,inm=ts.filter(x=>x.due&&x.due.startsWith(mk));
-  $('#tkAgenda').innerHTML=inm.length?`<h3 class="tkgh" style="margin-top:14px">Due this month <span>${inm.length}</span></h3>`+inm.map(x=>`<button type="button" class="tkag ${tkUrg(x)}" data-tedit="${esc(x.id)}"><span class="tkagd">${esc(fmt(x.due))}</span><span class="tkagt">${esc(x.title||'Task')}${x.company?`<small>${esc(x.company)}</small>`:''}</span><span class="tku ${tkUrg(x)}">${esc(tkWhen(x))}</span></button>`).join(''):'';
+  $('#tkAgenda').innerHTML=inm.length?`<h3 class="tkgh" style="margin-top:14px">Due this month <span>${inm.length}</span></h3>`+inm.map(x=>`<div class="tkag ${tkUrg(x)}"><button type="button" class="tkagb" data-tedit="${esc(x.id)}"><span class="tkagd">${esc(fmt(x.due))}</span><span class="tkagt">${esc(x.title||'Task')}${x.company?`<small>${esc(x.company)}</small>`:''}</span><span class="tku ${tkUrg(x)}">${esc(tkWhen(x))}</span></button>${tkDir(x)}</div>`).join(''):'';
   $('#tkNoDue').innerHTML=nd.length?`<div class="tkgroup"><h3 class="tkgh none">No due date <span>${nd.length}</span></h3>${nd.map(tkCard).join('')}</div>`:''}
 document.addEventListener('click',e=>{const T=e.target;const m=T.closest('[data-tkmode]');if(m){S.tk.mode=m.dataset.tkmode;rTasks();return}
   const sh=T.closest('[data-tkshow]');if(sh){S.tk.show=sh.dataset.tkshow;rTasks();return}
