@@ -85,7 +85,7 @@
 
   /* ---------- tag a teammate on a site ---------- */
   function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-  var TF=['company','address','status','scope','duration','firstCall','secondCall','rentalCo','contactName','contactPhone','contactEmail','onsite','notes'];
+  var TF=['company','address','status','scope','duration','firstCall','secondCall','rentalCo','contactName','contactPhone','contactEmail','onsite','notes','siteName','budget','startDate','endDate','siteNotes'];
   function edVal(f){var e=document.getElementById('f-'+f);return e?String(e.value||'').trim():''}
   async function teammates(){var r=await rest('GET','?select=id,email,name&order=email',null,null,'profiles');return (await r.json()).filter(function(p){return p.id!==uid})}
   async function openTag(saved){if(view&&view!==uid){alert('Switch back to “My dashboard” to tag a teammate.');return}

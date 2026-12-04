@@ -86,7 +86,7 @@
 
   /* ---------- tag a teammate on a site ---------- */
   function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-  var TF=['company','address','status','scope','duration','firstCall','secondCall','rentalCo','contactName','contactPhone','contactEmail','onsite','notes'];
+  var TF=['company','address','status','scope','duration','firstCall','secondCall','rentalCo','contactName','contactPhone','contactEmail','onsite','notes','siteName','budget','startDate','endDate','siteNotes'];
   function edVal(f){var e=document.getElementById('f-'+f);return e?String(e.value||'').trim():''}
   async function teammates(){var r=await rest('GET','?select=id,email,name&order=email',null,null,'profiles');return (await r.json()).filter(function(p){return p.id!==uid})}
   async function openTag(saved){if(view&&view!==uid){alert('Switch back to “My dashboard” to tag a teammate.');return}
@@ -1334,6 +1334,81 @@ main{padding-bottom:120px}
 .drawer form{border-radius:0}
 }
 
+/* ---- Sites tab: site cards + site window (Dec 2026) ---- */
+.sitebar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin:0 0 12px}
+.sitebar .hint{margin:0;font-size:13.5px}
+.sitebar select{width:auto;min-height:36px;padding:6px 12px;font-size:13.5px}
+#siteList{display:grid;gap:12px}
+.scard{background:var(--card);border:1px solid transparent;border-radius:var(--r,20px);box-shadow:var(--shadow);padding:16px 18px;cursor:pointer;display:grid;gap:9px;text-align:left}
+.scard:hover{border-color:var(--border)}
+.scard:focus-visible{outline:3px solid rgba(244,110,88,.45);outline-offset:2px}
+.sc-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.scard h3{margin:0;font:600 17px/1.3 Inter,sans-serif;letter-spacing:-.015em;color:var(--ink)}
+.scard h3.noaddr{color:var(--muted);font-weight:500}
+.sc-name{font-size:13.5px;color:var(--muted);margin-top:2px}
+.sc-st{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.sc-custs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sc-lbl{font-size:12.5px;color:var(--muted);margin-right:2px}
+.cchip{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;background:var(--soft);color:var(--ink);font-size:13.5px;font-weight:600;text-decoration:none;line-height:1.3}
+.cchip:hover{background:var(--accSoft);color:var(--accInk)}
+.cchip .gcb{margin-left:0}
+.sc-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);align-items:center}
+.sc-meta b{color:var(--ink);font-weight:600}
+.sc-meta b.over{color:var(--bad)}
+body.swopen{overflow:hidden}
+.sitewin{position:fixed;inset:0;z-index:1900;background:rgba(25,26,24,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:24px}
+.swbox{background:var(--card);width:min(920px,100%);max-height:100%;overflow-y:auto;border-radius:28px;box-shadow:0 20px 60px rgba(25,26,24,.25);padding:0 26px 26px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.swhead{position:sticky;top:0;z-index:3;background:var(--card);display:flex;gap:12px;align-items:flex-start;padding:22px 0 12px;border-bottom:1px solid var(--line)}
+.swhead>div{flex:1;min-width:0}
+.swhead h2{margin:2px 0 0;font:500 26px/1.15 Inter,sans-serif;letter-spacing:-.03em;overflow-wrap:anywhere}
+.swhead h2.noaddr{color:var(--muted)}
+.swkick{font-size:12.5px;color:var(--muted);font-weight:500}
+.swname{font-size:15px;color:var(--muted);margin-top:3px}
+.swx{flex:0 0 auto;font-size:18px!important;width:40px;height:40px;padding:0!important;border:1px solid var(--line)!important}
+.swacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.swsec{margin-top:20px}
+.swsec>h3,.swsech h3{font:600 17px Inter,sans-serif;letter-spacing:-.015em;margin:0}
+.swsech{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.swhint{font-size:12.5px;color:var(--muted);margin-top:3px}
+.swgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 14px}
+.swgrid>div{grid-column:span 2;min-width:0}
+.swgrid>.c3{grid-column:span 3}.swgrid>.full{grid-column:1/-1}
+.swgrid textarea{min-height:70px}
+.swpin{display:flex;gap:8px}.swpin input{flex:1;min-width:0}
+.swpinb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.swmsg{font-size:12.5px;color:var(--muted);margin-top:5px;min-height:0}
+.swmsg.warn{color:#b42318;font-weight:600}
+.swc{border:1px solid var(--line);border-radius:20px;padding:14px 16px 16px;margin-top:12px;scroll-margin-top:110px}
+.swc.gc{border:1.5px solid var(--ink)}
+.hl{animation:swhl 1.6s ease-out}
+@keyframes swhl{0%{box-shadow:0 0 0 4px rgba(244,110,88,.45)}100%{box-shadow:0 0 0 4px rgba(244,110,88,0)}}
+.swchd{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.swcname{font:600 19px/1.25 Inter,sans-serif;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.swcname:hover{color:var(--accInk);text-decoration:underline}
+.swcname small{font:500 12.5px Inter,sans-serif;color:var(--accInk);margin-left:4px;white-space:nowrap}
+.gctog{display:inline-flex;gap:7px;align-items:center;font-size:13.5px;font-weight:600;margin-left:auto;padding:6px 12px;border-radius:999px;background:var(--soft);cursor:pointer;user-select:none}
+.gctog input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
+.swc .ql{margin-top:10px}
+.swtel{display:flex;gap:6px}.swtel input{flex:1;min-width:0}.swtel a{flex:0 0 auto}
+.swtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.swcacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.swcacts .sp{flex:1}
+.swadd{border:1.5px dashed var(--border);border-radius:20px;padding:14px 16px;margin-top:12px}
+.swadd .row{gap:8px;margin-top:8px}
+.swempty{color:var(--muted);font-size:14px;margin-top:10px}
+@media(max-width:640px){
+.sitewin{padding:0;align-items:stretch}
+.swbox{border-radius:0;width:100%;height:100%;max-height:none;padding:0 16px calc(28px + env(safe-area-inset-bottom,0px))}
+.swhead{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+.swhead h2{font-size:22px}
+.swgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.swgrid>div,.swgrid>.c3{grid-column:1/-1}.swgrid>.m1{grid-column:span 1}
+.swbox input,.swbox select,.swbox textarea{font-size:16px}
+.gctog{margin-left:0}
+.scard{padding:14px 15px}
+.sc-top{flex-direction:column;gap:6px}.sc-st{justify-content:flex-start}
+}
+
 </style>
 
 <datalist id="tagList"></datalist><datalist id="rentList"><option>Unknown</option><option>Stephensons</option><option>United Rentals</option><option>Sunbelt</option><option>Cooper</option><option>Battlefield</option><option>Herc</option><option>RS Bulk Propane</option><option>Super Saver</option><option>Owns equipment</option></datalist>
@@ -1413,12 +1488,11 @@ main{padding-bottom:120px}
   <!-- SITES -->
   <section class="wrap" data-v="sites" hidden>
     <div class="filters">
-      <input id="q" type="search" placeholder="Search company, address, contact, scope, notes" aria-label="Search">
+      <input id="q" type="search" placeholder="Search address, site name, customer, contact, notes" aria-label="Search">
       <select id="fRep" aria-label="Rep"></select><select id="fStatus" aria-label="Status"></select><select id="fTag" aria-label="Tag"></select><select id="fComp" aria-label="Rental company"></select>
     </div>
-    <div class="card scroll"><table class="stack" id="tbl"><thead><tr>
-      <th data-k="company">Company</th><th data-k="address">Site</th><th data-k="rep">Rep</th><th data-k="status">Status</th><th data-k="firstCall">Rentals (1st / 2nd)</th><th data-k="lastTouch">Last touch</th><th data-k="nextFollow">Next follow-up</th>
-    </tr></thead><tbody></tbody></table></div>
+    <div class="sitebar"><span class="hint" id="siteCount"></span><label class="row" style="gap:6px;font-size:13.5px;font-weight:500;color:var(--muted)">Sort by <select id="fSort" aria-label="Sort sites"><option value="next">Next follow-up</option><option value="last">Last touch (newest)</option><option value="addr">Address A to Z</option><option value="cust">Customer A to Z</option><option value="status">Status</option><option value="start">Start date</option><option value="budget">Budget (largest)</option></select></label></div>
+    <div id="siteList"></div>
   </section>
 
   <!-- CUSTOMERS -->
@@ -1477,6 +1551,9 @@ main{padding-bottom:120px}
 
 <div id="tray" hidden><span id="trayTxt"></span><button type="button" class="small" id="trayClear">Clear</button><a class="btn primary small" id="trayGo" target="_blank" rel="noopener">Open route in Google Maps</a></div>
 
+<!-- SITE WINDOW -->
+<div class="sitewin" id="siteWin" hidden role="dialog" aria-modal="true" aria-labelledby="swHead"><div class="swbox" id="swBox"></div></div>
+
 <!-- STOP EDITOR -->
 <div class="drawer" id="drawer" hidden>
   <form id="ed" novalidate>
@@ -1488,6 +1565,7 @@ main{padding-bottom:120px}
     <div id="custHint" class="hint" hidden></div>
     <div id="sitePickRow" hidden><label class="l" for="f-sitePick">Which site?</label><select id="f-sitePick"></select></div>
     <label class="l" for="f-address">Job site address</label><input id="f-address" placeholder="Street, town" autocomplete="off">
+    <label class="l" for="f-siteName">Site name <span class="muted">(optional)</span></label><input id="f-siteName" placeholder="e.g. Georgetown South, Phase 2" autocomplete="off">
     <label class="l" for="f-pin">Map pin</label>
     <div class="row" style="flex-wrap:nowrap"><input id="f-pin" placeholder="Paste lat, lng or a Google Maps link" autocomplete="off"><button type="button" id="pickBtn">Pick on map</button></div>
     <div class="row" style="margin-top:6px;gap:6px"><button type="button" class="small" id="pinFromAddr">📍 Pin from address</button><button type="button" class="small" id="addrFromPin">🏠 Address from pin</button></div>
@@ -1502,6 +1580,11 @@ main{padding-bottom:120px}
     <label class="l" for="f-rentalCo">Other rental companies on site</label><input id="f-rentalCo" placeholder="Anyone else with equipment there">
     <div class="sugg" id="compSugg"></div>
     <label class="l">Tags</label><div class="tagbox" id="tagbox"><input id="tagIn" placeholder="Add a tag" aria-label="Add a tag"></div><div class="sugg" id="tagSugg"></div>
+    <div class="sect">Project</div>
+    <div class="half"><label class="l" for="f-budget">Project budget</label><input id="f-budget" inputmode="decimal" placeholder="e.g. 2500000 or 2.5M" autocomplete="off"></div>
+    <div class="half"><label class="l" for="f-startDate">Start date</label><input id="f-startDate" type="date"></div>
+    <div class="half"><label class="l" for="f-endDate">End date</label><input id="f-endDate" type="date"></div>
+    <label class="l" for="f-siteNotes">Site notes <span class="muted">(shared by everyone on this site)</span></label><textarea id="f-siteNotes" style="min-height:56px"></textarea>
     <div class="sect">People</div>
     <div class="check" id="contactAsk" hidden style="margin-top:10px">New site: who's the site contact? Add their name, phone and email so they land in the customer's profile.</div>
     <div class="half"><label class="l" for="f-contactName">Contact name</label><input id="f-contactName"></div>
@@ -1649,7 +1732,8 @@ main{padding-bottom:120px}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PAL=['#e8590c','#2f63c9','#2f8a4c','#9c4dcc','#c42f1f','#0e7c86','#5b4bc4','#b7791f','#d6336c','#5f6368'];
-const FIELDS=['company','address','rep','status','firstCall','secondCall','rentalCo','followEvery','followStart','contactName','contactPhone','contactEmail','onsite','scope','duration','lastTouch','nextFollow','notes','check'];
+const FIELDS=['company','address','rep','status','firstCall','secondCall','rentalCo','followEvery','followStart','contactName','contactPhone','contactEmail','onsite','scope','duration','lastTouch','nextFollow','notes','check','siteName','budget','startDate','endDate','siteNotes'];
+const SITEF=['siteName','budget','startDate','endDate','siteNotes'];
 const STL={Active:'Active job',Upcoming:'To visit',Watching:'Watching (dormant)',Touchpoint:'Customer touchpoint',Closed:'Closed'};
 const EVL={'7':'Weekly','14':'Every 2 weeks','21':'Every 3 weeks','30':'Monthly','60':'Every 2 months','90':'Every 3 months'};
 const STAGES=[['lead','Lead','#1c64d6'],['quoted','Quoted','#f26a1b'],['won','Won','#2b8a3e'],['lost','Lost','#868e96']];
@@ -1703,6 +1787,11 @@ function groupsOf(){const sig=S.stops.map(s=>s.id+'|'+s.address+'|'+s.lat+'|'+s.
   GRP={sig,of,groups,src:S.stops};return GRP}
 const grpOf=s=>{const g=groupsOf(),k=g.of.get(s.id);return k?g.groups.get(k):null};
 const roleBadge=s=>{const m=grpOf(s);if(!m)return '';return s.isGC?'<span class="gcb">GC</span>':m.some(x=>x.isGC)?'<span class="subb">Sub</span>':''};
+const siteOf=s=>grpOf(s)||[s];
+const siteVal=(m,f)=>{for(const x of m)if(x[f]!=null&&String(x[f]).trim()!=='')return x[f];return ''};
+const siteHead=m=>siteVal(m,'address')||siteVal(m,'siteName')||(m.some(hasPin)?'Map pin only, no address':'No address');
+const budgetNum=v=>{const t=String(v??'').toLowerCase().replace(/[$,\s]/g,'');const r=t.match(/^(\d+(?:\.\d+)?)([km]|mil|million)?$/);if(!r)return null;return +r[1]*({k:1e3,m:1e6,mil:1e6,million:1e6}[r[2]]||1)};
+const budgetTxt=v=>{const n=budgetNum(v);return n==null?String(v):n>=1e6?'$'+(+(n/1e6).toFixed(2)).toLocaleString()+'M':money(n)};
 const ckey=n=>(String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'unnamed').slice(0,120);
 const stopTouches=s=>{const h=[...(s.history||[])];if(s.lastTouch&&!h.some(x=>x.date===s.lastTouch))h.push({date:s.lastTouch,contact:s.contactName});return h};
 const allTouches=()=>{const out=[];S.stops.forEach(s=>stopTouches(s).forEach(t=>out.push({...t,company:s.company,rep:s.rep,site:s.address})));S.custs.forEach(c=>(c.touches||[]).forEach(t=>out.push({...t,company:c.name,rep:c.rep,site:t.kind||'Call / other'})));return out};
@@ -1741,7 +1830,7 @@ function fitAll(){const pts=S.stops.filter(hasPin).map(s=>[+s.lat,+s.lng]).filte
 function fitOnce(){if(fitted||$('[data-v=map]').hidden||$('#map').clientWidth<50)return;if(fitAll())fitted=true}
 const FitCtl=L.Control.extend({options:{position:'topleft'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar');const a=L.DomUtil.create('a','',d);a.href='#';a.title='Show all pins';a.setAttribute('role','button');a.setAttribute('aria-label','Show all pins');a.innerHTML='&#10530;';a.style.fontSize='16px';L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);L.DomEvent.stopPropagation(e);try{fitted=false;render();fitAll()}catch(err){mapErr('zoom',err)}});return d}});
 new FitCtl().addTo(map);
-map.on('popupopen',e=>e.popup.getElement().querySelectorAll('[data-pedit]').forEach(a=>a.onclick=ev=>{ev.preventDefault();openEd(a.dataset.pedit)}));
+map.on('popupopen',e=>e.popup.getElement().querySelectorAll('[data-pedit]').forEach(a=>a.onclick=ev=>{ev.preventDefault();openSite(a.dataset.pedit)}));
 
 /* ---------- filters ---------- */
 function fillStatus(sel,extra){const v=sel.value;sel.innerHTML='<option value="">All statuses</option>'+(extra?'<option value="overdue">Follow-up overdue</option><option value="missing">Missing address or pin</option>':'')+Object.entries(STL).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');sel.value=v}
@@ -1759,6 +1848,7 @@ function render(){
   $('#bToday').hidden=!(od+dt);$('#bToday').textContent=od+dt;$('#bSites').hidden=!S.stops.length;$('#bSites').textContent=S.stops.length;
   try{({today:rToday,calendar:rCal,map:rMap,sites:rSites,customers:rCust,deals:rDeals,competitors:rComp,reports:rReports,reps:rReps})[S.view]()}catch(err){console.error(err);toast('Something went wrong showing this page: '+(err&&err.message||err))}
   renderTray();
+  if(S.sw&&!$('#siteWin').hidden)swRefresh();
 }
 const quickBtns=id=>QUICK.map(k=>`<button type="button" class="small" data-ql="${esc(id)}" data-k="${esc(k)}">${esc(k)}</button>`).join('');
 function rToday(){{const off=S.stops.filter(pinOff),w=$('#pinWarn');w.hidden=!off.length;if(off.length)w.innerHTML=`<b>⚠ ${off.length} map pin${off.length>1?'s are':' is'} outside Ontario.</b> Check ${off.map(x=>`<a href="#" data-open="${esc(x.id)}" style="color:inherit;font-weight:600">${esc(x.company||x.address||'a site')}</a>`).join(', ')}.`}
@@ -1800,24 +1890,27 @@ function rSites(){
   repOpts($('#fRep'),'<option value="">All reps</option><option value="__none">No rep yet</option>',$('#fRep').value);
   const tags=[...new Set(S.stops.flatMap(s=>s.tags||[]))].sort(),tv=$('#fTag').value;$('#fTag').innerHTML='<option value="">All tags</option>'+tags.map(t=>`<option>${esc(t)}</option>`).join('');$('#fTag').value=tv;
   const cv=$('#fComp').value,cs=[...new Set(S.stops.flatMap(compsOf))].sort();$('#fComp').innerHTML='<option value="">All rental companies</option>'+cs.map(t=>`<option>${esc(t)}</option>`).join('');$('#fComp').value=cv;
-  const list=sorted(S.stops.filter(s=>match(s,$('#q').value.trim().toLowerCase(),$('#fRep').value,$('#fStatus').value,$('#fTag').value,$('#fComp').value)));
-  const row=(s,stk)=>`<tr class="click${stk?' stk':''}${stk===2?' stkend':''}" data-open="${esc(s.id)}"><td data-l="Company"><div><b>${esc(s.company)}</b>${roleBadge(s)}${s.contactName?`<div class="muted" style="font-size:12.5px">${esc(s.contactName)}${s.contactPhone?' · '+esc(s.contactPhone):''}</div>`:''}${(s.tags||[]).length?'<div class="row" style="margin-top:4px">'+s.tags.map(tagHtml).join('')+'</div>':''}</div></td>
-    <td data-l="Site"><div>${esc(s.address)}${missing(s)?'<div class="row" style="margin-top:4px">'+flags(s)+'</div>':''}</div></td><td data-l="Rep" data-noopen="1"><select class="inl" data-inl="rep" data-id="${esc(s.id)}" aria-label="Rep for ${esc(s.company)}"><option value="">No rep yet</option>${assignNames(s.rep).map(n=>`<option value="${esc(n)}" ${n===s.rep?'selected':''}>${esc(repLabel(n))}</option>`).join('')}</select></td><td data-l="Status"><span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span></td>
-    <td data-l="Rentals"><div class="calls">${callsHtml(s)}</div></td>
-    <td data-l="Last touch" class="d" data-noopen="1"><input type="date" class="inl" data-inl="lastTouch" data-id="${esc(s.id)}" value="${esc(s.lastTouch||'')}" aria-label="Last touch for ${esc(s.company)}"></td><td data-l="Next follow-up" class="d" data-noopen="1"><input type="date" class="inl ${overdue(s)?'over':''}" data-inl="nextFollow" data-id="${esc(s.id)}" value="${esc(s.nextFollow||'')}" aria-label="Next follow-up for ${esc(s.company)}"></td></tr>`;
-  const done=new Set(),out=[];
-  for(const s of list){if(done.has(s.id))continue;const m=grpOf(s);
-    if(!m){out.push(row(s));continue}
-    const shown=m.filter(x=>list.includes(x));shown.forEach(x=>done.add(x.id));const gc=m.find(x=>x.isGC);const addr=m.find(x=>x.address)?.address||'';
-    if(out.length)out.push('<tr class="gap" aria-hidden="true"><td colspan="7"></td></tr>');
-    out.push(`<tr class="grp" data-noopen="1"><td colspan="7"><div class="ghd"><b>📍 Shared site</b><span>${esc(addr||'Same map pin')}</span><span class="muted">${m.length} companies${shown.length<m.length?` · ${shown.length} match your search`:''}</span>
-      <label class="row" style="gap:6px;font-weight:600;font-size:13.5px">General contractor <select data-gcset="${esc(m.map(x=>x.id).join(','))}" aria-label="General contractor"><option value="">${gc?'None':'Which one is the GC?'}</option>${m.map(x=>`<option value="${esc(x.id)}" ${x.isGC?'selected':''}>${esc(x.company)}</option>`).join('')}</select></label>${gc?'':'<span class="flag">GC not set</span>'}</div></td></tr>`);
-    shown.forEach((x,i)=>out.push(row(x,i===shown.length-1?2:1)));out.push('<tr class="gap" aria-hidden="true"><td colspan="7"></td></tr>')}
-  $('#tbl tbody').innerHTML=out.length?out.join('')
-    :`<tr><td colspan="7" class="muted">${S.loaded?'No sites match.':'Loading…'}</td></tr>`;
-  $$('#tbl th').forEach(th=>{th.classList.toggle('asc',th.dataset.k===S.sort.k&&S.sort.d===1);th.classList.toggle('desc',th.dataset.k===S.sort.k&&S.sort.d===-1)});
+  if(!S.loaded){$('#siteList').innerHTML='<div class="card empty"><b>Loading…</b></div>';$('#siteCount').textContent='';return}
+  const q=$('#q').value.trim().toLowerCase(),hit=S.stops.filter(s=>match(s,q,$('#fRep').value,$('#fStatus').value,$('#fTag').value,$('#fComp').value));
+  const seen=new Set(),sites=[];for(const s of hit){const m=siteOf(s);const k=m[0].id;if(seen.has(k))continue;seen.add(k);sites.push(m)}
+  const ST=Object.keys(STL),openM=m=>m.filter(isOpen),nextOf=m=>openM(m).map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',lastOf=m=>m.map(x=>x.lastTouch).filter(Boolean).sort().pop()||'';
+  const key={next:m=>nextOf(m),last:m=>lastOf(m),addr:m=>siteHead(m).toLowerCase(),cust:m=>String(m[0].company||'').toLowerCase(),status:m=>String(Math.min(...m.map(x=>ST.indexOf(x.status||'Active')))),start:m=>siteVal(m,'startDate'),budget:m=>{const n=budgetNum(siteVal(m,'budget'));return n==null?'':String(1e15-n).padStart(17,'0')}}[$('#fSort').value]||(m=>nextOf(m));
+  const desc=$('#fSort').value==='last';
+  sites.sort((A,B)=>{const x=key(A),y=key(B);if(!x&&y)return 1;if(x&&!y)return -1;return x.localeCompare(y,undefined,{numeric:true})*(desc?-1:1)||siteHead(A).localeCompare(siteHead(B))});
+  const nc=sites.reduce((n,m)=>n+m.length,0);
+  $('#siteCount').textContent=sites.length?`${sites.length} site${sites.length>1?'s':''} · ${nc} customer${nc>1?'s':''} on them`:'';
+  $('#siteList').innerHTML=sites.length?sites.map(m=>{const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),nx=nextOf(m),ls=lastOf(m),bud=siteVal(m,'budget'),sd=siteVal(m,'startDate'),ed=siteVal(m,'endDate');
+    const sts=[...new Set(m.map(x=>x.status||'Active'))],reps=[...new Set(m.map(x=>x.rep).filter(Boolean))],od=m.some(overdue),tg=[...new Set(m.flatMap(x=>x.tags||[]))],fl=[...new Set(m.map(flags).filter(Boolean))];
+    return `<article class="scard" data-site="${esc(m[0].id)}" tabindex="0" role="button" aria-label="Open site ${esc(siteHead(m))}">
+      <div class="sc-top"><div><h3 class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h3>${nm&&addr?`<div class="sc-name">${esc(nm)}</div>`:''}</div><div class="sc-st">${sts.map(x=>`<span class="pill ${esc(x)}">${esc(STL[x]||x)}</span>`).join('')}</div></div>
+      <div class="sc-custs"><span class="sc-lbl">${m.length>1?'Customers':'Customer'}</span>${m.map(x=>`<a href="#" class="cchip" data-cust="${esc(ckey(x.company))}" title="Open ${esc(x.company||'this customer')}’s profile">${esc(x.company||'Company unknown')}${x.isGC?'<span class="gcb">GC</span>':''}</a>`).join('')}${m.length>1&&!m.some(x=>x.isGC)?'<span class="flag">GC not set</span>':''}</div>
+      <div class="sc-meta">${reps.length?reps.map(repChip).join(''):repChip('')}<span>Next <b class="${od?'over':''}">${esc(nx?rel(nx):'not set')}</b></span><span>Last touch <b>${esc(fmt(ls)||'none')}</b></span>${bud?`<span>Budget <b>${esc(budgetTxt(bud))}</b></span>`:''}${sd||ed?`<span>${esc(sd?fmt(sd):'?')} to ${esc(ed?fmt(ed):'?')}</span>`:''}</div>
+      ${tg.length||fl.length?`<div class="row" style="gap:6px">${tg.map(tagHtml).join('')}${fl.join('')}</div>`:''}
+    </article>`}).join(''):`<div class="card empty"><b>No sites match</b>Try clearing the search or filters.</div>`;
 }
-$('#tbl thead').onclick=e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;S.sort=S.sort.k===k?{k,d:-S.sort.d}:{k,d:1};render()};
+$('#fSort').addEventListener('input',render);
+$('#siteList').addEventListener('click',e=>{if(e.target.closest('[data-cust]'))return;const c=e.target.closest('[data-site]');if(c)openSite(c.dataset.site,true)});
+$('#siteList').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-site]')){e.preventDefault();openSite(e.target.dataset.site,true)}});
 ['#q','#fRep','#fStatus','#fTag','#fComp','#mq','#mRep','#mStatus','#cq','#cRep','#cTag','#cPhase','#cSort'].forEach(x=>$(x).addEventListener('input',render));
 
 /* ---------- customers ---------- */
@@ -2371,12 +2464,12 @@ async function inlineSave(el){const id=el.dataset.id,f=el.dataset.inl,v=el.value
 document.addEventListener('change',e=>{const id=e.target.dataset?.route;if(!id)return;e.target.checked?S.route.add(id):S.route.delete(id);render()});
 document.addEventListener('click',async e=>{const T=e.target;
   if(T.closest('[data-noopen]')||T.closest('.inl'))return;
-  const o=T.closest('[data-open]');if(o){openEd(o.dataset.open);return}
+  const o=T.closest('[data-open]');if(o){openSite(o.dataset.open);return}
   const f=T.closest('[data-focus]');if(f){const s=S.stops.find(x=>x.id===f.dataset.focus);if(s&&hasPin(s)){map.setView([+s.lat,+s.lng],Math.max(map.getZoom(),13));markers[s.id]?.openPopup()}else openEd(f.dataset.focus);return}
   const q=T.closest('[data-ql]');if(q){quickLog(q.dataset.ql,q.dataset.k);return}
   const dl=T.closest('[data-deal]');if(dl&&!T.closest('[data-stage]')){openDeal(dl.dataset.deal);return}
   const sg=T.closest('[data-stage]');if(sg){const d=S.deals.find(x=>x.id===sg.dataset.stage);if(d&&S.db){const to=sg.dataset.to;try{await S.db.collection('deals').doc(d.id).update({stage:to,updatedAt:new Date().toISOString(),closedAt:['won','lost'].includes(to)?today():''});toast('Moved to '+STAGES.find(s=>s[0]===to)[1])}catch{toast('Couldn’t move deal')}}return}
-  const cu=T.closest('[data-cust]');if(cu){e.preventDefault();S.openC.add(cu.dataset.cust);show('customers');return}
+  const cu=T.closest('[data-cust]');if(cu){e.preventDefault();goCust(cu.dataset.cust);return}
   const cn=T.closest('[data-cnew]');if(cn){openEd(null);$('#f-company').value=cn.dataset.cnew;onCompany();return}
   const dn=T.closest('[data-dnew]');if(dn){openDeal(null,dn.dataset.dnew);return}
   const cp=T.closest('[data-comp]');if(cp){S.compSel=cp.dataset.comp;render();return}
@@ -2520,11 +2613,17 @@ $('#ed').onsubmit=async e=>{e.preventDefault();const msg=$('#edMsg');
   const pc=[...(prev?.pastContacts||[])];if(prev?.contactName&&prev.contactName!==d.contactName)pc.push({name:prev.contactName,phone:prev.contactPhone||'',email:prev.contactEmail||'',until:today()});
   Object.assign(d,{history:hist,pastContacts:pc,tags:S.edTags,photos:S.edPhotos,lat:pin?pin.lat:'',lng:pin?pin.lng:'',updatedAt:new Date().toISOString(),createdAt:prev?.createdAt||new Date().toISOString()});
   if(prev?.source)d.source=prev.source;if(prev?.isGC)d.isGC=true;
-  try{await (prev?S.db.collection('stops').doc(prev.id):S.db.collection('stops').doc()).set(d);closeEd();toast('Saved'+pinNote)}catch{msg.textContent='Couldn’t save. Check your connection and try again.';msg.hidden=false}};
+  const sibs=prev?(grpOf(prev)||[]).filter(x=>x.id!==prev.id):S.stops.filter(x=>(addrKey(x.address).length>5&&addrKey(x.address)===addrKey(d.address))||(pin&&hasPin(x)&&distM(x,pin)<35));
+  if(!prev&&sibs.length)SITEF.forEach(f=>{if(!d[f])d[f]=siteVal(sibs,f)});
+  try{await (prev?S.db.collection('stops').doc(prev.id):S.db.collection('stops').doc()).set(d);
+    if(prev){const ch=SITEF.filter(f=>(prev[f]||'')!==(d[f]||''));for(const x of sibs){const u={};ch.forEach(f=>{if((x[f]||'')!==(d[f]||''))u[f]=d[f]});if(Object.keys(u).length)await S.db.collection('stops').doc(x.id).update({...u,updatedAt:d.updatedAt})}}
+    closeEd();toast('Saved'+pinNote)}catch{msg.textContent='Couldn’t save. Check your connection and try again.';msg.hidden=false}};
 $('#edDel').onclick=async()=>{const b=$('#edDel');if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete';return}try{await S.db.collection('stops').doc(S.editing).delete();S.route.delete(S.editing);closeEd();toast('Deleted')}catch{toast('Couldn’t delete')}};
 let picking=false;
-$('#pickBtn').onclick=()=>{picking=true;$('#drawer').hidden=true;$('#pickBanner').hidden=false;if(S.view!=='map')show('map');$('#map').style.cursor='crosshair'};
-function endPick(){picking=false;$('#pickBanner').hidden=true;$('#map').style.cursor='';$('#drawer').hidden=false}
+$('#pickBtn').onclick=()=>{picking=true;$('#drawer').hidden=true;if(!$('#siteWin').hidden){S.swUnder=true;$('#siteWin').hidden=true}$('#pickBanner').hidden=false;if(S.view!=='map')show('map');$('#map').style.cursor='crosshair'};
+function endPick(){picking=false;$('#pickBanner').hidden=true;$('#map').style.cursor='';
+  if(S.swPick){S.swPick=false;if(S.swPrevView&&S.swPrevView!=='map')show(S.swPrevView);$('#siteWin').hidden=false;return}
+  $('#drawer').hidden=false;if(S.swUnder){S.swUnder=false;$('#siteWin').hidden=false}}
 $('#pickCancel').onclick=endPick;
 /* ---------- map: address search, dropped pins ---------- */
 const dropLayer=L.layerGroup().addTo(map),dIcon=L.divIcon({className:'',iconSize:[22,22],iconAnchor:[3,22],popupAnchor:[8,-22],html:'<div class="dpin"></div>'});let tmpDrop=null;
@@ -2574,7 +2673,7 @@ const bases={'Mapbox streets':street,'Mapbox satellite':sat,'Light (CARTO)':ligh
 L.control.layers(bases,null,{position:'topright',collapsed:false}).addTo(map);
 map.on('baselayerchange',e=>{try{localStorage.setItem('stopInTracker.basemap',e.name)}catch{}});
 let errs=0,ok=0;[street,sat].forEach(t=>{t.on('tileload',()=>{ok++});t.on('tileerror',()=>{if(++errs>=6&&!ok&&map.hasLayer(t)){map.removeLayer(t);light.addTo(map);toast('Mapbox map didn’t load, so the light map is showing instead')}})});})();
-map.on('click',e=>{if(!picking)return;$('#f-pin').value=e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5);endPick()});
+map.on('click',e=>{if(!picking)return;if(S.swPick){const la=+e.latlng.lat.toFixed(6),ln=+e.latlng.lng.toFixed(6);endPick();swSetPin({lat:la,lng:ln},'Pin placed from the map.');return}$('#f-pin').value=e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5);endPick()});
 
 /* ---------- batch from photos ---------- */
 const midNext=d=>{const x=new Date((d||today())+'T12:00');x.setDate(x.getDate()+((8-x.getDay())%7||7)+2);const r=iso(x);return r<=today()?midNext(today()):r};
@@ -2715,6 +2814,148 @@ $('#btAdd').onclick=async()=>{const sel=B.items.map((x,i)=>[x,i]).filter(([x])=>
   const msg=[added&&`Added ${added} new stop${added>1?'s':''}`,logged&&`logged ${logged} visit${logged>1?'s':''} on existing sites`,failed&&`${failed} didn’t save`].filter(Boolean).join(', ');
   toast(msg+'.');btSay(msg+'.'+(B.items.length?` ${B.items.length} left unselected below.`:' Flagged stops show a “Please check” note in the tracker.'),!!failed);
   if(!B.items.length&&!failed){B.files=[];btThumbs()}};
+
+/* ---------- site window ---------- */
+const swFind=id=>S.stops.find(x=>x.id===id);
+function swMembers(){const sw=S.sw;if(!sw)return [];let m=sw.ids.map(swFind).filter(Boolean);
+  if(m.length){const g=grpOf(m[0]);if(g)g.forEach(x=>{if(!m.includes(x))m.push(x)})}
+  m.sort((a,b)=>(b.isGC?1:0)-(a.isGC?1:0)||String(a.company).localeCompare(String(b.company)));sw.ids=m.map(x=>x.id);return m}
+function goCust(k){closeSite(true);S.openC.add(k);show('customers');
+  let el=document.querySelector(`#custs details[data-ckey="${CSS.escape(k)}"]`);
+  if(!el){['#cq','#cRep','#cTag','#cPhase'].forEach(x=>{const n=$(x);if(n)n.value=''});render();el=document.querySelector(`#custs details[data-ckey="${CSS.escape(k)}"]`)}
+  if(el){el.open=true;setTimeout(()=>{el.scrollIntoView({block:'start',behavior:'smooth'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1700)},60)}else toast('That customer isn’t in the Customers list yet')}
+function openSite(id,fromList){const s=swFind(id);if(!s){toast('That site couldn’t be found');return}try{map.closePopup()}catch{}
+  S.sw={ids:siteOf(s).map(x=>x.id),focus:id,adding:false};$('#custList').innerHTML=customers().map(c=>`<option value="${esc(c.name)}">`).join('');
+  swDraw();$('#siteWin').hidden=false;document.body.classList.add('swopen');$('#swBox').scrollTop=0;
+  if(!fromList&&siteOf(s).length>1){const c=document.querySelector(`#swBox [data-swc="${CSS.escape(id)}"]`);if(c)setTimeout(()=>{c.scrollIntoView({block:'start'});c.classList.add('hl')},40)}
+  setTimeout(()=>$('#swBox .swx')?.focus({preventScroll:true}),50)}
+function closeSite(quiet){if(!S.sw)return;$('#siteWin').hidden=true;document.body.classList.remove('swopen');S.sw=null;if(!quiet)render()}
+const swMine=()=>!(document.getElementById('abView')?.value);
+const swOpt=(v,l,cur)=>`<option value="${esc(v)}" ${String(cur??'')===String(v)?'selected':''}>${esc(l)}</option>`;
+function swCust(x){const id=esc(x.id),v=f=>esc(x[f]??''),k=ckey(x.company);
+  const fld=(f,l,o={})=>`<div class="${o.cls||''}"><label class="l" for="sw-${f}-${id}">${l}</label>${o.ta?`<textarea id="sw-${f}-${id}" data-cf="${f}" ${o.ph?`placeholder="${esc(o.ph)}"`:''}>${v(f)}</textarea>`:`<input id="sw-${f}-${id}" data-cf="${f}" value="${v(f)}" ${o.type?`type="${o.type}"`:''} ${o.list?`list="${o.list}"`:''} ${o.ph?`placeholder="${esc(o.ph)}"`:''} autocomplete="off">`}</div>`;
+  return `<div class="swc${x.isGC?' gc':''}" data-swc="${id}">
+    <div class="swchd"><a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company||'Company unknown')}<small>Profile ›</small></a>${x.isGC?'<span class="gcb">GC</span>':''}<span class="pill ${esc(x.status||'Active')}">${esc(STL[x.status||'Active'])}</span>
+      <label class="gctog"><input type="checkbox" data-swgc="${id}" ${x.isGC?'checked':''}> General contractor (GC)</label></div>
+    ${x.check?`<div class="check" style="margin-top:10px">Please check: ${esc(x.check)}</div>`:''}
+    <div class="ql">${quickBtns(x.id)}</div>
+    <div class="swgrid">
+      ${fld('company','Customer (company)',{cls:'c3',list:'custList'})}
+      <div class="c3"><label class="l" for="sw-status-${id}">Status</label><select id="sw-status-${id}" data-cf="status">${Object.entries(STL).map(([a,l])=>swOpt(a,l,x.status||'Active')).join('')}</select></div>
+      <div class="c3"><label class="l" for="sw-rep-${id}">Stephensons rep</label><select id="sw-rep-${id}" data-cf="rep">${swOpt('','No rep yet',x.rep||'')}${assignNames(x.rep).map(n=>swOpt(n,repLabel(n),x.rep)).join('')}</select></div>
+      ${fld('contactName','Site contact',{cls:'c3'})}
+      <div class="c3"><label class="l" for="sw-contactPhone-${id}">Contact phone</label><div class="swtel"><input id="sw-contactPhone-${id}" data-cf="contactPhone" type="tel" value="${v('contactPhone')}" autocomplete="off">${x.contactPhone?`<a class="btn small" href="tel:${esc(String(x.contactPhone).replace(/[^\d+]/g,''))}" aria-label="Call ${esc(x.contactName||'contact')}">📞 Call</a>`:''}</div></div>
+      ${fld('contactEmail','Contact email',{cls:'c3',type:'email'})}
+      ${fld('onsite','Who was there',{cls:'full'})}
+      ${fld('scope','Scope of work',{cls:'full',ta:1})}
+      ${fld('duration','Duration',{ph:'e.g. finishing in January'})}
+      ${fld('firstCall','First call for rentals',{list:'rentList',ph:'e.g. Stephensons'})}
+      ${fld('secondCall','Second call',{list:'rentList',ph:'e.g. Sunbelt'})}
+      ${fld('rentalCo','Other rental companies on site',{cls:'full',ph:'Anyone else with equipment there'})}
+      ${fld('lastTouch','Last touch point',{cls:'m1',type:'date'})}
+      ${fld('nextFollow','Next follow-up',{cls:'m1',type:'date'})}
+      <div class="m1"><label class="l" for="sw-followEvery-${id}">Follow-up every</label><select id="sw-followEvery-${id}" data-cf="followEvery">${swOpt('','No set schedule',x.followEvery||'')}${Object.entries(EVL).map(([a,l])=>swOpt(a,l,x.followEvery||'')).join('')}</select></div>
+      ${fld('followStart','Starting on',{cls:'m1',type:'date'})}
+      ${fld('notes','Notes',{cls:'full',ta:1})}
+      ${fld('check','Needs checking',{cls:'full',ph:'Anything to confirm later'})}
+    </div>
+    ${(x.tags||[]).length?`<div class="swtags">${x.tags.map(tagHtml).join('')}</div>`:''}
+    <div class="swcacts">${swMine()?`<button type="button" class="small" data-tagsite="${id}">👋 Tag a teammate</button>`:''}<button type="button" class="small" data-swfull="${id}">Tags, photos and more</button><span class="sp"></span><button type="button" class="small danger" data-swdel="${id}">${S.sw.ids.length>1?'Remove from this site':'Delete this site'}</button></div>
+  </div>`}
+function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();return}
+  const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),pinS=m.find(hasPin),lead=pinS||m[0],fl=[...new Set(m.map(flags).filter(Boolean))];
+  const sv=f=>esc(siteVal(m,f)),ad=S.sw.adding;
+  box.innerHTML=`<div class="swhead"><div><div class="swkick">Job site · ${m.length} customer${m.length>1?'s':''}</div><h2 id="swHead" class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h2>${nm&&addr?`<div class="swname">${esc(nm)}</div>`:''}${fl.length?`<div class="row" style="gap:6px;margin-top:6px">${fl.join('')}</div>`:''}</div><button type="button" class="ghost swx" data-swclose aria-label="Close site">✕</button></div>
+    <div class="swacts"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">🚗 Directions</a><a class="btn small" href="${esc(gSat(lead))}" target="_blank" rel="noopener">🛰 Satellite</a>${pinS?'<button type="button" class="small" data-swmap="1">Show on map</button>':''}<label class="btn small" style="gap:6px"><input type="checkbox" data-swroute="1" ${m.some(x=>S.route.has(x.id))?'checked':''} style="width:16px;height:16px;margin:0"> In today’s route</label></div>
+    <section class="swsec"><h3>Site details</h3><div class="swhint">Shared by every customer on this site. Changes save as you go.</div>
+      <div class="swgrid">
+        <div class="full"><label class="l" for="sw-address">Address</label><input id="sw-address" data-sf="address" value="${sv('address')}" placeholder="Street, town" autocomplete="off"></div>
+        <div class="full"><label class="l" for="sw-siteName">Site name <span class="muted">(optional)</span></label><input id="sw-siteName" data-sf="siteName" value="${sv('siteName')}" placeholder="e.g. Georgetown South, Phase 2" autocomplete="off"></div>
+        <div class="full"><label class="l" for="sw-pin">Map pin</label><div class="swpin"><input id="sw-pin" data-sf="pin" value="${pinS?esc(pinS.lat+', '+pinS.lng):''}" placeholder="Paste lat, lng or a Google Maps link" autocomplete="off"><button type="button" class="small" data-swloc="1">📍 I’m here</button></div>
+          <div class="swpinb"><button type="button" class="small" data-swpick="1">Pick on map</button><button type="button" class="small" data-swgeo="1">Pin from address</button><button type="button" class="small" data-swrev="1">Address from pin</button></div><div class="swmsg${S.sw.msg&&S.sw.msg.warn?' warn':''}" id="swGeoMsg" aria-live="polite">${esc(S.sw.msg?S.sw.msg.t:'')}</div></div>
+        <div><label class="l" for="sw-budget">Project budget</label><input id="sw-budget" data-sf="budget" value="${sv('budget')}" inputmode="decimal" placeholder="e.g. 2.5M" autocomplete="off"><div class="swmsg" id="swBudTxt">${siteVal(m,'budget')?esc(budgetTxt(siteVal(m,'budget'))):''}</div></div>
+        <div class="m1"><label class="l" for="sw-startDate">Start date</label><input id="sw-startDate" data-sf="startDate" type="date" value="${sv('startDate')}"></div>
+        <div class="m1"><label class="l" for="sw-endDate">End date</label><input id="sw-endDate" data-sf="endDate" type="date" value="${sv('endDate')}"></div>
+        <div class="full"><label class="l" for="sw-siteNotes">Site notes</label><textarea id="sw-siteNotes" data-sf="siteNotes" placeholder="Anything about the whole site: gate code, phases, parking, who runs it">${sv('siteNotes')}</textarea></div>
+      </div></section>
+    <section class="swsec"><div class="swsech"><h3>Customers on site (${m.length})</h3>${ad?'':'<button type="button" class="small primary" data-swadd="1">+ Add a customer</button>'}</div>
+      ${m.length>1&&!m.some(x=>x.isGC)?'<div class="swhint">Tick “General contractor (GC)” on the customer running the job.</div>':''}
+      ${ad?`<form class="swadd" id="swAddF" novalidate><label class="l" for="swA-co" style="margin-top:0">Customer (company)</label><input id="swA-co" name="co" list="custList" autocomplete="off" placeholder="Start typing to pick an existing customer"><div class="row" style="flex-wrap:wrap"><input name="cn" placeholder="Site contact (optional)" autocomplete="off" style="flex:1 1 180px;width:auto"><input name="cp" type="tel" placeholder="Phone (optional)" autocomplete="off" style="flex:1 1 140px;width:auto"><label class="gctog" style="margin-left:0"><input type="checkbox" name="gc"> GC</label></div><div class="swmsg" id="swAddMsg"></div><div class="row"><button type="submit" class="primary small">Add to this site</button><button type="button" class="small" data-swaddx="1">Cancel</button></div></form>`:''}
+      ${m.map(swCust).join('')}
+    </section>`}
+function swRefresh(){const box=$('#swBox'),a=document.activeElement;if(a&&box.contains(a)&&a.matches('input:not([type=checkbox]),textarea,select'))return;
+  const f=$('#swAddF');if(f&&[...f.querySelectorAll('input:not([type=checkbox])')].some(i=>i.value.trim()))return;
+  const st=box.scrollTop;swDraw();box.scrollTop=st}
+const swMsg=(t,warn)=>{if(S.sw)S.sw.msg={t:t||'',warn:!!warn};const n=$('#swGeoMsg');if(n){n.textContent=t||'';n.classList.toggle('warn',!!warn)}};
+async function swUpdateAll(u,m){m=m||swMembers();const now=new Date().toISOString();for(const x of m)await S.db.collection('stops').doc(x.id).update({...u,updatedAt:now})}
+async function swSetPin(p,note){const m=swMembers();if(!m.length||!S.db)return;
+  try{await swUpdateAll(p?{lat:p.lat,lng:p.lng}:{lat:'',lng:''},m);fitted=false;
+    const i=$('#sw-pin');if(i)i.value=p?p.lat+', '+p.lng:'';
+    if(p&&pinOff(p)){swMsg('⚠ That pin is outside Ontario. Check the numbers.',1);toast('Pin saved, but it’s outside Ontario')}else{swMsg(note||'');toast(p?'Map pin saved':'Map pin removed')}
+    swRefresh()}catch{toast('Couldn’t save the pin. Try again.')}}
+async function swSaveSite(el){const f=el.dataset.sf,m=swMembers();if(!m.length||!S.db)return;let v=el.value.trim();
+  if(f==='pin'){if(!v){if(m.some(hasPin))await swSetPin(null);return}const p=parsePin(v);if(p===false){swMsg('The pin should look like 43.5965, -79.7896, or be a Google Maps link.',1);return}
+    if(m.every(x=>hasPin(x)&&+x.lat===p.lat&&+x.lng===p.lng)){el.value=p.lat+', '+p.lng;return}await swSetPin(p);return}
+  if(f==='address'){const p=parsePin(v);if(v&&p&&(/google\.|goo\.gl|maps\.app/i.test(v)||/^[\s\d.,°º˚'"′″’”NSEW+-]+$/i.test(v))){el.value=siteVal(m,'address');await swSetPin(p,'Those were coordinates, so they went into Map pin.');return}}
+  if(f==='budget'){const n=budgetNum(v);if(n!=null)v=String(n);const t=$('#swBudTxt');if(t)t.textContent=v?budgetTxt(v):''}
+  if(m.every(x=>String(x[f]??'')===v))return;
+  try{await swUpdateAll({[f]:v},m);
+    toast(({address:'Address',siteName:'Site name',budget:'Budget',startDate:'Start date',endDate:'End date',siteNotes:'Site notes'}[f]||'Change')+' saved');
+    if(f==='address'){const h=$('#swHead');if(h){h.textContent=v||siteVal(m,'siteName')||'No address';h.classList.toggle('noaddr',!v)}}
+    const sd=$('#sw-startDate')?.value,ed=$('#sw-endDate')?.value;if((f==='startDate'||f==='endDate')&&sd&&ed&&ed<sd)swMsg('Heads up: the end date is before the start date.',1);
+    if(f==='address'&&v&&!m.some(hasPin)){const same=sameAddrPin(v,null);if(same){await swSetPin({lat:same.lat,lng:same.lng},'Pinned: '+same.how+'.');return}
+      swMsg('Looking up a pin for this address…');try{const p=await geocodeAddr(v);if(p)await swSetPin({lat:p.lat,lng:p.lng},'Pinned '+p.how+'.');else swMsg('Couldn’t place a pin from that address. Paste coordinates, tap I’m here, or Pick on map.',1)}catch(e){swMsg(geoErr(e),1)}}}
+  catch{toast('Couldn’t save that. Try again.')}}
+async function swSaveCust(el){const card=el.closest('[data-swc]');if(!card||!S.db)return;const id=card.dataset.swc,f=el.dataset.cf,s=swFind(id);if(!s)return;let v=el.value.trim();if(String(s[f]??'')===v)return;
+  if(f==='company'&&!v){toast('The customer name can’t be blank');el.value=s.company||'';return}
+  const now=new Date().toISOString(),u={[f]:v,updatedAt:now};let extra='';
+  if(f==='company'){const c=customers().find(x=>x.key===ckey(v));if(c&&c.name!==v&&c.name.toLowerCase()===v.toLowerCase()){v=c.name;u.company=v;el.value=v}}
+  if(f==='lastTouch'&&v){if(!(s.history||[]).some(h=>h.date===v))u.history=[...(s.history||[]),{date:v,kind:'Visit',contact:s.contactName||'',note:''}];
+    if(!s.lastTouch||v>=s.lastTouch){const nf=s.followEvery?nextSched(s.followEvery,s.followStart,v):(s.nextFollow&&s.nextFollow>v?s.nextFollow:'');if(nf&&nf!==s.nextFollow){u.nextFollow=nf;extra=` Next follow-up ${fmt(nf)}.`}}}
+  if(f==='status')u.history=[...(s.history||[]),{date:today(),kind:`Status: ${STL[s.status||'Active']} → ${STL[v]}`,note:''}];
+  if(f==='contactName'&&s.contactName)u.pastContacts=[...(s.pastContacts||[]),{name:s.contactName,phone:s.contactPhone||'',email:s.contactEmail||'',until:today()}];
+  if(f==='followEvery'||f==='followStart'){const ev=f==='followEvery'?v:s.followEvery;if(ev){const st=(f==='followStart'?v:s.followStart)||s.nextFollow||today();u.followStart=st;u.nextFollow=nextSched(ev,st,addDays(-1));extra=` Next follow-up ${fmt(u.nextFollow)}.`}}
+  try{await S.db.collection('stops').doc(id).update(u);
+    ['nextFollow','followStart'].forEach(k=>{if(u[k]!=null&&k!==f){const i=card.querySelector(`[data-cf="${k}"]`);if(i)i.value=u[k]}});
+    toast(({company:'Customer',status:'Status',rep:'Rep',contactName:'Contact',contactPhone:'Phone',contactEmail:'Email',lastTouch:'Last touch',nextFollow:'Follow-up',followEvery:'Schedule',followStart:'Start date',firstCall:'First call',secondCall:'Second call',rentalCo:'Rental companies'}[f]||'Change')+' saved.'+extra);
+    if(f==='status'||f==='company'){const st=$('#swBox').scrollTop;setTimeout(()=>{swDraw();$('#swBox').scrollTop=st},30)}}
+  catch{toast('Couldn’t save that. Try again.');el.value=s[f]??''}}
+async function swSetGC(cb){if(!S.db)return;const id=cb.dataset.swgc,m=swMembers(),now=new Date().toISOString();
+  try{for(const x of m){const v=cb.checked?x.id===id:(x.id===id?false:!!x.isGC);if(!!x.isGC!==v)await S.db.collection('stops').doc(x.id).update({isGC:v,updatedAt:now})}
+    toast(cb.checked?`${swFind(id)?.company||'Customer'} marked as the GC`:'GC cleared');setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}catch{toast('Couldn’t save that. Try again.');cb.checked=!cb.checked}}
+async function swAdd(f){const msg=$('#swAddMsg'),co=f.co.value.trim(),m=swMembers();if(!co){msg.textContent='Type the customer’s name first.';msg.classList.add('warn');return}if(!S.db)return;
+  const c=customers().find(x=>x.key===ckey(co)),name=c?c.name:co;if(m.some(x=>ckey(x.company)===ckey(name))){msg.textContent=name+' is already on this site.';msg.classList.add('warn');return}
+  const now=new Date().toISOString(),t=today(),pinS=m.find(hasPin),d={};FIELDS.forEach(k=>d[k]='');
+  Object.assign(d,{company:name,address:siteVal(m,'address'),status:'Active',rep:c?.rep||'',firstCall:c?.doc?.firstCall||'',secondCall:c?.doc?.secondCall||'',contactName:f.cn.value.trim(),contactPhone:f.cp.value.trim(),lastTouch:t,nextFollow:midNext(t),
+    history:[{date:t,kind:'Visit',contact:f.cn.value.trim(),note:''}],pastContacts:[],tags:[],photos:[],lat:pinS?+pinS.lat:'',lng:pinS?+pinS.lng:'',createdAt:now,updatedAt:now});
+  SITEF.forEach(k=>d[k]=siteVal(m,k));
+  try{const ref=S.db.collection('stops').doc();await ref.set(d);S.sw.ids.push(ref.id);
+    if(f.gc.checked){for(const x of m)if(x.isGC)await S.db.collection('stops').doc(x.id).update({isGC:false,updatedAt:now});await S.db.collection('stops').doc(ref.id).update({isGC:true,updatedAt:now})}
+    S.sw.adding=false;toast(name+' added to this site');setTimeout(()=>{swDraw();const n=document.querySelector(`#swBox [data-swc="${CSS.escape(ref.id)}"]`);if(n){n.scrollIntoView({block:'start'});n.classList.add('hl')}},60)}
+  catch{msg.textContent='Couldn’t add them. Check your connection and try again.';msg.classList.add('warn')}}
+$('#swBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.sf)swSaveSite(t);else if(t.dataset.cf)swSaveCust(t);else if(t.dataset.swgc!=null)swSetGC(t);
+  else if(t.dataset.swroute){swMembers().forEach(x=>t.checked?S.route.add(x.id):S.route.delete(x.id));renderTray();toast(t.checked?'Added to your route':'Taken off your route')}});
+$('#swBox').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='swAddF')swAdd(e.target)});
+$('#swBox').addEventListener('click',async e=>{const T=e.target;
+  if(T.closest('[data-cust]')){closeSite(true);return}
+  if(T.closest('[data-swclose]')){closeSite();return}
+  if(T.closest('[data-swadd]')){S.sw.adding=true;swDraw();setTimeout(()=>$('#swA-co')?.focus(),30);return}
+  if(T.closest('[data-swaddx]')){S.sw.adding=false;swDraw();return}
+  const fe=T.closest('[data-swfull]');if(fe){openEd(fe.dataset.swfull);return}
+  if(T.closest('[data-ql]')){setTimeout(swRefresh,500);return}
+  const dl=T.closest('[data-swdel]');if(dl){const id=dl.dataset.swdel;if(dl.dataset.armed!=='1'){dl.dataset.armed='1';dl.textContent='Tap again to confirm';setTimeout(()=>{if(dl.isConnected){dl.dataset.armed='';dl.textContent=S.sw&&S.sw.ids.length>1?'Remove from this site':'Delete this site'}},4000);return}
+    try{const nm=swFind(id)?.company||'Customer';await S.db.collection('stops').doc(id).delete();S.route.delete(id);S.sw.ids=S.sw.ids.filter(x=>x!==id);toast(S.sw.ids.length?nm+' removed from this site':'Site deleted');if(S.sw.ids.length)setTimeout(swDraw,30);else closeSite()}catch{toast('Couldn’t delete. Try again.')}return}
+  if(T.closest('[data-swmap]')){const m=swMembers(),p=m.find(hasPin);closeSite(true);show('map');setTimeout(()=>{map.setView([+p.lat,+p.lng],Math.max(map.getZoom(),15));markers[p.id]?.openPopup()},80);return}
+  if(T.closest('[data-swpick]')){S.swPick=true;S.swPrevView=S.view;picking=true;$('#siteWin').hidden=true;$('#pickBanner').hidden=false;if(S.view!=='map')show('map');$('#map').style.cursor='crosshair';return}
+  if(T.closest('[data-swloc]')){if(!navigator.geolocation){swMsg('Your phone won’t share location here. In Google Maps, press and hold your blue dot, copy the numbers and paste them into Map pin.',1);return}
+    swMsg('Getting your location…');navigator.geolocation.getCurrentPosition(p=>swSetPin({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6)},`Pinned where you are (within about ${Math.round(p.coords.accuracy)} m).`),()=>swMsg('Couldn’t get your location. Allow location for this site in your browser, or paste coordinates.',1),{enableHighAccuracy:true,timeout:15000});return}
+  if(T.closest('[data-swgeo]')){const a=$('#sw-address').value.trim();if(!a){swMsg('Type the address first.',1);return}const same=sameAddrPin(a,null);if(same&&!swMembers().some(x=>+x.lat===same.lat&&+x.lng===same.lng)){await swSetPin({lat:same.lat,lng:same.lng},'Pinned: '+same.how+'.');return}
+    swMsg('Looking up the address…');try{const p=await geocodeAddr(a);if(!p){swMsg('Couldn’t find that address on the free map. Paste coordinates or use Pick on map.',1);return}await swSetPin({lat:p.lat,lng:p.lng},'Pinned '+p.how+'.')}catch(err){swMsg(geoErr(err),1)}return}
+  if(T.closest('[data-swrev]')){const p=parsePin($('#sw-pin').value);if(!p){swMsg('Add a pin first.',1);return}swMsg('Looking up the address for this pin…');
+    try{const a=await reverseAddr(p.lat,p.lng);if(!a){swMsg('No address found at that spot. Type it in.',1);return}const i=$('#sw-address');i.value=a;await swSaveSite(i);swMsg('Address filled from the pin. Edit it if it’s off.')}catch(err){swMsg(geoErr(err),1)}return}
+});
+$('#siteWin').addEventListener('click',e=>{if(e.target.id==='siteWin')closeSite()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('#siteWin').hidden)return;if($$('.drawer').some(d=>!d.hidden)||!$('#pickBanner').hidden||document.getElementById('tagWrap'))return;closeSite()},true);
 
 /* ---------- My Maps export ---------- */
 $('#myMapsBtn').onclick=async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
