@@ -31,11 +31,24 @@
     var own=out.reps||{},sh={},names={};rows.forEach(function(x){sh[x.id]=x.data;names[String(x.data&&x.data.name||'').trim().toLowerCase()]=1});
     if(who===uid){Object.keys(own).forEach(function(id){var d=own[id],k=String(d&&d.name||'').trim().toLowerCase();if(!k||names[k])return;names[k]=1;var nid=sh[id]?id+'_'+uid.slice(0,6):id;sh[nid]=d;queue('reps',nid,d)})}
     out.reps=sh}
-  async function loadAll(){var who=view||uid,out={},from=0,size=1000;for(;;){var r=await rest('GET','?select=owner,coll,id,data&order=coll,id'+(who==='all'?'':'&owner=eq.'+who),null,{'Range':from+'-'+(from+size-1)});var rows=await r.json();rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(who!=='all')c[x.id]=x.data;else if(PREFIX[x.coll]){var d=Object.assign({},x.data);var pn=profName(x.owner);if(x.coll==='stops'&&pn)d.tags=['👤 '+pn].concat(Array.isArray(d.tags)?d.tags:[]);c[x.owner.slice(0,8)+'_'+x.id]=d}else if(!c[x.id])c[x.id]=x.data});if(rows.length<size)break;from+=size}await mergeShared(out,who);return out}
+  async function loadAll(){var who=view||uid,out={},from=0,size=1000;for(;;){var r=await rest('GET','?select=owner,coll,id,data&order=coll,id'+(who==='all'?'':'&owner=eq.'+who),null,{'Range':from+'-'+(from+size-1)});var rows=await r.json();rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(who!=='all')c[x.id]=x.data;else if(PREFIX[x.coll]){var d=Object.assign({},x.data);var pn=profName(x.owner);if(x.coll==='stops'&&pn)d.tags=['👤 '+pn].concat(Array.isArray(d.tags)?d.tags:[]);c[x.owner.slice(0,8)+'_'+x.id]=d}else if(!c[x.id])c[x.id]=x.data});if(rows.length<size)break;from+=size}await mergeShared(out,who);await loadForeign(out,who);return out}
+  /* job sites other reps shared with me (their rows, data.shareWith lists my id) */
+  var foreign={};
+  var SHR={stops:1,customers:1};
+  async function loadForeign(out,who){foreign={};if(who!==uid)return;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+uid+'&data->shareWith=cs.'+encodeURIComponent('["'+uid+'"]'))).json();
+      rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id])return;c[x.id]=x.data;foreign[x.coll+'/'+x.id]=x.owner})}catch(e){console.warn('shared items:',e&&e.message)}}
+  function ck(v){return typeof ckey==='function'?ckey(v):String(v||'').trim().toLowerCase()}
+  function autoShare(n,id,d){var me=uid,set={},k=String(d.address||'').trim().toLowerCase(),add=function(c,i,y){(y.shareWith||[]).forEach(function(x){set[x]=1});if(foreign[c+'/'+i])set[foreign[c+'/'+i]]=1};
+    var def=data.settings&&data.settings.share&&data.settings.share.defaultWith;(Array.isArray(def)?def:[]).forEach(function(x){set[x]=1});
+    if(n==='stops'){if(k)Object.keys(data.stops||{}).forEach(function(i){var y=data.stops[i];if(String(y.address||'').trim().toLowerCase()===k)add('stops',i,y)});
+      var cid=ck(d.company);if(cid&&data.customers&&data.customers[cid])add('customers',cid,data.customers[cid])}
+    else{Object.keys(data.stops||{}).forEach(function(i){var y=data.stops[i];if(ck(y.company)===id)add('stops',i,y)})}
+    delete set[me];return Object.keys(set)}
   var pending={},flushing=false;
   function queue(n,id,doc){pending[n+'\u0000'+id]={n:n,id:id,doc:doc};flush()}
   async function flush(){if(flushing)return;flushing=true;try{while(Object.keys(pending).length){var k=Object.keys(pending)[0],p=pending[k];
-        try{if(SHARED[p.n]&&sharedOK){if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id),null,null,'team_shared');
+        try{var fk=p.n+'/'+p.id;if(SHR[p.n]&&foreign[fk]){await rest('PATCH','?owner=eq.'+foreign[fk]+'&coll=eq.'+p.n+'&id=eq.'+encodeURIComponent(p.id),{data:p.doc,updated_at:new Date().toISOString()},{'Prefer':'return=minimal'});if(!(p.doc.shareWith||[]).includes(uid))delete foreign[fk]}
+            else if(SHARED[p.n]&&sharedOK){if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id),null,null,'team_shared');
               else await rest('POST','?on_conflict=coll,id',[{coll:p.n,id:p.id,data:p.doc,updated_by:uid,updated_at:new Date().toISOString()}],{'Prefer':'resolution=merge-duplicates,return=minimal'},'team_shared')}
             else if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id));
             else await rest('POST','?on_conflict=owner,coll,id',[{owner:uid,coll:p.n,id:p.id,data:p.doc,updated_at:new Date().toISOString()}],{'Prefer':'resolution=merge-duplicates,return=minimal'});
@@ -56,9 +69,12 @@
   function col(n){return{
     onSnapshot:function(f){(subs[n]=subs[n]||[]).push(f);emitSoon(n);return function(){subs[n]=subs[n].filter(function(x){return x!==f})}},
     doc:function(id){id=id||rid();return{id:id,
-      set:async function(d){ro();data[n]=data[n]||{};data[n][id]=clean(d);queue(n,id,data[n][id]);emitSoon(n)},
+      set:async function(d){ro();data[n]=data[n]||{};var old=data[n][id];d=clean(d);
+        if(SHR[n]){if(old&&old.shareWith&&!('shareWith' in d))d.shareWith=old.shareWith;if(!old&&!(d.shareWith&&d.shareWith.length)){var a=autoShare(n,id,d);if(a.length)d.shareWith=a}}
+        data[n][id]=d;queue(n,id,data[n][id]);emitSoon(n)},
       update:async function(u){ro();data[n]=data[n]||{};if(!data[n][id])throw{code:'not_found'};var x=data[n][id];u=clean(u);Object.keys(u).forEach(function(k){if(u[k]&&u[k].__delete__)delete x[k];else x[k]=u[k]});queue(n,id,x);emitSoon(n)},
-      delete:async function(){ro();if(data[n])delete data[n][id];queue(n,id,null);emitSoon(n)}}}}}
+      delete:async function(){ro();if(SHR[n]&&foreign[n+'/'+id]&&data[n]&&data[n][id]){var x=data[n][id];x.shareWith=(x.shareWith||[]).filter(function(u){return u!==uid});delete data[n][id];queue(n,id,x);emitSoon(n);return}
+        if(data[n])delete data[n][id];queue(n,id,null);emitSoon(n)}}}}}
   var db={collection:col};
   var downloads={save:async function(o){var b=new Blob([o.data],{type:o.mimeType||'text/plain'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=o.filename||'download.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)}};
   var lastUrl='';
@@ -209,7 +225,11 @@
     if(/Firefox\//.test(ua))return showSteps('Install the app','<p style="margin:6px 0 0">Firefox on a computer can’t install web apps. Open this page in <b>Chrome</b> or <b>Edge</b> and tap this button again, or on your phone use Chrome (Android) or Safari (iPhone).</p>');
     if(/Safari\//.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua))return showSteps('Add to your Dock','<p style="margin:6px 0 0">In Safari’s menu bar choose <b>File → Add to Dock…</b>, then click <b>Add</b>.</p>');
     showSteps('Install the app','<p style="margin:6px 0 0">Click the install icon <b>⊕</b> at the right end of the address bar, or open the browser menu <b>⋮</b> and choose <b>Install Stop-In Tracker</b> (in Edge: <b>Apps → Install this site as an app</b>).</p><p style="margin:10px 0 0;color:#555;font-size:13.5px">If you don’t see it yet, reload the page once and try again.</p>')}
-  window.__cloud={teamStatus:function(){return{ok:sharedOK,err:sharedErr}},setName:async function(n){if(!uid)return;try{await rest('PATCH','?id=eq.'+uid,{name:n},{'Prefer':'return=minimal'},'profiles')}catch(e){}},myEmail:function(){return (sess&&sess.user&&sess.user.email)||''},exportData:function(){var mine=view&&view!==uid;if(!mine){data.settings=data.settings||{};data.settings.backup={lastExport:new Date().toISOString()};queue('settings','backup',data.settings.backup);setTimeout(checkBackup,0)}downloads.save({filename:'stop-in-tracker-data-'+(function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(new Date())+'.json',data:JSON.stringify(data,null,1),mimeType:'application/json'})},
+  window.__cloud={myId:function(){return uid},mates:async function(){await ready;if(!window.__mates){try{window.__mates=await teammates()}catch(e){window.__mates=[]}}return window.__mates},
+    shareInfo:function(id,c){var o=foreign[(c||'stops')+'/'+id];if(!o)return {by:'',owner:''};var m=(window.__mates||[]).find(function(p){return p.id===o});return {by:m?(m.name||m.email):'a teammate',owner:o}},
+    getDefaultShare:function(){var d=data.settings&&data.settings.share&&data.settings.share.defaultWith;return Array.isArray(d)?d.slice():[]},
+    setDefaultShare:function(a){if(view&&view!==uid)return;data.settings=data.settings||{};data.settings.share={defaultWith:a};queue('settings','share',data.settings.share)},
+    teamStatus:function(){return{ok:sharedOK,err:sharedErr}},setName:async function(n){if(!uid)return;try{await rest('PATCH','?id=eq.'+uid,{name:n},{'Prefer':'return=minimal'},'profiles')}catch(e){}},myEmail:function(){return (sess&&sess.user&&sess.user.email)||''},exportData:function(){var mine=view&&view!==uid;if(!mine){data.settings=data.settings||{};data.settings.backup={lastExport:new Date().toISOString()};queue('settings','backup',data.settings.backup);setTimeout(checkBackup,0)}downloads.save({filename:'stop-in-tracker-data-'+(function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(new Date())+'.json',data:JSON.stringify(data,null,1),mimeType:'application/json'})},
     importData:function(file){if(view&&view!==uid){alert('Switch back to “My dashboard” to import.');return}var fr=new FileReader();fr.onload=async function(){var d;try{d=JSON.parse(fr.result);if(!d||typeof d!=='object'||!d.stops)throw 0}catch(e){alert('That file doesn’t look like a tracker export.');return}
       if(!confirm('Add the sites, customers and other records from this file to your account? Records with the same id are replaced.'))return;
       try{var n=await bulkSave(d);Object.keys(d).forEach(function(c){data[c]=Object.assign(data[c]||{},d[c]);emit(c)});alert('Imported '+n+' records.')}catch(e){alert('Import didn’t finish: '+e.message)}};fr.readAsText(file)},
@@ -1492,6 +1512,11 @@ body.swopen{overflow:hidden}
 .welcome{font:500 16px Inter,sans-serif;color:#fff;text-decoration:none;letter-spacing:-.01em}
 .welcome:hover{color:var(--acc2)}
 .mbrand{display:none}
+.cshare{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:#f7f9ff}
+.swshare{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.swshare h4{margin:0 0 6px;font-size:15px}
+.shlist{display:flex;flex-wrap:wrap;gap:8px}.shopt{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--border);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;cursor:pointer;background:#fff}
+.shopt input{width:18px;height:18px;margin:0}.shopt:has(input:checked){border-color:#1b1b1b;background:#f1efe8}
+.shpill{background:#e8f0ff!important;color:#1d4ed8!important;margin-left:4px}
 .closedb{display:inline-flex;font:600 12px Inter,sans-serif;border-radius:999px;padding:2px 9px;white-space:nowrap}.closedb.won{background:#dff3e4;color:#17602f}.closedb.lost{background:#fde3e1;color:#9b1c13}
 .brand2{align-items:center;text-align:center;gap:12px}.brand2 .slogo{margin:0 auto}
 .brand2 .welcome{font:600 21px/1.25 Inter,sans-serif;letter-spacing:-.02em}
@@ -1743,6 +1768,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
       <div class="status" id="meMsg" hidden></div>
       <div class="row" style="margin-top:16px"><button class="primary" type="submit">Save my profile</button></div>
     </form>
+    <div class="card pad" id="meShare" style="max-width:680px;margin-top:16px" hidden><h2>🤝 Sharing</h2><p class="hint" style="margin-top:-4px">New job sites and customers you add get shared with the teammates ticked here. They can see and edit them, and so can you. You can change who a site is shared with in its site window.</p><div class="shlist" id="meShareList"></div></div>
     <div class="card pad" id="meAcct" style="max-width:680px;margin-top:16px" hidden><h2>Account</h2><p class="hint" id="meWho" style="margin-top:-4px"></p>
       <div class="row" style="margin-top:10px"><button type="button" data-acct="abPw">🔑 Change password</button><button type="button" class="danger" data-acct="abOut">Sign out</button></div></div>
   </section>
@@ -2132,7 +2158,7 @@ function rSites(){
   $('#siteList').innerHTML=sites.length?sites.map(m=>{const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),nx=nextOf(m),ls=lastOf(m),bud=siteVal(m,'budget'),sd=siteVal(m,'startDate'),ed=siteVal(m,'endDate');
     const sts=[...new Set(m.map(x=>x.status||'Active'))],reps=[...new Set(m.map(x=>x.rep).filter(Boolean))],od=m.some(overdue),tg=[...new Set(m.flatMap(x=>x.tags||[]))],fl=[...new Set(m.map(flags).filter(Boolean))];
     return `<article class="scard" data-site="${esc(m[0].id)}" tabindex="0" role="button" aria-label="Open site ${esc(siteHead(m))}">
-      <div class="sc-top"><div><h3 class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h3>${nm&&addr?`<div class="sc-name">${esc(nm)}</div>`:''}</div><div class="sc-st"><span class="pill ${PHCLS[sitePh(m)]}" title="Site status"><b>${sitePh(m)}</b></span></div></div>
+      <div class="sc-top"><div><h3 class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h3>${nm&&addr?`<div class="sc-name">${esc(nm)}</div>`:''}</div><div class="sc-st"><span class="pill ${PHCLS[sitePh(m)]}" title="Site status"><b>${sitePh(m)}</b></span>${isShared(m)?'<span class="pill shpill" title="Shared with a teammate">🤝 Shared</span>':''}</div></div>
       <div class="sc-custs"><span class="sc-lbl">${m.length>1?'Customers':'Customer'}</span>${m.map(x=>`<a href="#" class="cchip" data-cust="${esc(ckey(x.company))}" title="Open ${esc(x.company||'this customer')}’s profile">${esc(x.company||'Company unknown')}${x.isGC?'<span class="gcb">GC</span>':''}</a>`).join('')}${m.length>1&&!m.some(x=>x.isGC)?'<span class="flag">GC not set</span>':''}</div>
       <div class="sc-meta">${reps.length?reps.map(repChip).join(''):repChip('')}<span>Next <b class="${od?'over':''}">${esc(nx?rel(nx):'not set')}</b></span><span>Last touch <b>${esc(fmt(ls)||'none')}</b></span>${bud?`<span>Budget <b>${esc(budgetTxt(bud))}</b></span>`:''}${sd||ed?`<span>${esc(sd?fmt(sd):'?')} to ${esc(ed?fmt(ed):'?')}</span>`:''}</div>
       ${tg.length||fl.length?`<div class="row" style="gap:6px">${tg.map(tagHtml).join('')}${fl.join('')}</div>`:''}
@@ -2217,7 +2243,7 @@ function rCust(){drawTagMgr();
       <span class="when"><b class="${od?'over':''}">${c.next?esc(rel(c.next)):'No follow-up set'}</b><span class="muted">${c.last?'Last touch '+esc(fmt(c.last)):'Not visited yet'}</span></span>
       <span class="row" style="font-size:13px">${repChip(c.rep)}<span class="muted">${c.sites.length} site${c.sites.length===1?'':'s'} · ${c.touches.length} touch point${c.touches.length===1?'':'s'}${c.deals.length?' · '+c.deals.length+' deal'+(c.deals.length>1?'s':''):''}${openT(c.tasks)?' · <b style="color:var(--ink,#111)">'+openT(c.tasks)+' open task'+(openT(c.tasks)>1?'s':'')+'</b>':''}</span>${c.tags.map(tagHtml).join('')}${c.sites.some(x=>!x.address)?'<span class="flag">⚠ No address</span>':c.sites.some(x=>!hasPin(x))?'<span class="flag">⚠ No map pin</span>':''}</span>
     </summary><div class="prof one">
-      <label class="attntog"><input type="checkbox" data-attn="${esc(c.key)}" data-cname="${esc(c.name)}" ${c.doc.needsAttn?'checked':''}> 🚩 Needs attention <span class="muted">(shows on Today and flags their sites on the map)</span></label>
+      <label class="attntog"><input type="checkbox" data-attn="${esc(c.key)}" data-cname="${esc(c.name)}" ${c.doc.needsAttn?'checked':''}> 🚩 Needs attention <span class="muted">(shows on Today and flags their sites on the map)</span></label>${window.__cloud?custShareBox(c):''}
       <div class="ctagwrap" data-ctags="${esc(c.key)}" data-cname="${esc(c.name)}">${ctagBox(c)}</div>
       <form data-csave="${esc(c.key)}" data-cname="${esc(c.name)}">
         <h4>Account</h4>
@@ -3117,7 +3143,7 @@ function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();
       ${m.map(swCust).join('')}
     </section>
     <section class="swsec swsite"><h3>Site actions</h3><div class="swhint">These act on the whole job site.</div>
-      <div class="swcacts">${swMine()?`<button type="button" class="small" data-tagsite="${esc((m.find(x=>x.isGC)||m[0]).id)}">👋 Tag a teammate on this site</button>`:''}<span class="sp"></span><button type="button" class="small danger" data-swdelsite="1">🗑 Delete this site</button></div></section>`}
+      <div class="swcacts">${swMine()?`<button type="button" class="small" data-tagsite="${esc((m.find(x=>x.isGC)||m[0]).id)}">👋 Tag a teammate on this site</button>`:''}<span class="sp"></span><button type="button" class="small danger" data-swdelsite="1">🗑 Delete this site</button></div>${window.__cloud&&swMine()?'<div class="swshare" id="swShare"></div>':''}</section>`;swShareDraw(m)}
 function swRefresh(){const box=$('#swBox'),a=document.activeElement;if(a&&box.contains(a)&&a.matches('input:not([type=checkbox]),textarea,select'))return;
   if([...document.querySelectorAll('#swBox .swnewcon')].some(x=>!x.hidden))return;const f=$('#swAddF');if(f&&[...f.querySelectorAll('input:not([type=checkbox])')].some(i=>i.value.trim()))return;
   const st=box.scrollTop;swDraw();box.scrollTop=st}
@@ -3220,7 +3246,7 @@ setTimeout(function tryMig(){if(S.loaded&&S.db)migrateRepNums();else setTimeout(
 const ME_F=['name','email','phone','title','branch','repNum'];
 function myProf(){if(S.me&&swMine())return S.me;try{return JSON.parse(localStorage.getItem('stopInTracker.me')||'null')}catch{return null}}
 function drawWelcome(){const m=myProf(),n=(m&&m.name||'').trim(),first=n.split(/\s+/)[0];$$('.welcome').forEach(a=>{a.textContent=n?`Welcome, ${first}`:'Welcome! Add your name ›';a.title=n?'Open My profile':'Add your name in My profile'})}
-function rProfile(){const ac=$('#meAcct');ac.hidden=!window.__cloud;if(!ac.hidden){const w=window.__cloud?.myEmail?.();$('#meWho').textContent=w?'Signed in as '+w:''}
+function rProfile(){drawShareDef();const ac=$('#meAcct');ac.hidden=!window.__cloud;if(!ac.hidden){const w=window.__cloud?.myEmail?.();$('#meWho').textContent=w?'Signed in as '+w:''}
   const f=$('#meForm');if(f.dataset.dirty==='1')return;const m=myProf()||{};
   ME_F.forEach(k=>{$('#me-'+k).value=m[k]||''});if(!$('#me-email').value&&window.__cloud?.myEmail)$('#me-email').value=window.__cloud.myEmail()}
 $('#meForm').addEventListener('input',()=>{$('#meForm').dataset.dirty='1'});
@@ -3352,6 +3378,30 @@ document.addEventListener('click',e=>{const T=e.target;const m=T.closest('[data-
   if(T.closest('#tkNew')){openTask(null);return}
   const day=T.closest('[data-tkday]');if(day&&!T.closest('[data-tedit]')){openTask(null);$('#k-due').value=day.dataset.tkday}});
 $('#tkQ').addEventListener('input',()=>{S.tk.q=$('#tkQ').value;rTasks()});
+
+/* ---------- share a job site with teammates ---------- */
+const shBy=x=>window.__cloud&&window.__cloud.shareInfo?window.__cloud.shareInfo(x.id).by:'';
+const isShared=m=>m.some(x=>(x.shareWith||[]).length||shBy(x));
+async function swShareDraw(m){const box=$('#swShare');if(!box||!window.__cloud)return;const mates=await window.__cloud.mates();if(!box.isConnected)return;
+  const by=[...new Set(m.map(shBy).filter(Boolean))],owners=m.map(x=>window.__cloud.shareInfo(x.id).owner).filter(Boolean);
+  box.innerHTML=`<h4>🤝 Share this site</h4>${by.length?`<div class="swhint" style="margin:0 0 6px">Shared with you by <b>${esc(by.join(', '))}</b>. You can both edit it.</div>`:''}
+    ${mates.length?`<div class="swhint" style="margin:0 0 8px">Teammates you tick see this site on their map and lists, and can edit it too.</div><div class="shlist">${mates.filter(p=>!owners.includes(p.id)).map(p=>{const on=m.every(x=>(x.shareWith||[]).includes(p.id));return `<label class="shopt"><input type="checkbox" data-shareto="${esc(p.id)}" ${on?'checked':''}> ${esc(p.name||p.email)}</label>`}).join('')}</div>`:'<div class="swhint">No teammates have signed in yet. Once they have, they’ll show up here.</div>'}`}
+$('#swBox').addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.shareto||!S.db)return;const id=t.dataset.shareto,on=t.checked,m=swMembers(),now=new Date().toISOString();
+  try{for(const x of m){const a=new Set(x.shareWith||[]);if(on)a.add(id);else a.delete(id);await S.db.collection('stops').doc(x.id).update({shareWith:[...a],updatedAt:now})}
+    toast(on?'Site shared with '+t.parentNode.textContent.trim():'Stopped sharing with '+t.parentNode.textContent.trim())}catch{toast('Couldn’t save that. Try again.')}});
+async function drawShareDef(){const box=$('#meShare');if(!box)return;box.hidden=!window.__cloud;if(box.hidden)return;const l=$('#meShareList'),mates=await window.__cloud.mates(),cur=window.__cloud.getDefaultShare();
+  l.innerHTML=mates.length?mates.map(p=>`<label class="shopt"><input type="checkbox" data-sharedef="${esc(p.id)}" ${cur.includes(p.id)?'checked':''}> ${esc(p.name||p.email)}</label>`).join(''):'<div class="hint">No teammates have signed in yet.</div>'}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.sharedef||!window.__cloud)return;const a=new Set(window.__cloud.getDefaultShare());if(t.checked)a.add(t.dataset.sharedef);else a.delete(t.dataset.sharedef);window.__cloud.setDefaultShare([...a]);toast('Saved. New sites will be shared automatically.')});
+
+/* ---------- share a customer with teammates ---------- */
+function custShareBox(c){const mates=window.__mates;if(!mates){window.__cloud.mates().then(()=>{if(S.view==='customers')render()});return ''}
+  const sw=c.doc.shareWith||[],by=window.__cloud.shareInfo(c.key,'customers'),owners=[by.owner,...c.sites.map(x=>window.__cloud.shareInfo(x.id).owner)].filter(Boolean),list=mates.filter(p=>!owners.includes(p.id));
+  if(!list.length&&!by.by)return '';
+  return `<div class="cshare"><b>🤝 Share</b>${by.by?` <span class="muted">Shared with you by ${esc(by.by)}</span>`:''}<div class="shlist" style="margin-top:6px">${list.map(p=>`<label class="shopt"><input type="checkbox" data-cshare="${esc(p.id)}" data-ckey="${esc(c.key)}" data-cname="${esc(c.name)}" ${sw.includes(p.id)?'checked':''}> ${esc(p.name||p.email)}</label>`).join('')}</div><div class="muted" style="font-size:12.5px;margin-top:4px">Ticked teammates see this customer and all their sites, and can edit them.</div></div>`}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.cshare||!S.db)return;const pid=t.dataset.cshare,k=t.dataset.ckey,on=t.checked,now=new Date().toISOString(),fix=a=>{const z=new Set(a||[]);if(on)z.add(pid);else z.delete(pid);return [...z]};
+  try{const old=S.custs.find(c=>c.id===k)||{};const doc={...old,name:old.name||t.dataset.cname,shareWith:fix(old.shareWith)};delete doc.id;await S.db.collection('customers').doc(k).set(doc);
+    for(const x of S.stops.filter(x=>ckey(x.company)===k))await S.db.collection('stops').doc(x.id).update({shareWith:fix(x.shareWith),updatedAt:now});
+    const who=t.parentNode.textContent.trim();toast(on?`${doc.name} shared with ${who}`:`Stopped sharing ${doc.name} with ${who}`)}catch{toast('Couldn’t save that. Try again.')}});
 
 /* ---------- My Maps export ---------- */
 $('#myMapsBtn').onclick=async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';

@@ -30,11 +30,24 @@
     var own=out.reps||{},sh={},names={};rows.forEach(function(x){sh[x.id]=x.data;names[String(x.data&&x.data.name||'').trim().toLowerCase()]=1});
     if(who===uid){Object.keys(own).forEach(function(id){var d=own[id],k=String(d&&d.name||'').trim().toLowerCase();if(!k||names[k])return;names[k]=1;var nid=sh[id]?id+'_'+uid.slice(0,6):id;sh[nid]=d;queue('reps',nid,d)})}
     out.reps=sh}
-  async function loadAll(){var who=view||uid,out={},from=0,size=1000;for(;;){var r=await rest('GET','?select=owner,coll,id,data&order=coll,id'+(who==='all'?'':'&owner=eq.'+who),null,{'Range':from+'-'+(from+size-1)});var rows=await r.json();rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(who!=='all')c[x.id]=x.data;else if(PREFIX[x.coll]){var d=Object.assign({},x.data);var pn=profName(x.owner);if(x.coll==='stops'&&pn)d.tags=['👤 '+pn].concat(Array.isArray(d.tags)?d.tags:[]);c[x.owner.slice(0,8)+'_'+x.id]=d}else if(!c[x.id])c[x.id]=x.data});if(rows.length<size)break;from+=size}await mergeShared(out,who);return out}
+  async function loadAll(){var who=view||uid,out={},from=0,size=1000;for(;;){var r=await rest('GET','?select=owner,coll,id,data&order=coll,id'+(who==='all'?'':'&owner=eq.'+who),null,{'Range':from+'-'+(from+size-1)});var rows=await r.json();rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(who!=='all')c[x.id]=x.data;else if(PREFIX[x.coll]){var d=Object.assign({},x.data);var pn=profName(x.owner);if(x.coll==='stops'&&pn)d.tags=['👤 '+pn].concat(Array.isArray(d.tags)?d.tags:[]);c[x.owner.slice(0,8)+'_'+x.id]=d}else if(!c[x.id])c[x.id]=x.data});if(rows.length<size)break;from+=size}await mergeShared(out,who);await loadForeign(out,who);return out}
+  /* job sites other reps shared with me (their rows, data.shareWith lists my id) */
+  var foreign={};
+  var SHR={stops:1,customers:1};
+  async function loadForeign(out,who){foreign={};if(who!==uid)return;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+uid+'&data->shareWith=cs.'+encodeURIComponent('["'+uid+'"]'))).json();
+      rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id])return;c[x.id]=x.data;foreign[x.coll+'/'+x.id]=x.owner})}catch(e){console.warn('shared items:',e&&e.message)}}
+  function ck(v){return typeof ckey==='function'?ckey(v):String(v||'').trim().toLowerCase()}
+  function autoShare(n,id,d){var me=uid,set={},k=String(d.address||'').trim().toLowerCase(),add=function(c,i,y){(y.shareWith||[]).forEach(function(x){set[x]=1});if(foreign[c+'/'+i])set[foreign[c+'/'+i]]=1};
+    var def=data.settings&&data.settings.share&&data.settings.share.defaultWith;(Array.isArray(def)?def:[]).forEach(function(x){set[x]=1});
+    if(n==='stops'){if(k)Object.keys(data.stops||{}).forEach(function(i){var y=data.stops[i];if(String(y.address||'').trim().toLowerCase()===k)add('stops',i,y)});
+      var cid=ck(d.company);if(cid&&data.customers&&data.customers[cid])add('customers',cid,data.customers[cid])}
+    else{Object.keys(data.stops||{}).forEach(function(i){var y=data.stops[i];if(ck(y.company)===id)add('stops',i,y)})}
+    delete set[me];return Object.keys(set)}
   var pending={},flushing=false;
   function queue(n,id,doc){pending[n+'\u0000'+id]={n:n,id:id,doc:doc};flush()}
   async function flush(){if(flushing)return;flushing=true;try{while(Object.keys(pending).length){var k=Object.keys(pending)[0],p=pending[k];
-        try{if(SHARED[p.n]&&sharedOK){if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id),null,null,'team_shared');
+        try{var fk=p.n+'/'+p.id;if(SHR[p.n]&&foreign[fk]){await rest('PATCH','?owner=eq.'+foreign[fk]+'&coll=eq.'+p.n+'&id=eq.'+encodeURIComponent(p.id),{data:p.doc,updated_at:new Date().toISOString()},{'Prefer':'return=minimal'});if(!(p.doc.shareWith||[]).includes(uid))delete foreign[fk]}
+            else if(SHARED[p.n]&&sharedOK){if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id),null,null,'team_shared');
               else await rest('POST','?on_conflict=coll,id',[{coll:p.n,id:p.id,data:p.doc,updated_by:uid,updated_at:new Date().toISOString()}],{'Prefer':'resolution=merge-duplicates,return=minimal'},'team_shared')}
             else if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id));
             else await rest('POST','?on_conflict=owner,coll,id',[{owner:uid,coll:p.n,id:p.id,data:p.doc,updated_at:new Date().toISOString()}],{'Prefer':'resolution=merge-duplicates,return=minimal'});
@@ -55,9 +68,12 @@
   function col(n){return{
     onSnapshot:function(f){(subs[n]=subs[n]||[]).push(f);emitSoon(n);return function(){subs[n]=subs[n].filter(function(x){return x!==f})}},
     doc:function(id){id=id||rid();return{id:id,
-      set:async function(d){ro();data[n]=data[n]||{};data[n][id]=clean(d);queue(n,id,data[n][id]);emitSoon(n)},
+      set:async function(d){ro();data[n]=data[n]||{};var old=data[n][id];d=clean(d);
+        if(SHR[n]){if(old&&old.shareWith&&!('shareWith' in d))d.shareWith=old.shareWith;if(!old&&!(d.shareWith&&d.shareWith.length)){var a=autoShare(n,id,d);if(a.length)d.shareWith=a}}
+        data[n][id]=d;queue(n,id,data[n][id]);emitSoon(n)},
       update:async function(u){ro();data[n]=data[n]||{};if(!data[n][id])throw{code:'not_found'};var x=data[n][id];u=clean(u);Object.keys(u).forEach(function(k){if(u[k]&&u[k].__delete__)delete x[k];else x[k]=u[k]});queue(n,id,x);emitSoon(n)},
-      delete:async function(){ro();if(data[n])delete data[n][id];queue(n,id,null);emitSoon(n)}}}}}
+      delete:async function(){ro();if(SHR[n]&&foreign[n+'/'+id]&&data[n]&&data[n][id]){var x=data[n][id];x.shareWith=(x.shareWith||[]).filter(function(u){return u!==uid});delete data[n][id];queue(n,id,x);emitSoon(n);return}
+        if(data[n])delete data[n][id];queue(n,id,null);emitSoon(n)}}}}}
   var db={collection:col};
   var downloads={save:async function(o){var b=new Blob([o.data],{type:o.mimeType||'text/plain'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=o.filename||'download.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)}};
   var lastUrl='';
@@ -208,7 +224,11 @@
     if(/Firefox\//.test(ua))return showSteps('Install the app','<p style="margin:6px 0 0">Firefox on a computer can’t install web apps. Open this page in <b>Chrome</b> or <b>Edge</b> and tap this button again, or on your phone use Chrome (Android) or Safari (iPhone).</p>');
     if(/Safari\//.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua))return showSteps('Add to your Dock','<p style="margin:6px 0 0">In Safari’s menu bar choose <b>File → Add to Dock…</b>, then click <b>Add</b>.</p>');
     showSteps('Install the app','<p style="margin:6px 0 0">Click the install icon <b>⊕</b> at the right end of the address bar, or open the browser menu <b>⋮</b> and choose <b>Install Stop-In Tracker</b> (in Edge: <b>Apps → Install this site as an app</b>).</p><p style="margin:10px 0 0;color:#555;font-size:13.5px">If you don’t see it yet, reload the page once and try again.</p>')}
-  window.__cloud={teamStatus:function(){return{ok:sharedOK,err:sharedErr}},setName:async function(n){if(!uid)return;try{await rest('PATCH','?id=eq.'+uid,{name:n},{'Prefer':'return=minimal'},'profiles')}catch(e){}},myEmail:function(){return (sess&&sess.user&&sess.user.email)||''},exportData:function(){var mine=view&&view!==uid;if(!mine){data.settings=data.settings||{};data.settings.backup={lastExport:new Date().toISOString()};queue('settings','backup',data.settings.backup);setTimeout(checkBackup,0)}downloads.save({filename:'stop-in-tracker-data-'+(function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(new Date())+'.json',data:JSON.stringify(data,null,1),mimeType:'application/json'})},
+  window.__cloud={myId:function(){return uid},mates:async function(){await ready;if(!window.__mates){try{window.__mates=await teammates()}catch(e){window.__mates=[]}}return window.__mates},
+    shareInfo:function(id,c){var o=foreign[(c||'stops')+'/'+id];if(!o)return {by:'',owner:''};var m=(window.__mates||[]).find(function(p){return p.id===o});return {by:m?(m.name||m.email):'a teammate',owner:o}},
+    getDefaultShare:function(){var d=data.settings&&data.settings.share&&data.settings.share.defaultWith;return Array.isArray(d)?d.slice():[]},
+    setDefaultShare:function(a){if(view&&view!==uid)return;data.settings=data.settings||{};data.settings.share={defaultWith:a};queue('settings','share',data.settings.share)},
+    teamStatus:function(){return{ok:sharedOK,err:sharedErr}},setName:async function(n){if(!uid)return;try{await rest('PATCH','?id=eq.'+uid,{name:n},{'Prefer':'return=minimal'},'profiles')}catch(e){}},myEmail:function(){return (sess&&sess.user&&sess.user.email)||''},exportData:function(){var mine=view&&view!==uid;if(!mine){data.settings=data.settings||{};data.settings.backup={lastExport:new Date().toISOString()};queue('settings','backup',data.settings.backup);setTimeout(checkBackup,0)}downloads.save({filename:'stop-in-tracker-data-'+(function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(new Date())+'.json',data:JSON.stringify(data,null,1),mimeType:'application/json'})},
     importData:function(file){if(view&&view!==uid){alert('Switch back to “My dashboard” to import.');return}var fr=new FileReader();fr.onload=async function(){var d;try{d=JSON.parse(fr.result);if(!d||typeof d!=='object'||!d.stops)throw 0}catch(e){alert('That file doesn’t look like a tracker export.');return}
       if(!confirm('Add the sites, customers and other records from this file to your account? Records with the same id are replaced.'))return;
       try{var n=await bulkSave(d);Object.keys(d).forEach(function(c){data[c]=Object.assign(data[c]||{},d[c]);emit(c)});alert('Imported '+n+' records.')}catch(e){alert('Import didn’t finish: '+e.message)}};fr.readAsText(file)},

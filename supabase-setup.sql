@@ -96,3 +96,15 @@ drop policy if exists team_shared_all on public.team_shared;
 create policy team_shared_all on public.team_shared for all to authenticated using (true) with check (true);
 revoke all on public.team_shared from anon;
 grant select, insert, update, delete on public.team_shared to authenticated;
+
+-- Shared job sites and customers (Dec 2026): a rep can share a site or customer with chosen teammates,
+-- listed in the record's data.shareWith. Those teammates can see and edit it. Everyone can see teammates' names.
+drop policy if exists records_select on public.records;
+drop policy if exists records_update on public.records;
+create policy records_select on public.records for select to authenticated
+  using (owner = auth.uid() or public.is_manager() or (coll in ('stops','customers') and data->'shareWith' ? auth.uid()::text));
+create policy records_update on public.records for update to authenticated
+  using (owner = auth.uid() or (coll in ('stops','customers') and data->'shareWith' ? auth.uid()::text))
+  with check (owner = auth.uid() or coll in ('stops','customers'));
+drop policy if exists profiles_select on public.profiles;
+create policy profiles_select on public.profiles for select to authenticated using (true);
