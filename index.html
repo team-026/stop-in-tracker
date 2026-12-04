@@ -1395,6 +1395,10 @@ body.swopen{overflow:hidden}
 .swcacts .sp{flex:1}
 .swmini{padding:12px 14px}.swmini .swcname{font-size:17px}.swline{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13.5px;color:var(--muted);margin-top:6px}.swline a{color:var(--ink);font-weight:600;text-decoration:none}.swline b{color:var(--ink);font-weight:600}.swline b.over{color:var(--bad)}.swmini .swcacts{margin-top:10px}
 .swsite{border-top:1px solid var(--line);padding-top:16px}
+.pillsel{appearance:none;-webkit-appearance:none;width:auto;min-height:0;cursor:pointer;padding:4px 26px 4px 11px!important;font:600 12.5px Inter,sans-serif!important;border:1px solid transparent!important;border-radius:999px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23555' fill='none' stroke-width='1.6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important}
+.pillsel:hover{border-color:var(--border)!important}
+.swbox select.pillsel{font-size:13px!important}
+.swstat{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:8px}
 .swadd{border:1.5px dashed var(--border);border-radius:20px;padding:14px 16px;margin-top:12px}
 .swadd .row{gap:8px;margin-top:8px}
 .swempty{color:var(--muted);font-size:14px;margin-top:10px}
@@ -2836,7 +2840,7 @@ const swMine=()=>!(document.getElementById('abView')?.value);
 const swOpt=(v,l,cur)=>`<option value="${esc(v)}" ${String(cur??'')===String(v)?'selected':''}>${esc(l)}</option>`;
 function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
   return `<div class="swc swmini${x.isGC?' gc':''}" data-swc="${id}">
-    <div class="swchd"><a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company||'Company unknown')}<small>Profile ›</small></a>${x.isGC?'<span class="gcb">GC</span>':''}<span class="pill ${esc(x.status||'Active')}">${esc(STL[x.status||'Active'])}</span>
+    <div class="swchd"><a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company||'Company unknown')}<small>Profile ›</small></a>${x.isGC?'<span class="gcb">GC</span>':''}<select class="pill pillsel ${esc(x.status||'Active')}" data-cf="status" aria-label="Status for ${esc(x.company||'this customer')}">${Object.entries(STL).map(([a,l])=>swOpt(a,l,x.status||'Active')).join('')}</select>
       <label class="gctog"><input type="checkbox" data-swgc="${id}" ${x.isGC?'checked':''}> GC</label></div>
     <div class="swline">${x.rep?repChip(x.rep):''}${x.contactName?`<span>${esc(x.contactName)}</span>`:''}${x.contactPhone?`<a href="tel:${esc(String(x.contactPhone).replace(/[^\d+]/g,''))}">📞 ${esc(x.contactPhone)}</a>`:''}<span>Next <b class="${od?'over':''}">${esc(x.nextFollow?rel(x.nextFollow):'not set')}</b></span></div>
     ${x.check?`<div class="swline" style="color:var(--warnInk,#b45309)">⚠ ${esc(x.check)}</div>`:''}
@@ -2845,7 +2849,7 @@ function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
 function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();return}
   const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),pinS=m.find(hasPin),lead=pinS||m[0],fl=[...new Set(m.map(flags).filter(Boolean))];
   const sv=f=>esc(siteVal(m,f)),ad=S.sw.adding;
-  box.innerHTML=`<div class="swhead"><div><div class="swkick">Job site · ${m.length} customer${m.length>1?'s':''}</div><h2 id="swHead" class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h2>${nm&&addr?`<div class="swname">${esc(nm)}</div>`:''}${fl.length?`<div class="row" style="gap:6px;margin-top:6px">${fl.join('')}</div>`:''}</div><button type="button" class="ghost swx" data-swclose aria-label="Close site">✕</button></div>
+  box.innerHTML=`<div class="swhead"><div><div class="swkick">Job site · ${m.length} customer${m.length>1?'s':''}</div><h2 id="swHead" class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h2>${nm&&addr?`<div class="swname">${esc(nm)}</div>`:''}<label class="swstat">Site status <select class="pill pillsel ${esc(new Set(m.map(x=>x.status||'Active')).size===1?(m[0].status||'Active'):'')}" data-swstatus="1" aria-label="Status for the whole site">${new Set(m.map(x=>x.status||'Active')).size>1?'<option value="" selected>Mixed (pick one to set for all)</option>':''}${Object.entries(STL).map(([a,l])=>swOpt(a,l,new Set(m.map(x=>x.status||'Active')).size===1?(m[0].status||'Active'):'__')).join('')}</select></label>${fl.length?`<div class="row" style="gap:6px;margin-top:6px">${fl.join('')}</div>`:''}</div><button type="button" class="ghost swx" data-swclose aria-label="Close site">✕</button></div>
     <div class="swacts"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">🚗 Directions</a><a class="btn small" href="${esc(gSat(lead))}" target="_blank" rel="noopener">🛰 Satellite</a>${pinS?'<button type="button" class="small" data-swmap="1">Show on map</button>':''}<label class="btn small" style="gap:6px"><input type="checkbox" data-swroute="1" ${m.some(x=>S.route.has(x.id))?'checked':''} style="width:16px;height:16px;margin:0"> In today’s route</label></div>
     <section class="swsec"><h3>Site details</h3><div class="swhint">Shared by every customer on this site. Changes save as you go.</div>
       <div class="swgrid">
@@ -2915,7 +2919,9 @@ async function swAdd(f){const msg=$('#swAddMsg'),co=f.co.value.trim(),m=swMember
     if(f.gc.checked){for(const x of m)if(x.isGC)await S.db.collection('stops').doc(x.id).update({isGC:false,updatedAt:now});await S.db.collection('stops').doc(ref.id).update({isGC:true,updatedAt:now})}
     S.sw.adding=false;toast(name+' added to this site');setTimeout(()=>{swDraw();const n=document.querySelector(`#swBox [data-swc="${CSS.escape(ref.id)}"]`);if(n){n.scrollIntoView({block:'start'});n.classList.add('hl')}},60)}
   catch{msg.textContent='Couldn’t add them. Check your connection and try again.';msg.classList.add('warn')}}
-$('#swBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.sf)swSaveSite(t);else if(t.dataset.cf)swSaveCust(t);else if(t.dataset.swgc!=null)swSetGC(t);
+$('#swBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.sf)swSaveSite(t);else if(t.dataset.cf)swSaveCust(t);else if(t.dataset.swgc!=null)swSetGC(t);else if(t.dataset.swstatus){const v=t.value;if(!v||!S.db)return;const m=swMembers(),now=new Date().toISOString();
+    (async()=>{try{for(const x of m){if((x.status||'Active')===v)continue;await S.db.collection('stops').doc(x.id).update({status:v,history:[...(x.history||[]),{date:today(),kind:`Status: ${STL[x.status||'Active']} → ${STL[v]}`,note:''}],updatedAt:now})}
+      toast('Site status set to '+STL[v]);setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}catch{toast('Couldn’t save that. Try again.')}})()}
   else if(t.dataset.swroute){swMembers().forEach(x=>t.checked?S.route.add(x.id):S.route.delete(x.id));renderTray();toast(t.checked?'Added to your route':'Taken off your route')}});
 $('#swBox').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='swAddF')swAdd(e.target)});
 $('#swBox').addEventListener('click',async e=>{const T=e.target;
