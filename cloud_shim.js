@@ -38,7 +38,7 @@
   async function bulkSave(obj){var rows=[];Object.keys(obj).forEach(function(n){Object.keys(obj[n]||{}).forEach(function(id){rows.push({owner:uid,coll:n,id:id,data:obj[n][id],updated_at:new Date().toISOString()})})});
     for(var i=0;i<rows.length;i+=200)await rest('POST','?on_conflict=owner,coll,id',rows.slice(i,i+200),{'Prefer':'resolution=merge-duplicates,return=minimal'});return rows.length}
   /* pick up changes made on another device when this tab comes back */
-  var lastLoad=0;document.addEventListener('visibilitychange',async function(){if(document.visibilityState!=='visible'||!uid||Date.now()-lastLoad<60000||Object.keys(pending).length)return;try{var d=await loadAll();lastLoad=Date.now();var names={};Object.keys(data).concat(Object.keys(d)).forEach(function(n){names[n]=1});data=d;Object.keys(names).forEach(emit)}catch(e){}});
+  var lastLoad=0;document.addEventListener('visibilitychange',async function(){if(document.visibilityState!=='visible'||!uid||Date.now()-lastLoad<60000||Object.keys(pending).length)return;try{var d=await loadAll();lastLoad=Date.now();var names={};Object.keys(data).concat(Object.keys(d)).forEach(function(n){names[n]=1});data=d;Object.keys(names).forEach(emit);pullTags()}catch(e){}});
 
   function rid(){var c='abcdefghijklmnopqrstuvwxyz0123456789',s='';for(var i=0;i<20;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
   function clean(o){return JSON.parse(JSON.stringify(o))}
@@ -82,6 +82,46 @@
       catch(err){er.textContent=/invalid login/i.test(err.message)?'Email or password is wrong.':err.message}finally{b.disabled=false}}}
   function toastMsg(m){var t=document.getElementById('acctMsg');if(t){t.textContent=m;setTimeout(function(){t.textContent=''},4000)}}
   function setBanner(m){var t=document.getElementById('acctWarn');if(t)t.textContent=m}
+
+  /* ---------- tag a teammate on a site ---------- */
+  function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  var TF=['company','address','status','scope','duration','firstCall','secondCall','rentalCo','contactName','contactPhone','contactEmail','onsite','notes'];
+  function edVal(f){var e=document.getElementById('f-'+f);return e?String(e.value||'').trim():''}
+  async function teammates(){var r=await rest('GET','?select=id,email,name&order=email',null,null,'profiles');return (await r.json()).filter(function(p){return p.id!==uid})}
+  async function openTag(){if(view&&view!==uid){alert('Switch back to “My dashboard” to tag a teammate.');return}
+    var site={};TF.forEach(function(f){site[f]=edVal(f)});if(!site.company&&!site.address){alert('Fill in the company or address first.');return}
+    var m=String(edVal('pin')).match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);site.lat=m?+m[1]:'';site.lng=m?+m[2]:'';
+    var tm;try{tm=await teammates()}catch(e){alert('Couldn’t load teammates: '+e.message);return}
+    if(!tm.length){alert('No teammates yet. Add them in Supabase (Authentication, Users) and have them sign in once.');return}
+    var w=el('<div id="tagWrap" style="position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;font:15px/1.4 Inter,system-ui,sans-serif"><form style="background:#fff;border-radius:18px;padding:22px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;color:#1b1b1b"><h2 style="margin:0;font-size:19px">Tag a teammate</h2><p style="margin:0;color:#555;font-size:13.5px">They’ll get <b></b> on their dashboard with the address, pin, contact and notes.</p><select name="to" required style="font:inherit;padding:9px;border-radius:10px;width:100%"></select><textarea name="note" placeholder="Message (e.g. Super is Joe, go see him about lifts)" style="font:inherit;padding:9px;border-radius:10px;min-height:70px;width:100%;box-sizing:border-box"></textarea><div class="err" style="color:#c42f1f;font-size:13.5px"></div><div style="display:flex;gap:8px"><button type="submit" style="flex:1;font:600 15px Inter,system-ui,sans-serif;padding:10px;border:0;border-radius:999px;background:#1b1b1b;color:#fff;cursor:pointer">Send</button><button type="button" data-x style="font:600 15px Inter,system-ui,sans-serif;padding:10px 16px;border:1px solid #ccc;border-radius:999px;background:#fff;cursor:pointer">Cancel</button></div></form></div>');
+    w.querySelector('b').textContent=site.company||site.address;
+    w.querySelector('select').innerHTML=tm.map(function(p){return '<option value="'+p.id+'">'+String(p.name||p.email).replace(/[&<>"]/g,'')+'</option>'}).join('');
+    document.body.appendChild(w);w.querySelector('[data-x]').onclick=function(){w.remove()};
+    w.querySelector('form').onsubmit=async function(e){e.preventDefault();var f=e.target,b=f.querySelector('button[type=submit]');b.disabled=true;
+      try{await rest('POST','',[{from_user:uid,to_user:f.to.value,from_email:(sess.user&&sess.user.email)||'',site:site,note:f.note.value.trim()}],{'Prefer':'return=minimal'},'handoffs');
+        var who=f.to.options[f.to.selectedIndex].text;
+        var st=Object.keys(data.stops||{}).find(function(id){var x=data.stops[id];return x.company===site.company&&(x.address||'')===site.address});
+        if(st){var x=data.stops[st];x.history=(x.history||[]).concat([{date:ymd(new Date()),contact:'',note:'Tagged '+who+(f.note.value.trim()?': '+f.note.value.trim():''),kind:'Other'}]);x.updatedAt=new Date().toISOString();queue('stops',st,x);emit('stops')}
+        w.remove();toastMsg('Sent to '+who+'.')}
+      catch(err){f.querySelector('.err').textContent='Didn’t send: '+err.message;b.disabled=false}}}
+  /* incoming tags become "To visit" sites on your dashboard */
+  var gotTags=[];function tagKey(){return 'stopInTracker.tagged.'+uid}function saveTags(){try{localStorage.setItem(tagKey(),JSON.stringify(gotTags))}catch(e){}}
+  async function pullTags(){if(!uid||(view&&view!==uid))return;if(!gotTags.length){try{gotTags=JSON.parse(localStorage.getItem(tagKey())||'[]')}catch(e){}if(gotTags.length)showTags()}var rows;try{rows=await (await rest('GET','?select=*&to_user=eq.'+uid+'&status=eq.new&order=created_at',null,null,'handoffs')).json()}catch(e){return}
+    for(var i=0;i<rows.length;i++){var h=rows[i],x=h.site||{},now=new Date().toISOString(),from=h.from_email||'a teammate',d={};
+      ['company','address','rep','status','firstCall','secondCall','rentalCo','followEvery','followStart','contactName','contactPhone','contactEmail','onsite','scope','duration','lastTouch','nextFollow','notes','check'].forEach(function(k){d[k]=''});
+      TF.forEach(function(k){if(x[k])d[k]=x[k]});
+      Object.assign(d,{status:'Upcoming',nextFollow:ymd(new Date()),notes:'👋 Tagged by '+from+(h.note?': '+h.note:'')+(x.notes?'\n\nTheir notes: '+x.notes:''),
+        history:[{date:ymd(new Date(h.created_at)),contact:'',note:'Tagged by '+from+(h.note?': '+h.note:''),kind:'Other'}],pastContacts:[],tags:['From '+from.split('@')[0]],photos:[],lat:x.lat===''||x.lat==null?'':+x.lat,lng:x.lng===''||x.lng==null?'':+x.lng,source:'Tagged by '+from,createdAt:now,updatedAt:now});
+      var id=rid();data.stops=data.stops||{};data.stops[id]=d;queue('stops',id,d);
+      try{await rest('PATCH','?id=eq.'+h.id,{status:'added'},{'Prefer':'return=minimal'},'handoffs')}catch(e){}
+      gotTags.push({from:from,company:d.company,address:d.address,note:h.note})}
+    if(rows.length){saveTags();emit('stops');showTags()}}
+  function showTags(){var old=document.getElementById('tagNag');if(old)old.remove();if(!gotTags.length)return;var tl=document.getElementById('todayList');if(!tl||!tl.parentNode)return;
+    var n=el('<div id="tagNag" style="background:#e8f0ff;border:1px solid #9db8ef;border-radius:14px;padding:10px 14px;margin:0 0 12px;font:500 14px/1.4 Inter,system-ui,sans-serif;color:#1b1b1b"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>👋 You were tagged on '+gotTags.length+' site'+(gotTags.length>1?'s':'')+'</b><button type="button" style="background:#1b1b1b;color:#fff;border:0;border-radius:999px;padding:6px 13px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;min-height:0;width:auto">Got it</button></div><ul style="margin:6px 0 0;padding-left:18px"></ul><div style="font-size:12.5px;color:#555;margin-top:4px">They’re in Sites as “To visit”, due today.</div></div>');
+    n.querySelector('ul').innerHTML=gotTags.map(function(t){var e=function(v){return String(v||'').replace(/[&<>"]/g,'')};return '<li><b>'+e(t.company||t.address)+'</b>'+(t.address&&t.company?' · '+e(t.address):'')+' <span style="color:#555">from '+e(t.from)+(t.note?': “'+e(t.note)+'”':'')+'</span></li>'}).join('');
+    n.querySelector('button').onclick=function(){gotTags=[];saveTags();n.remove()};tl.parentNode.insertBefore(n,tl)}
+  function addTagBtn(){var q=document.getElementById('edQuick');if(!q||document.getElementById('tagMateBtn'))return;var b=el('<button type="button" class="small" id="tagMateBtn" style="margin-top:10px">👋 Tag a teammate</button>');b.onclick=openTag;q.parentNode.insertBefore(b,q.nextSibling)}
+  setInterval(pullTags,300000);
   var started=false;
   function buildSwitch(){var b=document.getElementById('acctBar');if(!b||document.getElementById('abView'))return;var s=document.createElement('select');s.id='abView';s.title='Manager view';s.style.cssText='width:auto!important;max-width:60vw;min-height:0!important;border-radius:999px;padding:3px 8px;font:600 12px Inter,system-ui,sans-serif;border:0';
     s.innerHTML='<option value="">My dashboard</option><option value="all">All reps (read-only)</option>'+profiles.filter(function(p){return p.id!==uid}).map(function(p){var t=(p.name||p.email||'').replace(/[&<>"]/g,'');return '<option value="'+p.id+'">'+t+' (read-only)</option>'}).join('');
@@ -96,7 +136,7 @@
     data=await loadAll();lastLoad=Date.now();if(wrap){wrap.remove();wrap=null}
     var nm=document.getElementById('acctWho');if(nm)nm.textContent=u.email;
     if(!started){started=true;readyRes()}else{Object.keys(subs).forEach(emit)}
-    setTimeout(checkBackup,500);
+    setTimeout(checkBackup,500);setTimeout(pullTags,1500);addTagBtn();
     if(!Object.keys(data.stops||{}).length)setTimeout(function(){toastMsg('Your account is empty. Use “Import data” to bring in an export file.')},800)}
   function backupDays(){var b=data.settings&&data.settings.backup;if(!b||!b.lastExport)return null;return Math.floor((Date.now()-Date.parse(b.lastExport))/864e5)}
   function checkBackup(){var old=document.getElementById('backupNag');if(old)old.remove();if(!uid||(view&&view!==uid))return;var d=backupDays();if(d!==null&&d<7)return;var tl=document.getElementById('todayList');if(!tl||!tl.parentNode)return;

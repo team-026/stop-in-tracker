@@ -57,3 +57,27 @@ revoke all on public.records, public.profiles, public.managers from anon;
 grant select, insert, update, delete on public.records to authenticated;
 grant select, insert, update on public.profiles to authenticated;
 grant select on public.managers to authenticated;
+
+-- Tag a teammate: a site one rep sends to another.
+create table if not exists public.handoffs (
+  id uuid primary key default gen_random_uuid(),
+  from_user uuid not null default auth.uid() references auth.users on delete cascade,
+  to_user uuid not null references auth.users on delete cascade,
+  from_email text,
+  site jsonb not null,
+  note text,
+  status text not null default 'new',
+  created_at timestamptz not null default now()
+);
+alter table public.handoffs enable row level security;
+drop policy if exists handoffs_send on public.handoffs;
+drop policy if exists handoffs_read on public.handoffs;
+drop policy if exists handoffs_mark on public.handoffs;
+create policy handoffs_send on public.handoffs for insert to authenticated with check (from_user = auth.uid());
+create policy handoffs_read on public.handoffs for select to authenticated using (from_user = auth.uid() or to_user = auth.uid());
+create policy handoffs_mark on public.handoffs for update to authenticated using (to_user = auth.uid()) with check (to_user = auth.uid());
+revoke all on public.handoffs from anon;
+grant select, insert, update on public.handoffs to authenticated;
+-- Everyone signed in can see teammates' names and emails (to pick who to tag).
+drop policy if exists profiles_select on public.profiles;
+create policy profiles_select on public.profiles for select to authenticated using (true);
