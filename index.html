@@ -87,7 +87,7 @@
   function buildSwitch(){var b=document.getElementById('acctBar');if(!b||document.getElementById('abView'))return;var s=document.createElement('select');s.id='abView';s.title='Manager view';s.style.cssText='width:auto!important;max-width:60vw;min-height:0!important;border-radius:999px;padding:3px 8px;font:600 12px Inter,system-ui,sans-serif;border:0';
     s.innerHTML='<option value="">My dashboard</option><option value="all">All reps (read-only)</option>'+profiles.filter(function(p){return p.id!==uid}).map(function(p){var t=(p.name||p.email||'').replace(/[&<>"]/g,'');return '<option value="'+p.id+'">'+t+' (read-only)</option>'}).join('');
     s.onchange=async function(){if(Object.keys(pending).length){alert('Wait a moment, your last changes are still saving.');s.value=view&&view!==uid?view:'';return}view=s.value||null;setBanner(view?'👀 Viewing '+(view==='all'?'all reps':profName(view))+' (read-only)':'');
-      try{var d=await loadAll();lastLoad=Date.now();var names={};Object.keys(data).concat(Object.keys(d)).forEach(function(n){names[n]=1});data=d;Object.keys(names).forEach(emit)}catch(e){alert('Couldn’t load that view: '+e.message)}};
+      try{var d=await loadAll();lastLoad=Date.now();var names={};Object.keys(data).concat(Object.keys(d)).forEach(function(n){names[n]=1});data=d;Object.keys(names).forEach(emit);checkBackup()}catch(e){alert('Couldn’t load that view: '+e.message)}};
     b.insertBefore(s,b.children[1])}
   async function start(){var u=await auth('user',undefined,await token());uid=u.id;sess.user={id:u.id,email:u.email};saveSess(sess);
     if(recovery){showLogin('','newpw');return}
@@ -97,8 +97,14 @@
     data=await loadAll();lastLoad=Date.now();if(wrap){wrap.remove();wrap=null}
     var nm=document.getElementById('acctWho');if(nm)nm.textContent=u.email;
     if(!started){started=true;readyRes()}else{Object.keys(subs).forEach(emit)}
+    setTimeout(checkBackup,500);
     if(!Object.keys(data.stops||{}).length)setTimeout(function(){toastMsg('Your account is empty. Use “Import data” to bring in an export file.')},800)}
-  window.__cloud={exportData:function(){downloads.save({filename:'stop-in-tracker-data-'+new Date().toISOString().slice(0,10)+'.json',data:JSON.stringify(data,null,1),mimeType:'application/json'})},
+  function backupDays(){var b=data.settings&&data.settings.backup;if(!b||!b.lastExport)return null;return Math.floor((Date.now()-Date.parse(b.lastExport))/864e5)}
+  function checkBackup(){var old=document.getElementById('backupNag');if(old)old.remove();if(!uid||(view&&view!==uid))return;var d=backupDays();if(d!==null&&d<7)return;var tl=document.getElementById('todayList');if(!tl||!tl.parentNode)return;
+    var n=el('<div id="backupNag" style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;background:#fff4e0;border:1px solid #f0c36d;border-radius:14px;padding:10px 14px;margin:0 0 12px;font:500 14px/1.35 Inter,system-ui,sans-serif;color:#1b1b1b"><span>💾 '+(d===null?'You haven’t backed up your tracker yet.':'Your last backup was '+d+' days ago.')+' Save a copy in case anything gets deleted by mistake.</span><button type="button" style="background:#1b1b1b;color:#fff;border:0;border-radius:999px;padding:7px 14px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;min-height:0;width:auto">Back up now</button></div>');
+    n.querySelector('button').onclick=window.__cloud.exportData;tl.parentNode.insertBefore(n,tl)}
+  setInterval(checkBackup,3600000);
+  window.__cloud={exportData:function(){var mine=view&&view!==uid;if(!mine){data.settings=data.settings||{};data.settings.backup={lastExport:new Date().toISOString()};queue('settings','backup',data.settings.backup);setTimeout(checkBackup,0)}downloads.save({filename:'stop-in-tracker-data-'+(function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(new Date())+'.json',data:JSON.stringify(data,null,1),mimeType:'application/json'})},
     importData:function(file){if(view&&view!==uid){alert('Switch back to “My dashboard” to import.');return}var fr=new FileReader();fr.onload=async function(){var d;try{d=JSON.parse(fr.result);if(!d||typeof d!=='object'||!d.stops)throw 0}catch(e){alert('That file doesn’t look like a tracker export.');return}
       if(!confirm('Add the sites, customers and other records from this file to your account? Records with the same id are replaced.'))return;
       try{var n=await bulkSave(d);Object.keys(d).forEach(function(c){data[c]=Object.assign(data[c]||{},d[c]);emit(c)});alert('Imported '+n+' records.')}catch(e){alert('Import didn’t finish: '+e.message)}};fr.readAsText(file)},
