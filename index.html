@@ -1435,6 +1435,8 @@ body.swopen{overflow:hidden}
 .welcome{font:500 16px Inter,sans-serif;color:#fff;text-decoration:none;letter-spacing:-.01em}
 .welcome:hover{color:var(--acc2)}
 .mbrand{display:none}
+.swtagl .tag{display:inline-flex;align-items:center;gap:2px}.swtagl .tag button{all:unset;cursor:pointer;padding:0 4px 0 6px;font-weight:700;opacity:.7}
+.swtagsel{background-color:#fff!important;border:1px dashed var(--border)!important;color:var(--muted)}
 .cacbox{position:fixed;z-index:2600;background:#fff;border:1px solid #cfcbbf;border-radius:14px;box-shadow:0 14px 40px rgba(25,26,24,.22);overflow-y:auto;padding:6px;overscroll-behavior:contain}
 .cacbox button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;box-shadow:none;background:transparent;border-radius:10px;padding:9px 12px;min-height:44px;font:600 15px Inter,sans-serif;white-space:normal;color:var(--ink)}
 .cacbox button small{font:400 12.5px Inter,sans-serif;color:var(--muted);margin-top:1px}
@@ -2025,7 +2027,7 @@ function customers(){
     const deals=S.deals.filter(d=>ckey(d.company)===c.key),tasks=S.tasks.filter(d=>ckey(d.company)===c.key);
     return {...c,doc,rep,touches,last,next:nexts.sort()[0]||'',deals,tasks,lead:c.sites.length&&c.sites.every(s=>['Upcoming','Watching'].includes(s.status)),ctags:[...(doc.tags||[])],tags:[...new Set([...(doc.tags||[]),...c.sites.flatMap(s=>s.tags||[])])],rentals:[...new Set(c.sites.flatMap(s=>[s.firstCall,s.secondCall,s.rentalCo]).filter(Boolean))]}});
 }
-const ctagBox=c=>`<h4 style="margin-top:0">Customer tags</h4><div class="tagbox">${c.ctags.map(t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}">${esc(t)}<button type="button" data-ctagrm="${esc(t)}" aria-label="Remove tag ${esc(t)}">×</button></span>`).join('')}<input data-ctagin="1" list="tagList" placeholder="${c.ctags.length?'Add another tag':'Add a tag, e.g. Wants swag'}" aria-label="Add a customer tag" enterkeyhint="done"></div>
+const ctagBox=c=>`<h4 style="margin-top:0;display:flex;justify-content:space-between;align-items:center;gap:8px">Customer tags<button type="button" class="small ghost" data-opentagmgr="1" style="min-height:0;padding:2px 8px">✏️ Edit tag list</button></h4><div class="tagbox">${c.ctags.map(t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}">${esc(t)}<button type="button" data-ctagrm="${esc(t)}" aria-label="Remove tag ${esc(t)}">×</button></span>`).join('')}<input data-ctagin="1" list="tagList" placeholder="${c.ctags.length?'Add another tag':'Add a tag, e.g. Wants swag'}" aria-label="Add a customer tag" enterkeyhint="done"></div>
   <div class="sugg">${TAGL().filter(t=>!c.ctags.includes(t)).map(t=>`<button type="button" class="small" data-ctagadd="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>
   ${c.tags.filter(t=>!c.ctags.includes(t)).length?`<div class="hint">From their sites: ${c.tags.filter(t=>!c.ctags.includes(t)).map(esc).join(', ')}</div>`:''}`;
 async function saveCTags(w,fn){if(!S.db)return;const k=w.dataset.ctags,old=S.custs.find(x=>x.id===k)||{},tags=fn([...(old.tags||[])]);const doc={...old,name:old.name||w.dataset.cname,tags};delete doc.id;
@@ -2035,12 +2037,13 @@ const contactRow=(p={},siteId,site)=>`<div class="crow"${siteId?` data-site="${e
 async function saveTagLib(list){if(!S.db)return;try{await S.db.collection('settings').doc('tags').set({list,updatedAt:new Date().toISOString()})}catch{toast('Couldn’t save the tag list')}}
 function drawTagMgr(){const box=$('#tagMgr');if(box.hidden)return;const cs=customers();const n=t=>cs.filter(c=>c.ctags.includes(t)).length+S.stops.filter(s=>(s.tags||[]).includes(t)).length;
   box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Your tags</h2><button type="button" class="small ghost" id="tagMgrClose">Done</button></div>
-  <p class="muted" style="margin:4px 0 12px;font-size:14px">These show as quick picks on every customer and site. Deleting a tag also takes it off everyone who has it.</p>
-  <div class="row" style="gap:8px">${TAGL().map(t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}" style="padding:5px 6px 5px 12px;font-size:13px">${esc(t)} <span style="opacity:.6;margin:0 2px">${n(t)||''}</span><button type="button" data-tagdel="${esc(t)}" aria-label="Delete tag ${esc(t)}" style="all:unset;cursor:pointer;padding:0 6px;font-weight:700">×</button></span>`).join('')||'<span class="muted">No tags yet</span>'}</div>
+  <p class="muted" style="margin:4px 0 12px;font-size:14px">These show as quick picks on every customer and site. Tap ✏️ to rename a tag (everyone who has it gets the new name) or × to delete it.</p>
+  <div class="row" style="gap:8px">${TAGL().map(t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}" style="padding:5px 6px 5px 12px;font-size:13px">${esc(t)} <span style="opacity:.6;margin:0 2px">${n(t)||''}</span><button type="button" data-tagren="${esc(t)}" aria-label="Rename tag ${esc(t)}" title="Rename" style="all:unset;cursor:pointer;padding:0 4px">✏️</button><button type="button" data-tagdel="${esc(t)}" aria-label="Delete tag ${esc(t)}" title="Delete" style="all:unset;cursor:pointer;padding:0 6px;font-weight:700">×</button></span>`).join('')||'<span class="muted">No tags yet</span>'}</div>
   <form id="tagAddForm" class="row" style="margin-top:12px;flex-wrap:nowrap"><input id="tagAddIn" placeholder="New tag, e.g. Pays late" aria-label="New tag"><button type="submit" class="primary">Add tag</button></form>`;}
 $('#tagMgrBtn').onclick=()=>{$('#tagMgr').hidden=!$('#tagMgr').hidden;drawTagMgr();if(!$('#tagMgr').hidden)$('#tagAddIn')?.focus()};
 $('#tagMgr').addEventListener('submit',e=>{e.preventDefault();const t=$('#tagAddIn').value.trim().replace(/\s+/g,' ');if(!t)return;if(TAGL().some(x=>x.toLowerCase()===t.toLowerCase())){toast('That tag already exists');return}saveTagLib([...TAGL(),t]).then(()=>toast('Tag added'))});
 $('#tagMgr').addEventListener('click',async e=>{if(e.target.closest('#tagMgrClose')){$('#tagMgr').hidden=true;return}
+  const rn=e.target.closest('[data-tagren]');if(rn){renameTag(rn.dataset.tagren);return}
   const b=e.target.closest('[data-tagdel]');if(!b||!S.db)return;const t=b.dataset.tagdel;
   const cs=S.custs.filter(c=>(c.tags||[]).includes(t)),ss=S.stops.filter(s=>(s.tags||[]).includes(t));
   if(!b.dataset.armed){b.dataset.armed='1';b.textContent=(cs.length+ss.length)?`Delete from ${cs.length+ss.length}?`:'Delete?';b.style.color='var(--bad)';return}
@@ -2938,6 +2941,7 @@ function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
       <label class="gctog"><input type="checkbox" data-swgc="${id}" ${x.isGC?'checked':''}> GC</label></div>
     <div class="swline">${x.rep?repChip(x.rep):''}${x.contactName?`<span>${esc(x.contactName)}</span>`:''}${x.contactPhone?`<a href="tel:${esc(String(x.contactPhone).replace(/[^\d+]/g,''))}">📞 ${esc(fmtPhone(x.contactPhone))}</a>`:''}<span>Next <b class="${od?'over':''}">${esc(x.nextFollow?rel(x.nextFollow):'not set')}</b></span></div>
     ${x.check?`<div class="swline" style="color:var(--warnInk,#b45309)">⚠ ${esc(x.check)}</div>`:''}
+    <div class="swline swtagl">${(x.tags||[]).map(t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}">${esc(t)}<button type="button" data-swtagrm="${esc(t)}" aria-label="Remove tag ${esc(t)}">×</button></span>`).join('')}<select class="pill pillsel swtagsel" data-swtagadd="${id}" aria-label="Add a tag to ${esc(x.company||'this customer')}"><option value="">+ Tag</option>${TAGL().filter(t=>!(x.tags||[]).includes(t)).map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}<option value="__newtag">+ New tag…</option></select></div>
     <div class="swcacts"><button type="button" class="small" data-swfull="${id}">✏️ Edit customer’s info</button><span class="sp"></span><button type="button" class="small danger" data-swdel="${id}">Remove from site</button></div>
   </div>`}
 function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();return}
@@ -3013,12 +3017,15 @@ async function swAdd(f){const msg=$('#swAddMsg'),co=f.co.value.trim(),m=swMember
     if(f.gc.checked){for(const x of m)if(x.isGC)await S.db.collection('stops').doc(x.id).update({isGC:false,updatedAt:now});await S.db.collection('stops').doc(ref.id).update({isGC:true,updatedAt:now})}
     S.sw.adding=false;toast(name+' added to this site');setTimeout(()=>{swDraw();const n=document.querySelector(`#swBox [data-swc="${CSS.escape(ref.id)}"]`);if(n){n.scrollIntoView({block:'start'});n.classList.add('hl')}},60)}
   catch{msg.textContent='Couldn’t add them. Check your connection and try again.';msg.classList.add('warn')}}
-$('#swBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.sf)swSaveSite(t);else if(t.dataset.cf)swSaveCust(t);else if(t.dataset.swgc!=null)swSetGC(t);else if(t.dataset.swstatus){const v=t.value;if(!v||!S.db)return;const m=swMembers(),now=new Date().toISOString();
+$('#swBox').addEventListener('change',async e=>{const t=e.target;if(t.dataset.swtagadd){const id=t.dataset.swtagadd,x=swFind(id);let v=t.value;if(!v||!x||!S.db)return;if(v==='__newtag'){v=await newTagName();if(!v){t.value='';return}}
+    if(!(x.tags||[]).includes(v)){try{await S.db.collection('stops').doc(id).update({tags:[...(x.tags||[]),v],updatedAt:new Date().toISOString()});toast('Tagged '+v)}catch{toast('Couldn’t save that. Try again.')}}setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30);return}
+  if(t.dataset.sf)swSaveSite(t);else if(t.dataset.cf)swSaveCust(t);else if(t.dataset.swgc!=null)swSetGC(t);else if(t.dataset.swstatus){const v=t.value;if(!v||!S.db)return;const m=swMembers(),now=new Date().toISOString();
     (async()=>{try{for(const x of m){if((x.status||'Active')===v)continue;await S.db.collection('stops').doc(x.id).update({status:v,history:[...(x.history||[]),{date:today(),kind:`Status: ${STL[x.status||'Active']} → ${STL[v]}`,note:''}],updatedAt:now})}
       toast('Site status set to '+STL[v]);setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}catch{toast('Couldn’t save that. Try again.')}})()}
   else if(t.dataset.swroute){swMembers().forEach(x=>t.checked?S.route.add(x.id):S.route.delete(x.id));renderTray();toast(t.checked?'Added to your route':'Taken off your route')}});
 $('#swBox').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='swAddF')swAdd(e.target)});
 $('#swBox').addEventListener('click',async e=>{const T=e.target;
+  const tr=T.closest('[data-swtagrm]');if(tr){const id=tr.closest('[data-swc]').dataset.swc,x=swFind(id);if(!x||!S.db)return;try{await S.db.collection('stops').doc(id).update({tags:(x.tags||[]).filter(y=>y!==tr.dataset.swtagrm),updatedAt:new Date().toISOString()});toast('Tag removed')}catch{toast('Couldn’t save that. Try again.')}setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30);return}
   if(T.closest('[data-cust]')){closeSite(true);return}
   if(T.closest('[data-swclose]')){closeSite();return}
   if(T.closest('[data-swadd]')){S.sw.adding=true;swDraw();setTimeout(()=>$('#swA-co')?.focus(),30);return}
@@ -3112,6 +3119,17 @@ document.addEventListener('keydown',e=>{if(e.target!==CAC.inp||!CAC.box||CAC.box
   else if(e.key==='Enter'&&CAC.i>=0){e.preventDefault();e.stopPropagation();cacPick(CAC.i)}
   else if(e.key==='Escape'){e.stopPropagation();e.preventDefault();cacHide()}},true);
 window.addEventListener('resize',cacPlace);document.addEventListener('scroll',cacPlace,true);
+
+/* ---------- rename tags; tags in the site window ---------- */
+async function renameTag(t){if(!S.db)return;const nn=(window.prompt(`Rename the tag “${t}” to:`,t)||'').trim().replace(/\s+/g,' ');if(!nn||nn===t)return;
+  if(TAGL().some(x=>x!==t&&x.toLowerCase()===nn.toLowerCase())){toast('There’s already a tag called '+nn);return}
+  const fix=a=>[...new Set((a||[]).map(x=>x===t?nn:x))];
+  try{await saveTagLib(TAGL().some(x=>x===t)?TAGL().map(x=>x===t?nn:x):[...TAGL(),nn]);
+    for(const c of S.custs.filter(c=>(c.tags||[]).includes(t))){const doc={...c,tags:fix(c.tags)};delete doc.id;await S.db.collection('customers').doc(c.id).set(doc)}
+    for(const x of S.stops.filter(x=>(x.tags||[]).includes(t)))await S.db.collection('stops').doc(x.id).update({tags:fix(x.tags),updatedAt:new Date().toISOString()});
+    toast(`Renamed to “${nn}”`)}catch{toast('Couldn’t rename everywhere. Try again.')}}
+async function newTagName(){const t=(window.prompt('New tag name:')||'').trim().replace(/\s+/g,' ');if(!t)return '';const ex=TAGL().find(x=>x.toLowerCase()===t.toLowerCase());if(ex)return ex;await saveTagLib([...TAGL(),t]);return t}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-opentagmgr]'))return;e.preventDefault();closeSite(true);if(S.view!=='customers')show('customers');$('#tagMgr').hidden=false;drawTagMgr();setTimeout(()=>$('#tagMgr').scrollIntoView({block:'start',behavior:'smooth'}),50)});
 
 /* ---------- My Maps export ---------- */
 $('#myMapsBtn').onclick=async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
