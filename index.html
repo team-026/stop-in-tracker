@@ -149,7 +149,7 @@
   function showTags(){var old=document.getElementById('tagNag');if(old)old.remove();if(!gotTags.length)return;var tl=document.getElementById('todayList');if(!tl||!tl.parentNode)return;
     var n=el('<div id="tagNag" style="background:#e8f0ff;border:1px solid #9db8ef;border-radius:14px;padding:10px 14px;margin:0 0 12px;font:500 14px/1.4 Inter,system-ui,sans-serif;color:#1b1b1b"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>'+tagHead()+'</b><button type="button" style="background:#1b1b1b;color:#fff;border:0;border-radius:999px;padding:6px 13px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;min-height:0;width:auto">Got it</button></div><ul style="margin:6px 0 0;padding-left:18px"></ul><div style="font-size:12.5px;color:#555;margin-top:4px">'+tagFoot()+'</div></div>');
     n.querySelector('ul').innerHTML=gotTags.map(function(t){var e=function(v){return String(v||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};return '<li>'+(t.task?'📝 ':'')+'<b>'+e(t.company||t.address)+'</b>'+(t.address&&t.company?' · '+e(t.address):'')+' <span style="color:#555">from '+e(t.from)+(t.note?': “'+e(t.note)+'”':'')+'</span></li>'}).join('');
-    n.querySelector('button').onclick=function(){gotTags=[];saveTags();n.remove()};tl.parentNode.insertBefore(n,tl)}
+    n.querySelector('button').onclick=function(){gotTags=[];saveTags();n.remove()};var sp=tl.closest('.two')||tl;sp.parentNode.insertBefore(n,sp)}
   function addTagBtn(){var q=document.getElementById('edQuick');if(!q||document.getElementById('tagMateBtn'))return;var b=el('<button type="button" class="small" id="tagMateBtn" style="margin-top:10px">👋 Tag a teammate</button>');b.onclick=function(){openTag()};q.parentNode.insertBefore(b,q.nextSibling)}
   setInterval(pullTags,300000);
   /* a small Tag button on every saved site (Today, Sites, map popups) */
@@ -179,7 +179,7 @@
   function backupDays(){var b=data.settings&&data.settings.backup;if(!b||!b.lastExport)return null;return Math.floor((Date.now()-Date.parse(b.lastExport))/864e5)}
   function checkBackup(){var old=document.getElementById('backupNag');if(old)old.remove();if(!uid||(view&&view!==uid))return;var d=backupDays();if(d!==null&&d<7)return;var tl=document.getElementById('todayList');if(!tl||!tl.parentNode)return;
     var n=el('<div id="backupNag" style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;background:#fff4e0;border:1px solid #f0c36d;border-radius:14px;padding:10px 14px;margin:0 0 12px;font:500 14px/1.35 Inter,system-ui,sans-serif;color:#1b1b1b"><span>💾 '+(d===null?'You haven’t backed up your tracker yet.':'Your last backup was '+d+' days ago.')+' Save a copy in case anything gets deleted by mistake.</span><button type="button" style="background:#1b1b1b;color:#fff;border:0;border-radius:999px;padding:7px 14px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;min-height:0;width:auto">Back up now</button></div>');
-    n.querySelector('button').onclick=window.__cloud.exportData;tl.parentNode.insertBefore(n,tl)}
+    n.querySelector('button').onclick=window.__cloud.exportData;var sp=tl.closest('.two')||tl;sp.parentNode.insertBefore(n,sp)}
   setInterval(checkBackup,3600000);
 
   /* ---------- install as an app (PWA) ---------- */
