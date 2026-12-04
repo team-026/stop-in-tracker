@@ -81,3 +81,18 @@ grant select, insert, update on public.handoffs to authenticated;
 -- Everyone signed in can see teammates' names and emails (to pick who to tag).
 drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles for select to authenticated using (true);
+
+-- Shared team list (Dec 2026): everyone signed in sees and edits the same Team tab.
+create table if not exists public.team_shared (
+  coll text not null,
+  id text not null,
+  data jsonb not null,
+  updated_by uuid default auth.uid() references auth.users on delete set null,
+  updated_at timestamptz not null default now(),
+  primary key (coll, id)
+);
+alter table public.team_shared enable row level security;
+drop policy if exists team_shared_all on public.team_shared;
+create policy team_shared_all on public.team_shared for all to authenticated using (true) with check (true);
+revoke all on public.team_shared from anon;
+grant select, insert, update, delete on public.team_shared to authenticated;

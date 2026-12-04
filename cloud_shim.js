@@ -24,11 +24,19 @@
   function emit(n){var docs=Object.keys(data[n]||{}).map(function(id){var d=data[n][id];return{id:id,data:function(){return JSON.parse(JSON.stringify(d))}}});(subs[n]||[]).forEach(function(f){try{f({docs:docs})}catch(e){console.error(e)}})}
   function emitSoon(n){setTimeout(function(){emit(n)},0)}
   var PREFIX={stops:1,deals:1,tasks:1,followups:1,mappins:1};
-  async function loadAll(){var who=view||uid,out={},from=0,size=1000;for(;;){var r=await rest('GET','?select=owner,coll,id,data&order=coll,id'+(who==='all'?'':'&owner=eq.'+who),null,{'Range':from+'-'+(from+size-1)});var rows=await r.json();rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(who!=='all')c[x.id]=x.data;else if(PREFIX[x.coll]){var d=Object.assign({},x.data);var pn=profName(x.owner);if(x.coll==='stops'&&pn)d.tags=['👤 '+pn].concat(Array.isArray(d.tags)?d.tags:[]);c[x.owner.slice(0,8)+'_'+x.id]=d}else if(!c[x.id])c[x.id]=x.data});if(rows.length<size)break;from+=size}return out}
+  /* Team list is shared by everyone (table team_shared). Falls back to per-rep rows until that table exists. */
+  var SHARED={reps:1},sharedOK=false;
+  async function mergeShared(out,who){var rows;try{rows=await (await rest('GET','?select=coll,id,data&coll=in.(reps)&order=id',null,null,'team_shared')).json();sharedOK=true}catch(e){sharedOK=false;return}
+    var own=out.reps||{},sh={},names={};rows.forEach(function(x){sh[x.id]=x.data;names[String(x.data&&x.data.name||'').trim().toLowerCase()]=1});
+    if(who===uid){Object.keys(own).forEach(function(id){var d=own[id],k=String(d&&d.name||'').trim().toLowerCase();if(!k||names[k])return;names[k]=1;var nid=sh[id]?id+'_'+uid.slice(0,6):id;sh[nid]=d;queue('reps',nid,d)})}
+    out.reps=sh}
+  async function loadAll(){var who=view||uid,out={},from=0,size=1000;for(;;){var r=await rest('GET','?select=owner,coll,id,data&order=coll,id'+(who==='all'?'':'&owner=eq.'+who),null,{'Range':from+'-'+(from+size-1)});var rows=await r.json();rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(who!=='all')c[x.id]=x.data;else if(PREFIX[x.coll]){var d=Object.assign({},x.data);var pn=profName(x.owner);if(x.coll==='stops'&&pn)d.tags=['👤 '+pn].concat(Array.isArray(d.tags)?d.tags:[]);c[x.owner.slice(0,8)+'_'+x.id]=d}else if(!c[x.id])c[x.id]=x.data});if(rows.length<size)break;from+=size}await mergeShared(out,who);return out}
   var pending={},flushing=false;
   function queue(n,id,doc){pending[n+'\u0000'+id]={n:n,id:id,doc:doc};flush()}
   async function flush(){if(flushing)return;flushing=true;try{while(Object.keys(pending).length){var k=Object.keys(pending)[0],p=pending[k];
-        try{if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id));
+        try{if(SHARED[p.n]&&sharedOK){if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id),null,null,'team_shared');
+              else await rest('POST','?on_conflict=coll,id',[{coll:p.n,id:p.id,data:p.doc,updated_by:uid,updated_at:new Date().toISOString()}],{'Prefer':'resolution=merge-duplicates,return=minimal'},'team_shared')}
+            else if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id));
             else await rest('POST','?on_conflict=owner,coll,id',[{owner:uid,coll:p.n,id:p.id,data:p.doc,updated_at:new Date().toISOString()}],{'Prefer':'resolution=merge-duplicates,return=minimal'});
             if(pending[k]===p)delete pending[k];setBanner('')}
         catch(e){setBanner('⚠️ Not saved yet ('+e.message+'). Retrying…');await new Promise(function(r){setTimeout(r,5000)})}}}
