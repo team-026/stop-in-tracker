@@ -1667,7 +1667,8 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <div class="hint" id="geoMsg" aria-live="polite"></div>
     <div class="hint"><a id="gFind" target="_blank" rel="noopener" style="color:var(--accInk);font-weight:600">Find this site in Google Maps</a> to copy exact coordinates (switch to satellite, right-click the spot, click the numbers).</div>
     <div class="half"><label class="l" for="f-rep">Stephensons rep</label><select id="f-rep"></select><input id="f-repNew" hidden><div class="hint">TSC, KAM or SAM from the <a href="#reps" data-goteam="1" style="color:var(--accInk)">Team</a> tab</div></div>
-    <div class="half"><label class="l" for="f-status">Status</label><select id="f-status"></select></div>
+    <div class="half"><label class="l" for="f-sitePhase">Site status</label><select id="f-sitePhase"><option value="Active">Active</option><option value="Future">Future</option><option value="Dormant">Dormant</option><option value="Finished">Finished</option></select></div>
+    <div class="half"><label class="l" for="f-status">Customer status</label><select id="f-status"></select></div>
     <label class="l" for="f-scope">Scope of work</label><textarea id="f-scope" style="min-height:64px"></textarea>
     <div class="half"><label class="l" for="f-duration">Duration</label><input id="f-duration" placeholder="e.g. finishing in January"></div>
     <div class="half"><label class="l" for="f-firstCall">First call for rentals</label><input id="f-firstCall" list="rentList" placeholder="e.g. Stephensons"></div>
@@ -1764,6 +1765,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <label class="l" for="q-pin">Map pin <span class="muted">(optional)</span></label>
     <div class="row" style="gap:8px;flex-wrap:nowrap"><input id="q-pin" autocomplete="off" placeholder="Coordinates or Google Maps link" style="flex:1;min-width:0"><button type="button" id="qLoc" style="white-space:nowrap">📍 My location</button></div>
     <div class="hint" id="qLocMsg"></div>
+    <label class="l" for="q-phase">Site status</label><select id="q-phase"><option value="Future" selected>Future (to visit)</option><option value="Active">Active</option><option value="Dormant">Dormant</option><option value="Finished">Finished</option></select>
     <label class="l" for="q-company">Company <span class="muted">(if you know it)</span></label><input id="q-company" list="custList" autocomplete="off" placeholder="Leave blank if unknown">
     <label class="l" for="q-note">Quick note <span class="muted">(optional)</span></label><div class="withmic"><input id="q-note" autocomplete="off" placeholder="e.g. Foundation going in, 2 excavators"><button type="button" class="mic" data-mic="q-note" aria-label="Say a note" hidden>🎤</button></div>
     <div class="status" id="qsMsg" hidden></div>
@@ -1827,8 +1829,11 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PAL=['#e8590c','#2f63c9','#2f8a4c','#9c4dcc','#c42f1f','#0e7c86','#5b4bc4','#b7791f','#d6336c','#5f6368'];
-const FIELDS=['company','address','rep','status','firstCall','secondCall','rentalCo','followEvery','followStart','contactName','contactPhone','contactEmail','onsite','scope','duration','lastTouch','nextFollow','notes','check','siteName','budget','startDate','endDate','siteNotes'];
-const SITEF=['siteName','budget','startDate','endDate','siteNotes'];
+const FIELDS=['company','address','rep','status','firstCall','secondCall','rentalCo','followEvery','followStart','contactName','contactPhone','contactEmail','onsite','scope','duration','lastTouch','nextFollow','notes','check','siteName','budget','startDate','endDate','siteNotes','sitePhase'];
+const SITEF=['siteName','budget','startDate','endDate','siteNotes','sitePhase'];
+const PHASE={Active:['Active','Active'],Future:['Future','Upcoming'],Dormant:['Dormant','Watching'],Finished:['Finished','Closed']};
+const PHCLS={Active:'Active',Future:'Upcoming',Dormant:'Watching',Finished:'Closed'};
+const sitePh=m=>{const v=siteVal(m,'sitePhase');if(PHASE[v])return v;const st=m.map(x=>x.status||'Active');return st.includes('Active')||st.includes('Touchpoint')?'Active':st.includes('Upcoming')?'Future':st.includes('Watching')?'Dormant':'Finished'};
 const STL={Active:'Active job',Upcoming:'To visit',Watching:'Watching (dormant)',Touchpoint:'Customer touchpoint',Closed:'Closed'};
 const EVL={'7':'Weekly','14':'Every 2 weeks','21':'Every 3 weeks','30':'Monthly','60':'Every 2 months','90':'Every 3 months'};
 const STAGES=[['lead','Lead','#1c64d6'],['quoted','Quoted','#f26a1b'],['won','Won','#2b8a3e'],['lost','Lost','#868e96']];
@@ -2004,7 +2009,7 @@ function rSites(){
   $('#siteList').innerHTML=sites.length?sites.map(m=>{const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),nx=nextOf(m),ls=lastOf(m),bud=siteVal(m,'budget'),sd=siteVal(m,'startDate'),ed=siteVal(m,'endDate');
     const sts=[...new Set(m.map(x=>x.status||'Active'))],reps=[...new Set(m.map(x=>x.rep).filter(Boolean))],od=m.some(overdue),tg=[...new Set(m.flatMap(x=>x.tags||[]))],fl=[...new Set(m.map(flags).filter(Boolean))];
     return `<article class="scard" data-site="${esc(m[0].id)}" tabindex="0" role="button" aria-label="Open site ${esc(siteHead(m))}">
-      <div class="sc-top"><div><h3 class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h3>${nm&&addr?`<div class="sc-name">${esc(nm)}</div>`:''}</div><div class="sc-st">${sts.map(x=>`<span class="pill ${esc(x)}">${esc(STL[x]||x)}</span>`).join('')}</div></div>
+      <div class="sc-top"><div><h3 class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h3>${nm&&addr?`<div class="sc-name">${esc(nm)}</div>`:''}</div><div class="sc-st"><span class="pill ${PHCLS[sitePh(m)]}" title="Site status"><b>${sitePh(m)}</b></span></div></div>
       <div class="sc-custs"><span class="sc-lbl">${m.length>1?'Customers':'Customer'}</span>${m.map(x=>`<a href="#" class="cchip" data-cust="${esc(ckey(x.company))}" title="Open ${esc(x.company||'this customer')}’s profile">${esc(x.company||'Company unknown')}${x.isGC?'<span class="gcb">GC</span>':''}</a>`).join('')}${m.length>1&&!m.some(x=>x.isGC)?'<span class="flag">GC not set</span>':''}</div>
       <div class="sc-meta">${reps.length?reps.map(repChip).join(''):repChip('')}<span>Next <b class="${od?'over':''}">${esc(nx?rel(nx):'not set')}</b></span><span>Last touch <b>${esc(fmt(ls)||'none')}</b></span>${bud?`<span>Budget <b>${esc(budgetTxt(bud))}</b></span>`:''}${sd||ed?`<span>${esc(sd?fmt(sd):'?')} to ${esc(ed?fmt(ed):'?')}</span>`:''}</div>
       ${tg.length||fl.length?`<div class="row" style="gap:6px">${tg.map(tagHtml).join('')}${fl.join('')}</div>`:''}
@@ -2263,7 +2268,7 @@ async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim
   let company=$('#q-company').value.trim();const c=company&&customers().find(x=>x.key===ckey(company));if(c)company=c.name;
   const note=$('#q-note').value.trim(),now=new Date().toISOString(),T=today();
   const miss=[!addr&&'address',!company&&'company',  'site contact','general contractor','rentals'].filter(Boolean);
-  const d={};FIELDS.forEach(f=>d[f]='');Object.assign(d,{company,address:addr,status:'Upcoming',rep:c?.rep||'',notes:note?T+': '+note:'',check:'Quick add: fill in '+miss.join(', ')+' later',history:[],pastContacts:[],tags:[],photos:[],lat:'',lng:'',source:'Quick add '+T,createdAt:now,updatedAt:now});
+  const d={};FIELDS.forEach(f=>d[f]='');Object.assign(d,{company,address:addr,status:PHASE[$('#q-phase').value||'Future'][1],sitePhase:$('#q-phase').value||'Future',rep:c?.rep||'',notes:note?T+': '+note:'',check:'Quick add: fill in '+miss.join(', ')+' later',history:[],pastContacts:[],tags:[],photos:[],lat:'',lng:'',source:'Quick add '+T,createdAt:now,updatedAt:now});
   const same=qp||sameAddrPin(addr);if(same){d.lat=same.lat;d.lng=same.lng}
   const b=again?$('#qsMore'):$('#qsSave'),bt=b.textContent;b.disabled=true;b.textContent='Saving…';let id='';
   try{const ref=S.db.collection('stops').doc();id=ref.id||'';await ref.set(d)}catch{m.textContent='Couldn’t save. Check your signal and try again.';m.hidden=false;b.disabled=false;b.textContent=bt;return}
@@ -2680,6 +2685,7 @@ $('#f-address').addEventListener('input',setFind);$('#f-pin').addEventListener('
 function openEd(id){const s=id?S.stops.find(x=>x.id===id):null;S.editing=s?s.id:null;map.closePopup();
   $('#edTitle').textContent=s?s.company||'Edit stop':'New stop';$('#edDel').hidden=!s;$('#edDel').textContent='Delete';$('#edDel').dataset.armed='';$('#edMsg').hidden=true;
   FIELDS.forEach(f=>{const el=$('#f-'+f);if(el)el.value=s?(s[f]??''):''});if(!s){$('#f-status').value='Active';$('#f-lastTouch').value=today()}else $('#f-status').value=s.status||'Active';
+  $('#f-sitePhase').value=s?sitePh(siteOf(s)):'Active';$('#f-sitePhase').dataset.touched='';
   fillRepSelect(s?.rep);$('#f-pin').value=s&&hasPin(s)?`${s.lat}, ${s.lng}`:'';setFind();geoSay('Saving with an address and no pin places the pin from the address.');
   $('#edQuick').hidden=!s;$('#qlEd').innerHTML=s?quickBtns(s.id):'';
   $('#edCheckBox').hidden=!s?.check;$('#edCheckBox').textContent=s?.check?'Please check: '+s.check:'';
@@ -2695,7 +2701,8 @@ function onCompany(){if(S.editing)return;const v=$('#f-company').value.trim(),c=
   if(c.doc.firstCall&&!$('#f-firstCall').value)$('#f-firstCall').value=c.doc.firstCall;if(c.doc.secondCall&&!$('#f-secondCall').value)$('#f-secondCall').value=c.doc.secondCall;
   if(c.sites.length){$('#f-sitePick').innerHTML='<option value="__new">+ A new site for this customer</option>'+c.sites.map(x=>`<option value="${esc(x.id)}">${esc(x.address||'Site with no address')}${x.status&&x.status!=='Active'?' · '+esc(STL[x.status]):''}</option>`).join('');$('#f-sitePick').value='__new';$('#sitePickRow').hidden=false}
   else $('#sitePickRow').hidden=true}
-$('#f-company').addEventListener('input',onCompany);$('#f-company').addEventListener('change',onCompany);
+$('#f-company').addEventListener('input',onCompany);
+$('#f-sitePhase').addEventListener('change',()=>{if(!S.editing)$('#f-status').value=PHASE[$('#f-sitePhase').value][1]});$('#f-company').addEventListener('change',onCompany);
 $('#f-sitePick').addEventListener('change',()=>{const id=$('#f-sitePick').value;if(id==='__new'){$('#contactAsk').hidden=false;$('#f-address').focus();return}
   openEd(id);$('#f-lastTouch').value=today();$('#custHint').textContent='You picked an existing site, so you\'re now updating it. Saving logs today as a visit.';$('#custHint').hidden=false});
 const closeEd=()=>{$('#drawer').hidden=true;S.editing=null};
@@ -2956,7 +2963,7 @@ function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
 function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();return}
   const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),pinS=m.find(hasPin),lead=pinS||m[0],fl=[...new Set(m.map(flags).filter(Boolean))];
   const sv=f=>esc(siteVal(m,f)),ad=S.sw.adding;
-  box.innerHTML=`<div class="swhead"><div><div class="swkick">Job site · ${m.length} customer${m.length>1?'s':''}</div><h2 id="swHead" class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h2>${nm&&addr?`<div class="swname">${esc(nm)}</div>`:''}<label class="swstat">Site status <select class="pill pillsel ${esc(new Set(m.map(x=>x.status||'Active')).size===1?(m[0].status||'Active'):'')}" data-swstatus="1" aria-label="Status for the whole site">${new Set(m.map(x=>x.status||'Active')).size>1?'<option value="" selected>Mixed (pick one to set for all)</option>':''}${Object.entries(STL).map(([a,l])=>swOpt(a,l,new Set(m.map(x=>x.status||'Active')).size===1?(m[0].status||'Active'):'__')).join('')}</select></label>${fl.length?`<div class="row" style="gap:6px;margin-top:6px">${fl.join('')}</div>`:''}</div><button type="button" class="ghost swx" data-swclose aria-label="Close site">✕</button></div>
+  box.innerHTML=`<div class="swhead"><div><div class="swkick">Job site · ${m.length} customer${m.length>1?'s':''}</div><h2 id="swHead" class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h2>${nm&&addr?`<div class="swname">${esc(nm)}</div>`:''}<label class="swstat">Site status <select class="pill pillsel ${PHCLS[sitePh(m)]}" data-swstatus="1" aria-label="Status for the whole site">${Object.keys(PHASE).map(k=>swOpt(k,k,sitePh(m))).join('')}</select></label>${fl.length?`<div class="row" style="gap:6px;margin-top:6px">${fl.join('')}</div>`:''}</div><button type="button" class="ghost swx" data-swclose aria-label="Close site">✕</button></div>
     <div class="swacts"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">🚗 Directions</a><a class="btn small" href="${esc(gSat(lead))}" target="_blank" rel="noopener">🛰 Satellite</a>${pinS?'<button type="button" class="small" data-swmap="1">Show on map</button>':''}<label class="btn small" style="gap:6px"><input type="checkbox" data-swroute="1" ${m.some(x=>S.route.has(x.id))?'checked':''} style="width:16px;height:16px;margin:0"> In today’s route</label></div>
     <section class="swsec"><h3>Site details</h3><div class="swhint">Shared by every customer on this site. Changes save as you go.</div>
       <div class="swgrid">
@@ -3028,9 +3035,9 @@ async function swAdd(f){const msg=$('#swAddMsg'),co=f.co.value.trim(),m=swMember
   catch{msg.textContent='Couldn’t add them. Check your connection and try again.';msg.classList.add('warn')}}
 $('#swBox').addEventListener('change',async e=>{const t=e.target;if(t.dataset.swtagadd){const id=t.dataset.swtagadd,x=swFind(id);let v=t.value;if(!v||!x||!S.db)return;if(v==='__newtag'){v=await newTagName();if(!v){t.value='';return}}
     if(!(x.tags||[]).includes(v)){try{await S.db.collection('stops').doc(id).update({tags:[...(x.tags||[]),v],updatedAt:new Date().toISOString()});toast('Tagged '+v)}catch{toast('Couldn’t save that. Try again.')}}setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30);return}
-  if(t.dataset.sf)swSaveSite(t);else if(t.dataset.cf)swSaveCust(t);else if(t.dataset.swgc!=null)swSetGC(t);else if(t.dataset.swstatus){const v=t.value;if(!v||!S.db)return;const m=swMembers(),now=new Date().toISOString();
-    (async()=>{try{for(const x of m){if((x.status||'Active')===v)continue;await S.db.collection('stops').doc(x.id).update({status:v,history:[...(x.history||[]),{date:today(),kind:`Status: ${STL[x.status||'Active']} → ${STL[v]}`,note:''}],updatedAt:now})}
-      toast('Site status set to '+STL[v]);setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}catch{toast('Couldn’t save that. Try again.')}})()}
+  if(t.dataset.sf)swSaveSite(t);else if(t.dataset.cf)swSaveCust(t);else if(t.dataset.swgc!=null)swSetGC(t);else if(t.dataset.swstatus){const ph=t.value;if(!PHASE[ph]||!S.db)return;const v=PHASE[ph][1],m=swMembers(),now=new Date().toISOString();
+    (async()=>{try{for(const x of m){const u={sitePhase:ph,updatedAt:now};const keep=ph==='Active'&&x.status==='Touchpoint';if(!keep&&(x.status||'Active')!==v){u.status=v;u.history=[...(x.history||[]),{date:today(),kind:`Status: ${STL[x.status||'Active']} → ${STL[v]}`,note:''}]}await S.db.collection('stops').doc(x.id).update(u)}
+      toast('Site status set to '+ph);setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}catch{toast('Couldn’t save that. Try again.')}})()}
   else if(t.dataset.swroute){swMembers().forEach(x=>t.checked?S.route.add(x.id):S.route.delete(x.id));renderTray();toast(t.checked?'Added to your route':'Taken off your route')}});
 $('#swBox').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='swAddF')swAdd(e.target)});
 $('#swBox').addEventListener('click',async e=>{const T=e.target;
