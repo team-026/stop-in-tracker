@@ -34,8 +34,8 @@
   /* job sites other reps shared with me (their rows, data.shareWith lists my id) */
   var foreign={};
   var SHR={stops:1,customers:1};
-  async function loadForeign(out,who){foreign={};if(who!==uid)return;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+uid+'&data->shareWith=cs.'+encodeURIComponent('["'+uid+'"]'))).json();
-      rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id])return;c[x.id]=x.data;foreign[x.coll+'/'+x.id]=x.owner})}catch(e){console.warn('shared items:',e&&e.message)}}
+  async function loadForeign(out,who){foreign={};if(!who||who==='all')return;var me=who===uid;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+who+'&data->shareWith=cs.'+encodeURIComponent('["'+who+'"]'))).json();
+      rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id])return;c[x.id]=x.data;if(me)foreign[x.coll+'/'+x.id]=x.owner})}catch(e){console.warn('shared items:',e&&e.message)}}
   function ck(v){return typeof ckey==='function'?ckey(v):String(v||'').trim().toLowerCase()}
   function autoShare(n,id,d){var me=uid,set={},k=String(d.address||'').trim().toLowerCase(),add=function(c,i,y){(y.shareWith||[]).forEach(function(x){set[x]=1});if(foreign[c+'/'+i])set[foreign[c+'/'+i]]=1};
     var def=data.settings&&data.settings.share&&data.settings.share.defaultWith;(Array.isArray(def)?def:[]).forEach(function(x){set[x]=1});
