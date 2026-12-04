@@ -86,7 +86,7 @@
 
   /* ---------- tag a teammate on a site ---------- */
   function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-  var TF=['company','address','status','scope','duration','firstCall','secondCall','rentalCo','contactName','contactPhone','contactEmail','onsite','notes','siteName','budget','startDate','endDate','siteNotes'];
+  var TF=['company','address','status','scope','duration','firstCall','secondCall','rentalCo','contactName','contactPhone','contactEmail','onsite','notes','siteName','budget','startDate','endDate','siteNotes','siteAcct'];
   function edVal(f){var e=document.getElementById('f-'+f);return e?String(e.value||'').trim():''}
   async function teammates(){var r=await rest('GET','?select=id,email,name&order=email',null,null,'profiles');return (await r.json()).filter(function(p){return p.id!==uid})}
   async function openTag(saved){if(view&&view!==uid){alert('Switch back to “My dashboard” to tag a teammate.');return}
@@ -106,10 +106,36 @@
         if(st){var x=data.stops[st];x.history=(x.history||[]).concat([{date:ymd(new Date()),contact:'',note:'Tagged '+who+(f.note.value.trim()?': '+f.note.value.trim():''),kind:'Other'}]);x.updatedAt=new Date().toISOString();queue('stops',st,x);emit('stops')}
         w.remove();toastMsg('Sent to '+who+'.')}
       catch(err){f.querySelector('.err').textContent='Didn’t send: '+err.message;b.disabled=false}}}
+
+  /* Assign a task to a teammate (rides on the handoffs table: site.kind='task') */
+  async function openAssign(tid){if(view&&view!==uid){alert('Switch back to “My dashboard” to assign a task.');return}var t=data.tasks&&data.tasks[tid];if(!t)return;
+    var tm;try{tm=await teammates()}catch(e){alert('Couldn’t load teammates: '+e.message);return}
+    if(!tm.length){alert('No teammates yet. Add them in Supabase (Authentication, Users) and have them sign in once.');return}
+    var w=el('<div id="tagWrap" style="position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px;font:15px/1.4 Inter,system-ui,sans-serif"><form style="background:#fff;border-radius:18px;padding:22px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;color:#1b1b1b"><h2 style="margin:0;font-size:19px">Assign this task</h2><p style="margin:0;color:#555;font-size:13.5px">“<b></b>” goes to their task list. It’s marked done on yours, with a note saying who has it.</p><select name="to" required style="font:inherit;padding:9px;border-radius:10px;width:100%"></select><textarea name="note" placeholder="Message (optional)" style="font:inherit;padding:9px;border-radius:10px;min-height:70px;width:100%;box-sizing:border-box"></textarea><div class="err" style="color:#c42f1f;font-size:13.5px"></div><div style="display:flex;gap:8px"><button type="submit" style="flex:1;font:600 15px Inter,system-ui,sans-serif;padding:10px;border:0;border-radius:999px;background:#1b1b1b;color:#fff;cursor:pointer">Assign</button><button type="button" data-x style="font:600 15px Inter,system-ui,sans-serif;padding:10px 16px;border:1px solid #ccc;border-radius:999px;background:#fff;cursor:pointer">Cancel</button></div></form></div>');
+    w.querySelector('b').textContent=t.title||'Task';
+    w.querySelector('select').innerHTML=tm.map(function(p){return '<option value="'+p.id+'">'+String(p.name||p.email).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})+'</option>'}).join('');
+    document.body.appendChild(w);w.querySelector('[data-x]').onclick=function(){w.remove()};
+    w.querySelector('form').onsubmit=async function(e){e.preventDefault();var f=e.target,b=f.querySelector('button[type=submit]');b.disabled=true;
+      var st=t.siteId&&data.stops&&data.stops[t.siteId],site={kind:'task',task:{title:t.title||'',company:t.company||'',requestedBy:t.requestedBy||'',asked:t.asked||'',due:t.due||'',details:t.details||''}};
+      TF.forEach(function(k){site[k]=st&&st[k]!=null?String(st[k]):''});if(!st)site.company=t.company||'';site.lat=st&&st.lat!==''&&st.lat!=null?+st.lat:'';site.lng=st&&st.lng!==''&&st.lng!=null?+st.lng:'';site.hasSite=!!st;
+      try{await rest('POST','',[{from_user:uid,to_user:f.to.value,from_email:(sess.user&&sess.user.email)||'',site:site,note:f.note.value.trim()}],{'Prefer':'return=minimal'},'handoffs');
+        var who=f.to.options[f.to.selectedIndex].text,now=new Date().toISOString();
+        Object.assign(t,{status:'done',doneAt:ymd(new Date()),cancelled:false,assignedTo:who,doneNote:'👋 Assigned to '+who+(f.note.value.trim()?': '+f.note.value.trim():''),updatedAt:now});queue('tasks',tid,t);emit('tasks');
+        w.remove();toastMsg('Task assigned to '+who+'.');try{if(typeof toast==='function')toast('👋 Task assigned to '+who)}catch(e){}}
+      catch(err){f.querySelector('.err').textContent='Didn’t send: '+err.message;b.disabled=false}}}
+  function takeTask(h,from){var x=h.site||{},tk=x.task||{},now=new Date().toISOString(),sid='';
+    if(x.hasSite&&(x.company||x.address)){sid=Object.keys(data.stops||{}).find(function(id){var y=data.stops[id];return (y.company||'')===(x.company||'')&&(y.address||'')===(x.address||'')})||'';
+      if(!sid){var d={};['company','address','rep','status','firstCall','secondCall','rentalCo','followEvery','followStart','contactName','contactPhone','contactEmail','onsite','scope','duration','lastTouch','nextFollow','notes','check'].forEach(function(k){d[k]=''});
+        TF.forEach(function(k){if(x[k])d[k]=x[k]});Object.assign(d,{status:'Upcoming',nextFollow:ymd(new Date()),notes:'👋 Came with a task from '+from+(x.notes?'\n\nTheir notes: '+x.notes:''),history:[{date:ymd(new Date(h.created_at)),contact:'',note:'Task assigned by '+from,kind:'Other'}],pastContacts:[],tags:['From '+from.split('@')[0]],photos:[],lat:x.lat===''||x.lat==null?'':+x.lat,lng:x.lng===''||x.lng==null?'':+x.lng,source:'Task from '+from,createdAt:now,updatedAt:now});
+        sid=rid();data.stops=data.stops||{};data.stops[sid]=d;queue('stops',sid,d)}}
+    var t={title:tk.title||'Task',company:tk.company||x.company||'',requestedBy:tk.requestedBy||'',asked:tk.asked||ymd(new Date(h.created_at)),due:tk.due||'',siteId:sid,rep:'',details:'👋 Assigned by '+from+(h.note?': '+h.note:'')+(tk.details?'\n\n'+tk.details:''),status:'open',doneAt:'',doneNote:'',cancelled:false,assignedBy:from,createdAt:now,updatedAt:now};
+    var id=rid();data.tasks=data.tasks||{};data.tasks[id]=t;queue('tasks',id,t);return t}
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tassign]');if(!b)return;e.preventDefault();e.stopPropagation();openAssign(b.getAttribute('data-tassign'))},true);
   /* incoming tags become "To visit" sites on your dashboard */
   var gotTags=[];function tagKey(){return 'stopInTracker.tagged.'+uid}function saveTags(){try{localStorage.setItem(tagKey(),JSON.stringify(gotTags))}catch(e){}}
   async function pullTags(){if(!uid||(view&&view!==uid))return;if(!gotTags.length){try{gotTags=JSON.parse(localStorage.getItem(tagKey())||'[]')}catch(e){}if(gotTags.length)showTags()}var rows;try{rows=await (await rest('GET','?select=*&to_user=eq.'+uid+'&status=eq.new&order=created_at',null,null,'handoffs')).json()}catch(e){return}
-    for(var i=0;i<rows.length;i++){var h=rows[i],x=h.site||{},now=new Date().toISOString(),from=h.from_email||'a teammate',d={};
+    var gotTask=false;for(var i=0;i<rows.length;i++){var h=rows[i],x=h.site||{},now=new Date().toISOString(),from=h.from_email||'a teammate',d={};
+      if(x.kind==='task'){var tk=takeTask(h,from);gotTask=true;try{await rest('PATCH','?id=eq.'+h.id,{status:'added'},{'Prefer':'return=minimal'},'handoffs')}catch(e){}gotTags.push({task:1,from:from,company:tk.title,address:tk.company,note:h.note});continue}
       ['company','address','rep','status','firstCall','secondCall','rentalCo','followEvery','followStart','contactName','contactPhone','contactEmail','onsite','scope','duration','lastTouch','nextFollow','notes','check'].forEach(function(k){d[k]=''});
       TF.forEach(function(k){if(x[k])d[k]=x[k]});
       Object.assign(d,{status:'Upcoming',nextFollow:ymd(new Date()),notes:'👋 Tagged by '+from+(h.note?': '+h.note:'')+(x.notes?'\n\nTheir notes: '+x.notes:''),
@@ -117,10 +143,12 @@
       var id=rid();data.stops=data.stops||{};data.stops[id]=d;queue('stops',id,d);
       try{await rest('PATCH','?id=eq.'+h.id,{status:'added'},{'Prefer':'return=minimal'},'handoffs')}catch(e){}
       gotTags.push({from:from,company:d.company,address:d.address,note:h.note})}
-    if(rows.length){saveTags();emit('stops');showTags()}}
+    if(rows.length){saveTags();emit('stops');if(gotTask)emit('tasks');showTags()}}
+  function tagHead(){var ns=gotTags.filter(function(t){return !t.task}).length,nt=gotTags.length-ns,p=[];if(ns)p.push('tagged on '+ns+' site'+(ns>1?'s':''));if(nt)p.push('assigned '+nt+' task'+(nt>1?'s':''));return '👋 You were '+p.join(' and ')}
+  function tagFoot(){var ns=gotTags.some(function(t){return !t.task}),nt=gotTags.some(function(t){return t.task});return [ns?'Tagged sites are in Sites as “To visit”, due today.':'',nt?'Assigned tasks are in Open tasks.':''].filter(Boolean).join(' ')}
   function showTags(){var old=document.getElementById('tagNag');if(old)old.remove();if(!gotTags.length)return;var tl=document.getElementById('todayList');if(!tl||!tl.parentNode)return;
-    var n=el('<div id="tagNag" style="background:#e8f0ff;border:1px solid #9db8ef;border-radius:14px;padding:10px 14px;margin:0 0 12px;font:500 14px/1.4 Inter,system-ui,sans-serif;color:#1b1b1b"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>👋 You were tagged on '+gotTags.length+' site'+(gotTags.length>1?'s':'')+'</b><button type="button" style="background:#1b1b1b;color:#fff;border:0;border-radius:999px;padding:6px 13px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;min-height:0;width:auto">Got it</button></div><ul style="margin:6px 0 0;padding-left:18px"></ul><div style="font-size:12.5px;color:#555;margin-top:4px">They’re in Sites as “To visit”, due today.</div></div>');
-    n.querySelector('ul').innerHTML=gotTags.map(function(t){var e=function(v){return String(v||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};return '<li><b>'+e(t.company||t.address)+'</b>'+(t.address&&t.company?' · '+e(t.address):'')+' <span style="color:#555">from '+e(t.from)+(t.note?': “'+e(t.note)+'”':'')+'</span></li>'}).join('');
+    var n=el('<div id="tagNag" style="background:#e8f0ff;border:1px solid #9db8ef;border-radius:14px;padding:10px 14px;margin:0 0 12px;font:500 14px/1.4 Inter,system-ui,sans-serif;color:#1b1b1b"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>'+tagHead()+'</b><button type="button" style="background:#1b1b1b;color:#fff;border:0;border-radius:999px;padding:6px 13px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;min-height:0;width:auto">Got it</button></div><ul style="margin:6px 0 0;padding-left:18px"></ul><div style="font-size:12.5px;color:#555;margin-top:4px">'+tagFoot()+'</div></div>');
+    n.querySelector('ul').innerHTML=gotTags.map(function(t){var e=function(v){return String(v||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};return '<li>'+(t.task?'📝 ':'')+'<b>'+e(t.company||t.address)+'</b>'+(t.address&&t.company?' · '+e(t.address):'')+' <span style="color:#555">from '+e(t.from)+(t.note?': “'+e(t.note)+'”':'')+'</span></li>'}).join('');
     n.querySelector('button').onclick=function(){gotTags=[];saveTags();n.remove()};tl.parentNode.insertBefore(n,tl)}
   function addTagBtn(){var q=document.getElementById('edQuick');if(!q||document.getElementById('tagMateBtn'))return;var b=el('<button type="button" class="small" id="tagMateBtn" style="margin-top:10px">👋 Tag a teammate</button>');b.onclick=function(){openTag()};q.parentNode.insertBefore(b,q.nextSibling)}
   setInterval(pullTags,300000);
@@ -1435,6 +1463,17 @@ body.swopen{overflow:hidden}
 .welcome{font:500 16px Inter,sans-serif;color:#fff;text-decoration:none;letter-spacing:-.01em}
 .welcome:hover{color:var(--acc2)}
 .mbrand{display:none}
+.tasks li{flex-wrap:wrap}.tasks li .tx{flex:1 1 210px}.tacts{margin-left:auto}
+.attncard{border-left:5px solid #d2483f!important}
+.attnrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.attnb{display:inline-flex;font:600 12px Inter,sans-serif;background:#fde3e1;color:#9b1c13;border-radius:999px;padding:2px 9px;margin-right:6px;white-space:nowrap}
+.attntog{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;background:#fff4f2;border:1px solid #f3c7c1;border-radius:12px;padding:8px 12px;margin-bottom:12px;cursor:pointer}
+.attntog input{width:20px;height:20px;margin:0;accent-color:#d2483f}.attntog .muted{font-weight:400;font-size:12.5px}
+.attnpin{position:relative}
+.attnflag{position:absolute;left:14px;top:-12px;font-size:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.attnring{position:absolute;left:1px;top:1px;width:24px;height:24px;border-radius:50%;background:rgba(210,72,63,.45);animation:attnpulse 1.6s ease-out infinite;pointer-events:none}
+@keyframes attnpulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+@media(prefers-reduced-motion:reduce){.attnring{animation:none;transform:scale(1.6);opacity:.5}}
 .swcon{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.swcon label{font-size:13px;color:var(--muted);flex:0 0 auto}.swcon input{flex:1 1 180px;width:auto;min-width:0}.swcon a{flex:0 0 auto}
 .swnewcon{margin-top:8px;padding:10px 12px;border:1.5px dashed var(--border);border-radius:14px;background:#fff}
 .swtagl .tag{display:inline-flex;align-items:center;gap:2px}.swtagl .tag button{all:unset;cursor:pointer;padding:0 4px 0 6px;font-weight:700;opacity:.7}
@@ -1518,6 +1557,9 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <div class="two">
       <div class="card" id="todayList"></div>
       <div>
+        <div class="card pad attncard" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🚩 Needs attention</h2><button type="button" class="small" id="attnAddBtn">+ Add</button></div>
+          <div id="attnAddRow" hidden style="margin-top:10px"><input id="attnAdd" data-cac="1" autocomplete="off" placeholder="Type a customer’s name" aria-label="Add a customer to Needs attention"></div>
+          <div id="attnList" style="margin-top:8px"></div></div>
         <div class="card pad" style="margin-bottom:16px"><h2>Customers due a touch point</h2><div id="custDue"></div></div>
         <div class="card pad" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Open tasks</h2><button type="button" class="small" data-tasknew="">+ Task</button></div><div id="todayTasks" style="margin-top:8px"></div></div>
         <div class="card pad"><h2>Open deals</h2><div id="todayDeals"></div></div>
@@ -1677,6 +1719,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <div class="sugg" id="compSugg"></div>
     <label class="l">Tags</label><div class="tagbox" id="tagbox"><input id="tagIn" placeholder="Add a tag" aria-label="Add a tag"></div><div class="sugg" id="tagSugg"></div>
     <div class="sect">Project</div>
+    <div class="half"><label class="l" for="f-siteAcct">Site account #</label><input id="f-siteAcct" placeholder="e.g. 104522" autocomplete="off"></div>
     <div class="half"><label class="l" for="f-budget">Project budget</label><input id="f-budget" inputmode="decimal" placeholder="e.g. 2500000 or 2.5M" autocomplete="off"></div>
     <div class="half"><label class="l" for="f-startDate">Start date</label><input id="f-startDate" type="date"></div>
     <div class="half"><label class="l" for="f-endDate">End date</label><input id="f-endDate" type="date"></div>
@@ -1829,8 +1872,8 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PAL=['#e8590c','#2f63c9','#2f8a4c','#9c4dcc','#c42f1f','#0e7c86','#5b4bc4','#b7791f','#d6336c','#5f6368'];
-const FIELDS=['company','address','rep','status','firstCall','secondCall','rentalCo','followEvery','followStart','contactName','contactPhone','contactEmail','onsite','scope','duration','lastTouch','nextFollow','notes','check','siteName','budget','startDate','endDate','siteNotes','sitePhase'];
-const SITEF=['siteName','budget','startDate','endDate','siteNotes','sitePhase'];
+const FIELDS=['company','address','rep','status','firstCall','secondCall','rentalCo','followEvery','followStart','contactName','contactPhone','contactEmail','onsite','scope','duration','lastTouch','nextFollow','notes','check','siteName','budget','startDate','endDate','siteNotes','sitePhase','siteAcct'];
+const SITEF=['siteName','budget','startDate','endDate','siteNotes','sitePhase','siteAcct'];
 const PHASE={Active:['Active','Active'],Future:['Future','Upcoming'],Dormant:['Dormant','Watching'],Finished:['Finished','Closed']};
 const PHCLS={Active:'Active',Future:'Upcoming',Dormant:'Watching',Finished:'Closed'};
 const sitePh=m=>{const v=siteVal(m,'sitePhase');if(PHASE[v])return v;const st=m.map(x=>x.status||'Active');return st.includes('Active')||st.includes('Touchpoint')?'Active':st.includes('Upcoming')?'Future':st.includes('Watching')?'Dormant':'Finished'};
@@ -1899,6 +1942,8 @@ const siteVal=(m,f)=>{for(const x of m)if(x[f]!=null&&String(x[f]).trim()!=='')r
 const siteHead=m=>siteVal(m,'address')||siteVal(m,'siteName')||(m.some(hasPin)?'Map pin only, no address':'No address');
 const budgetNum=v=>{const t=String(v??'').toLowerCase().replace(/[$,\s]/g,'');const r=t.match(/^(\d+(?:\.\d+)?)([km]|mil|million)?$/);if(!r)return null;return +r[1]*({k:1e3,m:1e6,mil:1e6,million:1e6}[r[2]]||1)};
 const budgetTxt=v=>{const n=budgetNum(v);return n==null?String(v):n>=1e6?'$'+(+(n/1e6).toFixed(2)).toLocaleString()+'M':money(n)};
+const attnKeys=()=>new Set(S.custs.filter(c=>c.needsAttn).map(c=>c.id));
+const isAttn=s=>!!S.custs.find(c=>c.id===ckey(s.company)&&c.needsAttn);
 const ckey=n=>(String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'unnamed').slice(0,120);
 const stopTouches=s=>{const h=[...(s.history||[])];if(s.lastTouch&&!h.some(x=>x.date===s.lastTouch))h.push({date:s.lastTouch,contact:s.contactName});return h};
 const allTouches=()=>{const out=[];S.stops.forEach(s=>stopTouches(s).forEach(t=>out.push({...t,company:s.company,rep:s.rep,site:s.address})));S.custs.forEach(c=>(c.touches||[]).forEach(t=>out.push({...t,company:c.name,rep:c.rep,site:t.kind||'Call / other'})));return out};
@@ -1928,7 +1973,7 @@ map.on('moveend',drawTowns);map.on('zoomend',()=>$('#map').classList.toggle('clo
 const pinLayer=L.layerGroup().addTo(map);const markers={};
 function pinIcon(s){const c=repColor(s.rep),o=overdue(s),lead=['Upcoming','Watching'].includes(s.status);
   return L.divIcon({className:'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:`<svg width="26" height="36" viewBox="0 0 26 36"><path d="M13 35C13 35 2 21.5 2 13a11 11 0 0 1 22 0c0 8.5-11 22-11 22z" fill="${lead?'#fff':c}" stroke="${o?'#c92a2a':lead?c:'#fff'}" stroke-width="${o||lead?3:2}"/><circle cx="13" cy="13" r="4.2" fill="${lead?c:'#fff'}"/></svg>`})}
-function popupHtml(s){return `<b style="font-size:14.5px">${esc(s.company||'Untitled')}</b>${roleBadge(s)}<br>${esc(s.address)}<br>${repChip(s.rep)} · <span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><br>
+function popupHtml(s){return `${isAttn(s)?'<div class="attnb" style="margin-bottom:4px">🚩 Needs attention</div>':''}<b style="font-size:14.5px">${esc(s.company||'Untitled')}</b>${roleBadge(s)}<br>${esc(s.address)}<br>${repChip(s.rep)} · <span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><br>
   ${rentsTxt(s)?'Rentals: '+esc(rentsTxt(s))+'<br>':''}${s.contactName?esc(s.contactName)+(s.contactPhone?' · '+esc(fmtPhone(s.contactPhone)):'')+'<br>':''}
   Last ${esc(fmt(s.lastTouch)||'none')} · <span class="${overdue(s)?'over':''}">Next ${esc(fmt(s.nextFollow)||'not set')}</span><br>
   <a href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a> · <a href="${esc(gSat(s))}" target="_blank" rel="noopener">Satellite</a> · <a href="#" data-pedit="${esc(s.id)}">Open</a>`}
@@ -1975,6 +2020,8 @@ function rToday(){{const off=S.stops.filter(pinOff),w=$('#pinWarn');w.hidden=!of
   $('#todayList').innerHTML=html||`<div class="empty"><b>You're all caught up</b>No follow-ups are due in the next 7 days. ${open.length?'Your next one is '+esc(rel(open.map(s=>s.nextFollow).filter(Boolean).sort()[0]||''))+'.':''}</div>`;
   const cd=customers().filter(c=>c.doc.followEvery&&c.next&&c.next<=wk).sort((a,b)=>a.next.localeCompare(b.next));
   $('#custDue').innerHTML=cd.length?cd.map(c=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><a href="#" data-cust="${esc(c.key)}" style="color:inherit;font-weight:600">${esc(c.name)}</a><span class="${c.next<t?'over':'muted'}" style="font-size:13px">${esc(rel(c.next))}</span></div>`).join(''):'<p class="muted" style="margin:0;font-size:14px">Set a “Touch point every” schedule on a customer profile and they’ll show here when due.</p>';
+  {const al=customers().filter(c=>c.doc.needsAttn).sort((a,b)=>String(a.doc.attnSince||'').localeCompare(String(b.doc.attnSince||''))||a.name.localeCompare(b.name));
+   $('#attnList').innerHTML=al.length?al.map(c=>`<div class="attnrow"><div><a href="#" data-cust="${esc(c.key)}" style="color:inherit;font-weight:600">${esc(c.name)}</a><div class="muted" style="font-size:12.5px">${c.doc.attnSince?'Flagged '+esc(fmt(c.doc.attnSince))+' · ':''}${c.sites.length} site${c.sites.length===1?'':'s'}${c.next?' · next '+esc(rel(c.next)):''}</div></div><button type="button" class="small" data-attnoff="${esc(c.key)}" data-cname="${esc(c.name)}" title="Take off the list">✓ Done</button></div>`).join(''):'<div class="muted" style="font-size:13.5px">Nobody flagged. Tap + Add, or tick “Needs attention” on a customer’s profile.</div>'}
   const ot=S.tasks.filter(x=>x.status!=='done');$('#todayTasks').innerHTML=ot.length?taskList(ot,1):'<div class="muted" style="font-size:13.5px">No open tasks. Tap + Task when a customer asks you for something.</div>';
   const od2=S.deals.filter(d=>['lead','quoted'].includes(d.stage));
   $('#todayDeals').innerHTML=od2.length?od2.map(d=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer" data-deal="${esc(d.id)}"><span><b style="font-size:14px">${esc(d.title)}</b><br><span class="muted" style="font-size:13px">${esc(d.company)} · ${esc(STAGES.find(x=>x[0]===d.stage)?.[1])}</span></span><span style="font-weight:700">${d.value?money(d.value):''}</span></div>`).join(''):'<p class="muted" style="margin:0;font-size:14px">No open deals yet.</p>';
@@ -1983,12 +2030,12 @@ function mapErr(what,err){const n=$('#mapErr');if(n){n.hidden=false;n.textConten
 function rMap(){const me=$('#mapErr');if(me)me.hidden=true;
   repOpts($('#mRep'),'<option value="">All reps</option><option value="__none">No rep yet</option>',$('#mRep').value);
   const q=$('#mq').value.trim().toLowerCase(),list=sorted(S.stops.filter(s=>match(s,q,$('#mRep').value,$('#mStatus').value)));
-  const reps=repNames();$('#legend').innerHTML=reps.map(repChip).join('')+repChip('')+'<span class="chip muted" style="font-weight:500">Hollow pin = to visit or watching · red outline = overdue</span>';
+  const reps=repNames();$('#legend').innerHTML=reps.map(repChip).join('')+repChip('')+'<span class="chip muted" style="font-weight:500">Hollow pin = to visit or watching · red outline = overdue</span><span class="chip" style="font-weight:600">🚩 Pulsing pin = needs attention</span>';
   $('#mapList').innerHTML=list.length?list.map(s=>`<div class="mapcard${S.route.has(s.id)?' sel':''}"><input type="checkbox" data-route="${esc(s.id)}" ${S.route.has(s.id)?'checked':''} aria-label="Add ${esc(s.company)} to route">
     <div><div style="font-weight:600;cursor:pointer" data-focus="${esc(s.id)}">${esc(s.company)}</div><div class="muted" style="font-size:13px">${esc(s.address||'No address yet')}</div>
     <div class="row" style="margin-top:4px">${repChip(s.rep)}<span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><span class="${overdue(s)?'over':'muted'}" style="font-size:12.5px">Next ${esc(fmt(s.nextFollow)||'not set')}</span>${missing(s)?flags(s):''}</div></div></div>`).join(''):'<div class="empty"><b>No sites match</b></div>';
   try{pinLayer.clearLayers();const placed=new Set();list.filter(hasPin).forEach(s=>{if(placed.has(s.id))return;const m=(grpOf(s)||[s]).filter(x=>hasPin(x)&&list.includes(x));if(!m.length)m.push(s);const lead=m.find(x=>x.isGC)||m[0];m.forEach(x=>placed.add(x.id));
-    let ic=pinIcon(lead);if(m.length>1){ic=L.divIcon({className:'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
+    let ic=pinIcon(lead);const att=m.some(isAttn);if(att)ic=L.divIcon({className:'pin attnpin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:'<span class="attnring"></span>'+ic.options.html+'<span class="attnflag">🚩</span>'});if(m.length>1){ic=L.divIcon({className:att?'pin attnpin':'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
     const html=m.length>1?`<div class="muted" style="font-size:12.5px;margin-bottom:6px">📍 ${m.length} companies at this site</div>`+m.map(x=>popupHtml(x)).join('<hr style="border:0;border-top:1px solid var(--line);margin:8px 0">'):popupHtml(s);
     const mk=L.marker([+lead.lat,+lead.lng],{icon:ic,title:m.map(x=>x.company).join(', ')}).bindPopup(html,{maxHeight:320}).addTo(pinLayer);m.forEach(x=>markers[x.id]=mk)})}catch(err){console.error(err);mapErr('pins',err)}
   try{fitOnce()}catch(err){console.error(err);fitted=false;mapErr('zoom',err)}
@@ -2090,10 +2137,11 @@ function rCust(){drawTagMgr();
     c.sites.forEach(s=>{if(s.contactName&&!seen.has(s.contactName)){seen.add(s.contactName);cur.push({name:s.contactName,phone:s.contactPhone,email:s.contactEmail,site:s.address||s.company||'',siteId:s.id})}(s.pastContacts||[]).forEach(p=>past.push(p))});
     const ini=c.name.split(/\s+/).filter(w=>/[a-z0-9]/i.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
     return `<details class="card cust" data-ckey="${esc(c.key)}" ${S.openC.has(c.key)?'open':''}><summary>
-      <span class="av" style="background:${c.rep?`radial-gradient(circle at 30% 28%,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 42%),radial-gradient(circle at 75% 82%,rgba(0,0,0,.3) 0,rgba(0,0,0,0) 55%),${repColor(c.rep)}`:'var(--orb)'}">${esc(ini)}</span><span class="nm">${esc(c.name)} ${phaseBtn(c)}</span>
+      <span class="av" style="background:${c.rep?`radial-gradient(circle at 30% 28%,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 42%),radial-gradient(circle at 75% 82%,rgba(0,0,0,.3) 0,rgba(0,0,0,0) 55%),${repColor(c.rep)}`:'var(--orb)'}">${esc(ini)}</span><span class="nm">${esc(c.name)} ${c.doc.needsAttn?'<span class="attnb">🚩 Needs attention</span>':''}${phaseBtn(c)}</span>
       <span class="when"><b class="${od?'over':''}">${c.next?esc(rel(c.next)):'No follow-up set'}</b><span class="muted">${c.last?'Last touch '+esc(fmt(c.last)):'Not visited yet'}</span></span>
       <span class="row" style="font-size:13px">${repChip(c.rep)}<span class="muted">${c.sites.length} site${c.sites.length===1?'':'s'} · ${c.touches.length} touch point${c.touches.length===1?'':'s'}${c.deals.length?' · '+c.deals.length+' deal'+(c.deals.length>1?'s':''):''}${openT(c.tasks)?' · <b style="color:var(--ink,#111)">'+openT(c.tasks)+' open task'+(openT(c.tasks)>1?'s':'')+'</b>':''}</span>${c.tags.map(tagHtml).join('')}${c.sites.some(x=>!x.address)?'<span class="flag">⚠ No address</span>':c.sites.some(x=>!hasPin(x))?'<span class="flag">⚠ No map pin</span>':''}</span>
     </summary><div class="prof one">
+      <label class="attntog"><input type="checkbox" data-attn="${esc(c.key)}" data-cname="${esc(c.name)}" ${c.doc.needsAttn?'checked':''}> 🚩 Needs attention <span class="muted">(shows on Today and flags their sites on the map)</span></label>
       <div class="ctagwrap" data-ctags="${esc(c.key)}" data-cname="${esc(c.name)}">${ctagBox(c)}</div>
       <form data-csave="${esc(c.key)}" data-cname="${esc(c.name)}">
         <h4>Account</h4>
@@ -2412,7 +2460,7 @@ const tSort=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||String(a.asked|
 function taskItem(x,showCo){const done=x.status==='done',od=!done&&x.due&&x.due<today();
   return `<li class="${done?'done':''}"><button type="button" class="tick${x.cancelled?' cx':''}" data-tdone="${esc(x.id)}" aria-label="${done?'Reopen':'Mark done'}" title="${done?'Reopen':'Mark done'}">${x.cancelled?'✕':done?'✓':''}</button>
   <div class="tx"><a href="#" data-tedit="${esc(x.id)}" style="color:inherit"><b>${esc(x.title||'Task')}</b></a>${showCo&&x.company?` · <a href="#" data-cust="${esc(ckey(x.company))}" style="color:inherit;font-size:13.5px">${esc(x.company)}</a>`:''}
-  <span class="muted">${x.requestedBy?'Asked by '+esc(x.requestedBy):'Requester not set'}${x.asked?' on '+esc(fmt(x.asked)):''}${x.cancelled?` · <b style="color:#9b1c13">Cancelled ${esc(fmt(x.doneAt))}</b>`:done?` · <b style="color:#17602f">Done ${esc(fmt(x.doneAt))}</b>`:x.due?` · <span class="tdue ${od?'over':''}">${od?esc(rel(x.due)):'Due '+esc(rel(x.due))}</span>`:''}${x.details?' · '+esc(x.details.slice(0,90))+(x.details.length>90?'…':''):''}${done&&x.doneNote?' · '+esc(x.doneNote):''}</span></div><span class="tacts"><button type="button" class="small" data-tedit="${esc(x.id)}">Edit</button><button type="button" class="small danger" data-tdel2="${esc(x.id)}">Delete</button></span></li>`}
+  <span class="muted">${x.requestedBy?'Asked by '+esc(x.requestedBy):'Requester not set'}${x.asked?' on '+esc(fmt(x.asked)):''}${x.cancelled?` · <b style="color:#9b1c13">Cancelled ${esc(fmt(x.doneAt))}</b>`:done?` · <b style="color:#17602f">Done ${esc(fmt(x.doneAt))}</b>`:x.due?` · <span class="tdue ${od?'over':''}">${od?esc(rel(x.due)):'Due '+esc(rel(x.due))}</span>`:''}${x.details?' · '+esc(x.details.slice(0,90))+(x.details.length>90?'…':''):''}${done&&x.doneNote?' · '+esc(x.doneNote):''}</span></div><span class="tacts">${!done&&window.__cloud?`<button type="button" class="small" data-tassign="${esc(x.id)}" title="Send this task to a teammate">👋 Assign</button>`:''}<button type="button" class="small" data-tedit="${esc(x.id)}">Edit</button><button type="button" class="small danger" data-tdel2="${esc(x.id)}">Delete</button></span></li>`}
 function taskList(ts,showCo){const op=ts.filter(x=>x.status!=='done').sort(tSort),dn=ts.filter(x=>x.status==='done').sort((a,b)=>String(b.doneAt).localeCompare(String(a.doneAt)));
   if(showCo)return `<ul class="tasks">${op.map(x=>taskItem(x,1)).join('')}</ul>`;
   return (op.length?`<ul class="tasks">${op.map(x=>taskItem(x)).join('')}</ul>`:'<div class="muted" style="font-size:13.5px;margin-bottom:6px">No open tasks.</div>')+
@@ -2971,7 +3019,8 @@ function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();
         <div class="full"><label class="l" for="sw-siteName">Site name <span class="muted">(optional)</span></label><input id="sw-siteName" data-sf="siteName" value="${sv('siteName')}" placeholder="e.g. Georgetown South, Phase 2" autocomplete="off"></div>
         <div class="full"><label class="l" for="sw-pin">Map pin</label><div class="swpin"><input id="sw-pin" data-sf="pin" value="${pinS?esc(pinS.lat+', '+pinS.lng):''}" placeholder="Paste lat, lng or a Google Maps link" autocomplete="off"><button type="button" class="small" data-swloc="1">📍 I’m here</button></div>
           <div class="swpinb"><button type="button" class="small" data-swpick="1">Pick on map</button><button type="button" class="small" data-swgeo="1">Pin from address</button><button type="button" class="small" data-swrev="1">Address from pin</button></div><div class="swmsg${S.sw.msg&&S.sw.msg.warn?' warn':''}" id="swGeoMsg" aria-live="polite">${esc(S.sw.msg?S.sw.msg.t:'')}</div></div>
-        <div><label class="l" for="sw-budget">Project budget</label><input id="sw-budget" data-sf="budget" value="${sv('budget')}" inputmode="decimal" placeholder="e.g. 2.5M" autocomplete="off"><div class="swmsg" id="swBudTxt">${siteVal(m,'budget')?esc(budgetTxt(siteVal(m,'budget'))):''}</div></div>
+        <div class="c3"><label class="l" for="sw-siteAcct">Site account #</label><input id="sw-siteAcct" data-sf="siteAcct" value="${sv('siteAcct')}" placeholder="e.g. 104522" autocomplete="off"></div>
+        <div class="c3"><label class="l" for="sw-budget">Project budget</label><input id="sw-budget" data-sf="budget" value="${sv('budget')}" inputmode="decimal" placeholder="e.g. 2.5M" autocomplete="off"><div class="swmsg" id="swBudTxt">${siteVal(m,'budget')?esc(budgetTxt(siteVal(m,'budget'))):''}</div></div>
         <div class="m1"><label class="l" for="sw-startDate">Start date</label><input id="sw-startDate" data-sf="startDate" type="date" value="${sv('startDate')}"></div>
         <div class="m1"><label class="l" for="sw-endDate">End date</label><input id="sw-endDate" data-sf="endDate" type="date" value="${sv('endDate')}"></div>
         <div class="full"><label class="l" for="sw-siteNotes">Site notes</label><textarea id="sw-siteNotes" data-sf="siteNotes" placeholder="Anything about the whole site: gate code, phases, parking, who runs it">${sv('siteNotes')}</textarea></div>
@@ -3000,7 +3049,7 @@ async function swSaveSite(el){const f=el.dataset.sf,m=swMembers();if(!m.length||
   if(f==='budget'){const n=budgetNum(v);if(n!=null)v=String(n);const t=$('#swBudTxt');if(t)t.textContent=v?budgetTxt(v):''}
   if(m.every(x=>String(x[f]??'')===v))return;
   try{await swUpdateAll({[f]:v},m);
-    toast(({address:'Address',siteName:'Site name',budget:'Budget',startDate:'Start date',endDate:'End date',siteNotes:'Site notes'}[f]||'Change')+' saved');
+    toast(({address:'Address',siteName:'Site name',budget:'Budget',startDate:'Start date',endDate:'End date',siteNotes:'Site notes',siteAcct:'Site account #'}[f]||'Change')+' saved');
     if(f==='address'){const h=$('#swHead');if(h){h.textContent=v||siteVal(m,'siteName')||'No address';h.classList.toggle('noaddr',!v)}}
     const sd=$('#sw-startDate')?.value,ed=$('#sw-endDate')?.value;if((f==='startDate'||f==='endDate')&&sd&&ed&&ed<sd)swMsg('Heads up: the end date is before the start date.',1);
     if(f==='address'&&v&&!m.some(hasPin)){const same=sameAddrPin(v,null);if(same){await swSetPin({lat:same.lat,lng:same.lng},'Pinned: '+same.how+'.');return}
@@ -3170,6 +3219,14 @@ $('#swBox').addEventListener('click',async e=>{const sv=e.target.closest('[data-
   const con={name:g('ncn'),role:g('ncr'),phone:g('ncp')?fmtPhone(g('ncp')):'',email:g('nce')};if(!con.name){toast('Add their name');return}sv.disabled=true;
   try{const k=ckey(s.company),old=S.custs.find(c=>c.id===k)||{};if(!(old.contacts||[]).some(x=>cacNorm(x.name)===cacNorm(con.name))){const doc={...old,name:old.name||s.company,contacts:[...(old.contacts||[]),con]};delete doc.id;await S.db.collection('customers').doc(k).set(doc)}
     if(await swSetContact(id,con)){toast(con.name+' added to '+(s.company||'the customer')+'’s contacts');setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}}catch{toast('Couldn’t save the contact. Try again.');sv.disabled=false}});
+
+/* ---------- needs attention ---------- */
+async function setAttn(k,name,on){if(!S.db)return;const old=S.custs.find(c=>c.id===k)||{};const doc={...old,name:old.name||name,needsAttn:!!on,attnSince:on?(old.needsAttn?old.attnSince:today()):''};delete doc.id;
+  try{await S.db.collection('customers').doc(k).set(doc);toast(on?`🚩 ${doc.name} needs attention`:`${doc.name} taken off Needs attention`)}catch{toast('Couldn’t save that. Try again.')}}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.attn){setAttn(t.dataset.attn,t.dataset.cname,t.checked)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-attnoff]');if(b){setAttn(b.dataset.attnoff,b.dataset.cname,false);return}
+  if(e.target.closest('#attnAddBtn')){const r=$('#attnAddRow');r.hidden=!r.hidden;if(!r.hidden)setTimeout(()=>$('#attnAdd').focus(),30)}});
+$('#attnAdd').addEventListener('change',async()=>{const v=$('#attnAdd').value.trim();if(!v)return;const c=customers().find(x=>x.key===ckey(v));await setAttn(c?c.key:ckey(v),c?c.name:v,true);$('#attnAdd').value='';$('#attnAddRow').hidden=true});
 
 /* ---------- My Maps export ---------- */
 $('#myMapsBtn').onclick=async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
