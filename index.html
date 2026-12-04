@@ -1661,7 +1661,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <label class="l" for="f-siteName">Site name <span class="muted">(optional)</span></label><input id="f-siteName" placeholder="e.g. Georgetown South, Phase 2" autocomplete="off">
     <label class="l" for="f-pin">Map pin</label>
     <div class="row" style="flex-wrap:nowrap"><input id="f-pin" placeholder="Paste lat, lng or a Google Maps link" autocomplete="off"><button type="button" id="pickBtn">Pick on map</button></div>
-    <div class="row" style="margin-top:6px;gap:6px"><button type="button" class="small" id="pinFromAddr">📍 Pin from address</button><button type="button" class="small" id="addrFromPin">🏠 Address from pin</button></div>
+    <div class="row" style="margin-top:6px;gap:6px"><button type="button" class="small" id="edLoc">📍 My location</button><button type="button" class="small" id="pinFromAddr">Pin from address</button><button type="button" class="small" id="addrFromPin">🏠 Address from pin</button></div>
     <div class="hint" id="geoMsg" aria-live="polite"></div>
     <div class="hint"><a id="gFind" target="_blank" rel="noopener" style="color:var(--accInk);font-weight:600">Find this site in Google Maps</a> to copy exact coordinates (switch to satellite, right-click the spot, click the numbers).</div>
     <div class="half"><label class="l" for="f-rep">Stephensons rep</label><select id="f-rep"></select><input id="f-repNew" hidden><div class="hint">TSC, KAM or SAM from the <a href="#reps" data-goteam="1" style="color:var(--accInk)">Team</a> tab</div></div>
@@ -2661,6 +2661,11 @@ $('#pinFromAddr').onclick=async()=>{const a=$('#f-address').value.trim();if(!a){
   const same=sameAddrPin(a,S.editing);if(same){$('#f-pin').value=same.lat+', '+same.lng;setFind();geoSay('Pinned: '+same.how+'.');return}
   geoSay('Looking up the address…');try{const p=await geocodeAddr(a);if(!p){geoSay('Couldn’t find that address on the free map. Paste coordinates or use Pick on map.',1);return}
   $('#f-pin').value=p.lat+', '+p.lng;setFind();geoSay('Pinned '+p.how+'.',!p.exact)}catch(e){geoSay(geoErr(e),1)}};
+$('#edLoc').onclick=()=>{if(!navigator.geolocation){geoSay('Your phone won’t share location here. In Google Maps, press and hold your blue dot, copy the numbers and paste them into Map pin.',1);return}
+  geoSay('Getting your location…');navigator.geolocation.getCurrentPosition(async p=>{const la=+p.coords.latitude.toFixed(6),ln=+p.coords.longitude.toFixed(6);$('#f-pin').value=la+', '+ln;setFind();
+    geoSay(`Pinned where you are (within about ${Math.round(p.coords.accuracy)} m).`+(pinOff({lat:la,lng:ln})?' ⚠ That’s outside Ontario.':''),pinOff({lat:la,lng:ln}));
+    if(!$('#f-address').value.trim()){try{const a=await reverseAddr(la,ln);if(a&&!$('#f-address').value.trim()){$('#f-address').value=a;setFind();geoSay('Pinned where you are, and filled the address from the pin. Check it.')}}catch{}}},
+    ()=>geoSay('Couldn’t get your location. Allow location for this site in your browser, or paste coordinates.',1),{enableHighAccuracy:true,timeout:15000})};
 $('#addrFromPin').onclick=async()=>{const p=parsePin($('#f-pin').value);if(!p){geoSay('Add a pin first.',1);return}
   geoSay('Looking up the address for this pin…');try{const a=await reverseAddr(p.lat,p.lng);if(!a){geoSay('No address found at that spot. Type it in.',1);return}
   $('#f-address').value=a;setFind();geoSay('Address filled from the pin. Edit it if it’s off.')}catch(e){geoSay(geoErr(e),1)}};
