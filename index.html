@@ -1768,7 +1768,8 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
       <div class="status" id="meMsg" hidden></div>
       <div class="row" style="margin-top:16px"><button class="primary" type="submit">Save my profile</button></div>
     </form>
-    <div class="card pad" id="meShare" style="max-width:680px;margin-top:16px" hidden><h2>🤝 Sharing</h2><p class="hint" style="margin-top:-4px">New job sites and customers you add get shared with the teammates ticked here. They can see and edit them, and so can you. You can change who a site is shared with in its site window.</p><div class="shlist" id="meShareList"></div></div>
+    <div class="card pad" id="meShare" style="max-width:680px;margin-top:16px" hidden><h2>🤝 Sharing</h2><p class="hint" style="margin-top:-4px">New job sites and customers you add get shared with the teammates ticked here. They can see and edit them, and so can you. You can change who a site is shared with in its site window.</p><div class="shlist" id="meShareList"></div>
+      <div class="row" style="margin-top:12px;gap:8px;align-items:center"><button type="button" id="meShareAll">🤝 Share everything I have now with them</button><span class="hint" id="meShareAllMsg" style="margin:0"></span></div></div>
     <div class="card pad" id="meAcct" style="max-width:680px;margin-top:16px" hidden><h2>Account</h2><p class="hint" id="meWho" style="margin-top:-4px"></p>
       <div class="row" style="margin-top:10px"><button type="button" data-acct="abPw">🔑 Change password</button><button type="button" class="danger" data-acct="abOut">Sign out</button></div></div>
   </section>
@@ -3391,6 +3392,13 @@ $('#swBox').addEventListener('change',async e=>{const t=e.target;if(!t.dataset||
     toast(on?'Site shared with '+t.parentNode.textContent.trim():'Stopped sharing with '+t.parentNode.textContent.trim())}catch{toast('Couldn’t save that. Try again.')}});
 async function drawShareDef(){const box=$('#meShare');if(!box)return;box.hidden=!window.__cloud;if(box.hidden)return;const l=$('#meShareList'),mates=await window.__cloud.mates(),cur=window.__cloud.getDefaultShare();
   l.innerHTML=mates.length?mates.map(p=>`<label class="shopt"><input type="checkbox" data-sharedef="${esc(p.id)}" ${cur.includes(p.id)?'checked':''}> ${esc(p.name||p.email)}</label>`).join(''):'<div class="hint">No teammates have signed in yet.</div>'}
+$('#meShareAll').onclick=async()=>{if(!S.db||!window.__cloud)return;const ids=window.__cloud.getDefaultShare(),msg=$('#meShareAllMsg'),b=$('#meShareAll');if(!ids.length){msg.textContent='Tick at least one teammate above first.';return}
+  const mine=S.stops.filter(x=>!window.__cloud.shareInfo(x.id).owner),cs=customers().filter(c=>!window.__cloud.shareInfo(c.key,'customers').owner);
+  if(!confirm(`Share all ${mine.length} of your site records and ${cs.length} customers with the ticked teammate${ids.length>1?'s':''}? They’ll be able to see and edit them.`))return;
+  b.disabled=true;const now=new Date().toISOString(),add=a=>[...new Set([...(a||[]),...ids])];let n=0;
+  try{for(const x of mine){if(ids.every(i=>(x.shareWith||[]).includes(i)))continue;await S.db.collection('stops').doc(x.id).update({shareWith:add(x.shareWith),updatedAt:now});n++}
+    for(const c of cs){const old=S.custs.find(d=>d.id===c.key)||{};if(ids.every(i=>(old.shareWith||[]).includes(i)))continue;const doc={...old,name:old.name||c.name,shareWith:add(old.shareWith)};delete doc.id;await S.db.collection('customers').doc(c.key).set(doc);n++}
+    msg.textContent=`✓ Shared ${mine.length} site records and ${cs.length} customers.`;toast('Everything shared')}catch{msg.textContent='Some didn’t save. Tap again to finish.'}b.disabled=false};
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.sharedef||!window.__cloud)return;const a=new Set(window.__cloud.getDefaultShare());if(t.checked)a.add(t.dataset.sharedef);else a.delete(t.dataset.sharedef);window.__cloud.setDefaultShare([...a]);toast('Saved. New sites will be shared automatically.')});
 
 /* ---------- share a customer with teammates ---------- */
