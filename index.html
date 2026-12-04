@@ -1435,6 +1435,8 @@ body.swopen{overflow:hidden}
 .welcome{font:500 16px Inter,sans-serif;color:#fff;text-decoration:none;letter-spacing:-.01em}
 .welcome:hover{color:var(--acc2)}
 .mbrand{display:none}
+.swcon{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.swcon label{font-size:13px;color:var(--muted);flex:0 0 auto}.swcon input{flex:1 1 180px;width:auto;min-width:0}.swcon a{flex:0 0 auto}
+.swnewcon{margin-top:8px;padding:10px 12px;border:1.5px dashed var(--border);border-radius:14px;background:#fff}
 .swtagl .tag{display:inline-flex;align-items:center;gap:2px}.swtagl .tag button{all:unset;cursor:pointer;padding:0 4px 0 6px;font-weight:700;opacity:.7}
 .swtagsel{background-color:#fff!important;border:1px dashed var(--border)!important;color:var(--muted)}
 .cacbox{position:fixed;z-index:2600;background:#fff;border:1px solid #cfcbbf;border-radius:14px;box-shadow:0 14px 40px rgba(25,26,24,.22);overflow-y:auto;padding:6px;overscroll-behavior:contain}
@@ -2944,7 +2946,9 @@ function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
   return `<div class="swc swmini${x.isGC?' gc':''}" data-swc="${id}">
     <div class="swchd"><a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company||'Company unknown')}<small>Profile ›</small></a>${x.isGC?'<span class="gcb">GC</span>':''}<select class="pill pillsel ${esc(x.status||'Active')}" data-cf="status" aria-label="Status for ${esc(x.company||'this customer')}">${Object.entries(STL).map(([a,l])=>swOpt(a,l,x.status||'Active')).join('')}</select>
       <label class="gctog"><input type="checkbox" data-swgc="${id}" ${x.isGC?'checked':''}> GC</label></div>
-    <div class="swline">${x.rep?repChip(x.rep):''}${x.contactName?`<span>${esc(x.contactName)}</span>`:''}${x.contactPhone?`<a href="tel:${esc(String(x.contactPhone).replace(/[^\d+]/g,''))}">📞 ${esc(fmtPhone(x.contactPhone))}</a>`:''}<span>Next <b class="${od?'over':''}">${esc(x.nextFollow?rel(x.nextFollow):'not set')}</b></span></div>
+    <div class="swcon"><label for="swcon-${id}">Site contact</label><input id="swcon-${id}" data-swcon="${id}" value="${esc(x.contactName||'')}" placeholder="Type to search their contacts" autocomplete="off" enterkeyhint="search">${x.contactPhone?`<a class="btn small" href="tel:${esc(String(x.contactPhone).replace(/[^\d+]/g,''))}">📞 ${esc(fmtPhone(x.contactPhone))}</a>`:''}</div>
+    <div class="swnewcon" data-swnewcon="${id}" hidden></div>
+    <div class="swline">${x.rep?repChip(x.rep):''}<span>Next <b class="${od?'over':''}">${esc(x.nextFollow?rel(x.nextFollow):'not set')}</b></span></div>
     ${x.check?`<div class="swline" style="color:var(--warnInk,#b45309)">⚠ ${esc(x.check)}</div>`:''}
     <div class="swline swtagl">${(x.tags||[]).map(t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}">${esc(t)}<button type="button" data-swtagrm="${esc(t)}" aria-label="Remove tag ${esc(t)}">×</button></span>`).join('')}<select class="pill pillsel swtagsel" data-swtagadd="${id}" aria-label="Add a tag to ${esc(x.company||'this customer')}"><option value="">+ Tag</option>${TAGL().filter(t=>!(x.tags||[]).includes(t)).map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}<option value="__newtag">+ New tag…</option></select></div>
     <div class="swcacts"><button type="button" class="small" data-swfull="${id}">✏️ Edit customer’s info</button><span class="sp"></span><button type="button" class="small danger" data-swdel="${id}">Remove from site</button></div>
@@ -2973,7 +2977,7 @@ function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();
     <section class="swsec swsite"><h3>Site actions</h3><div class="swhint">These act on the whole job site.</div>
       <div class="swcacts">${swMine()?`<button type="button" class="small" data-tagsite="${esc((m.find(x=>x.isGC)||m[0]).id)}">👋 Tag a teammate on this site</button>`:''}<span class="sp"></span><button type="button" class="small danger" data-swdelsite="1">🗑 Delete this site</button></div></section>`}
 function swRefresh(){const box=$('#swBox'),a=document.activeElement;if(a&&box.contains(a)&&a.matches('input:not([type=checkbox]),textarea,select'))return;
-  const f=$('#swAddF');if(f&&[...f.querySelectorAll('input:not([type=checkbox])')].some(i=>i.value.trim()))return;
+  if([...document.querySelectorAll('#swBox .swnewcon')].some(x=>!x.hidden))return;const f=$('#swAddF');if(f&&[...f.querySelectorAll('input:not([type=checkbox])')].some(i=>i.value.trim()))return;
   const st=box.scrollTop;swDraw();box.scrollTop=st}
 const swMsg=(t,warn)=>{if(S.sw)S.sw.msg={t:t||'',warn:!!warn};const n=$('#swGeoMsg');if(n){n.textContent=t||'';n.classList.toggle('warn',!!warn)}};
 async function swUpdateAll(u,m){m=m||swMembers();const now=new Date().toISOString();for(const x of m)await S.db.collection('stops').doc(x.id).update({...u,updatedAt:now})}
@@ -3106,18 +3110,25 @@ function cacFind(q){const n=cacNorm(q),all=customers();if(!n)return all.slice().
 function cacPlace(){const b=CAC.box,inp=CAC.inp;if(!b||b.hidden||!inp)return;const r=inp.getBoundingClientRect();const below=window.innerHeight-r.bottom;
   b.style.left=Math.max(8,r.left)+'px';b.style.width=Math.min(r.width,window.innerWidth-16)+'px';
   if(below<220&&r.top>below){b.style.top='';b.style.bottom=(window.innerHeight-r.top+4)+'px';b.style.maxHeight=Math.min(320,r.top-12)+'px'}else{b.style.bottom='';b.style.top=(r.bottom+4)+'px';b.style.maxHeight=Math.min(320,below-12)+'px'}}
-function cacShow(inp){CAC.inp=inp;const q=inp.value.trim(),hits=cacFind(q),exact=hits.some(c=>cacNorm(c.name)===cacNorm(q));
+function conList(stop){const c=customers().find(x=>x.key===ckey(stop.company));const m=new Map();const add=(n,ph,em,role)=>{n=String(n||'').trim();if(!n)return;const k=n.toLowerCase();if(!m.has(k))m.set(k,{name:n,phone:ph||'',email:em||'',role:role||''});else{const o=m.get(k);o.phone=o.phone||ph||'';o.email=o.email||em||''}};
+  add(stop.contactName,stop.contactPhone,stop.contactEmail,'Site contact');if(c){c.sites.forEach(x=>add(x.contactName,x.contactPhone,x.contactEmail,'Site contact'));(c.doc.contacts||[]).forEach(x=>add(x.name,x.phone,x.email,x.role));c.sites.forEach(x=>(x.pastContacts||[]).forEach(q=>add(q.name,q.phone,q.email,'Earlier site contact')))}(stop.pastContacts||[]).forEach(q=>add(q.name,q.phone,q.email,'Earlier site contact'));return [...m.values()]}
+function cacShow(inp){CAC.inp=inp;if(inp.dataset.swcon){const st=swFind(inp.dataset.swcon);if(!st)return;const q=inp.value.trim(),n=cacNorm(q),all=conList(st);
+    const hits=(n&&cacNorm(st.contactName)!==n?all.filter(x=>cacNorm(x.name).includes(n)):all).slice(0,8);CAC.items=hits.map(x=>({name:x.name,sub:[x.role,fmtPhone(x.phone),x.email].filter(Boolean).join(' · '),con:x}));
+    if(q&&!all.some(x=>cacNorm(x.name)===n))CAC.items.push({name:q,neu:1,con:{name:q}});CAC.i=q&&hits.length?0:-1;const b=cacBox();if(!CAC.items.length){b.hidden=true;return}
+    b.innerHTML=(q?'':`<div class="cachead">${esc(st.company||'Their')} contacts</div>`)+CAC.items.map((x,i)=>`<button type="button" role="option" data-caci="${i}" class="${i===CAC.i?'on':''}${x.neu?' neu':''}">${x.neu?`+ New contact: “${esc(x.name)}”`:esc(x.name)}${x.sub?`<small>${esc(x.sub)}</small>`:''}</button>`).join('');b.hidden=false;cacPlace();return}
+  const q=inp.value.trim(),hits=cacFind(q),exact=hits.some(c=>cacNorm(c.name)===cacNorm(q));
   CAC.items=hits.map(c=>({name:c.name,sub:[c.sites.length?c.sites.length+' site'+(c.sites.length>1?'s':''):'No sites yet',c.rep?repDisp(c.rep):''].filter(Boolean).join(' · ')}));
   if(q&&!exact)CAC.items.push({name:q,neu:1});CAC.i=q&&hits.length?0:-1;
   const b=cacBox();if(!CAC.items.length){b.hidden=true;return}
   b.innerHTML=(q?'':'<div class="cachead">Your customers</div>')+CAC.items.map((x,i)=>`<button type="button" role="option" data-caci="${i}" class="${i===CAC.i?'on':''}${x.neu?' neu':''}">${x.neu?`+ New customer: “${esc(x.name)}”`:esc(x.name)}${x.sub?`<small>${esc(x.sub)}</small>`:''}</button>`).join('');
   b.hidden=false;cacPlace()}
 function cacHide(){if(CAC.box)CAC.box.hidden=true;CAC.i=-1}
-function cacPick(i){const x=CAC.items[i],inp=CAC.inp;if(!x||!inp)return;inp.value=x.name;cacHide();inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));cacHide();
+function cacPick(i){const x=CAC.items[i],inp=CAC.inp;if(!x||!inp)return;if(inp.dataset.swcon){cacHide();inp.value=x.name;swConPick(inp.dataset.swcon,x.con,!!x.neu);return}inp.value=x.name;cacHide();inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));cacHide();
   if(x.neu)toast('New customer. They’ll get a profile when you save.')}
-const cacOK=t=>t&&t.matches&&t.matches('input')&&(t.dataset.cac==='1'||['custList','compList'].includes(t.getAttribute('list')));
+const cacOK=t=>t&&t.matches&&t.matches('input')&&(t.dataset.cac==='1'||t.dataset.swcon||['custList','compList'].includes(t.getAttribute('list')));
 document.addEventListener('focusin',e=>{const t=e.target;if(!cacOK(t))return;if(t.getAttribute('list')){t.dataset.cac='1';t.removeAttribute('list');t.setAttribute('autocomplete','off')}cacShow(t)});
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.cac==='1'&&e.isTrusted)cacShow(t)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&(t.dataset.cac==='1'||t.dataset.swcon)&&e.isTrusted)cacShow(t)});
+document.addEventListener('focusout',e=>{const t=e.target;if(!t.dataset||!t.dataset.swcon)return;setTimeout(()=>{if(document.activeElement===t||!t.isConnected)return;const st=swFind(t.dataset.swcon),f=document.querySelector(`[data-swnewcon="${CSS.escape(t.dataset.swcon)}"]`);if(st&&(!f||f.hidden))t.value=st.contactName||''},250)});
 document.addEventListener('focusout',e=>{if(e.target===CAC.inp)setTimeout(()=>{if(document.activeElement!==CAC.inp)cacHide()},120)});
 document.addEventListener('keydown',e=>{if(e.target!==CAC.inp||!CAC.box||CAC.box.hidden)return;const n=CAC.items.length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();CAC.i=(CAC.i+(e.key==='ArrowDown'?1:-1)+n)%n;[...CAC.box.querySelectorAll('[data-caci]')].forEach((b,i)=>b.classList.toggle('on',i===CAC.i));CAC.box.querySelector('.on')?.scrollIntoView({block:'nearest'})}
@@ -3135,6 +3146,23 @@ async function renameTag(t){if(!S.db)return;const nn=(window.prompt(`Rename the 
     toast(`Renamed to “${nn}”`)}catch{toast('Couldn’t rename everywhere. Try again.')}}
 async function newTagName(){const t=(window.prompt('New tag name:')||'').trim().replace(/\s+/g,' ');if(!t)return '';const ex=TAGL().find(x=>x.toLowerCase()===t.toLowerCase());if(ex)return ex;await saveTagLib([...TAGL(),t]);return t}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-opentagmgr]'))return;e.preventDefault();closeSite(true);if(S.view!=='customers')show('customers');$('#tagMgr').hidden=false;drawTagMgr();setTimeout(()=>$('#tagMgr').scrollIntoView({block:'start',behavior:'smooth'}),50)});
+
+/* ---------- site contact per customer (site window) ---------- */
+async function swSetContact(id,con){const s=swFind(id);if(!s||!S.db)return false;const u={contactName:con.name||'',contactPhone:con.phone||'',contactEmail:con.email||'',updatedAt:new Date().toISOString()};
+  if(s.contactName&&s.contactName!==u.contactName)u.pastContacts=[...(s.pastContacts||[]),{name:s.contactName,phone:s.contactPhone||'',email:s.contactEmail||'',until:today()}];
+  try{await S.db.collection('stops').doc(id).update(u);return true}catch{toast('Couldn’t save that. Try again.');return false}}
+async function swConPick(id,con,neu){const s=swFind(id);if(!s)return;const box=document.querySelector(`[data-swnewcon="${CSS.escape(id)}"]`);
+  if(!neu){if(await swSetContact(id,con)){toast(con.name+' is the site contact');setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}return}
+  box.hidden=false;box.innerHTML=`<div class="hint" style="margin:0 0 6px">New contact for <b>${esc(s.company||'this customer')}</b>. Phone and email are optional.</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><input name="ncn" value="${esc(con.name)}" placeholder="Name" style="flex:1 1 150px;width:auto"><input name="ncr" placeholder="Role, e.g. Site super" style="flex:1 1 140px;width:auto"><input name="ncp" type="tel" placeholder="Phone" style="flex:1 1 140px;width:auto"><input name="nce" type="email" placeholder="Email" style="flex:1 1 180px;width:auto"></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="small primary" data-swncsave="${esc(id)}">Save contact</button><button type="button" class="small" data-swncx="${esc(id)}">Cancel</button></div>`;
+  setTimeout(()=>box.querySelector('[name=ncp]').focus(),30)}
+$('#swBox').addEventListener('click',async e=>{const sv=e.target.closest('[data-swncsave]'),cx=e.target.closest('[data-swncx]');
+  if(cx){const id=cx.dataset.swncx,b=document.querySelector(`[data-swnewcon="${CSS.escape(id)}"]`);b.hidden=true;const i=document.querySelector(`[data-swcon="${CSS.escape(id)}"]`);if(i)i.value=swFind(id)?.contactName||'';return}
+  if(!sv||!S.db)return;const id=sv.dataset.swncsave,s=swFind(id),b=document.querySelector(`[data-swnewcon="${CSS.escape(id)}"]`),g=n=>b.querySelector(`[name=${n}]`).value.trim();
+  const con={name:g('ncn'),role:g('ncr'),phone:g('ncp')?fmtPhone(g('ncp')):'',email:g('nce')};if(!con.name){toast('Add their name');return}sv.disabled=true;
+  try{const k=ckey(s.company),old=S.custs.find(c=>c.id===k)||{};if(!(old.contacts||[]).some(x=>cacNorm(x.name)===cacNorm(con.name))){const doc={...old,name:old.name||s.company,contacts:[...(old.contacts||[]),con]};delete doc.id;await S.db.collection('customers').doc(k).set(doc)}
+    if(await swSetContact(id,con)){toast(con.name+' added to '+(s.company||'the customer')+'’s contacts');setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}}catch{toast('Couldn’t save the contact. Try again.');sv.disabled=false}});
 
 /* ---------- My Maps export ---------- */
 $('#myMapsBtn').onclick=async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
