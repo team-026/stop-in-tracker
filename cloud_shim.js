@@ -34,8 +34,12 @@
   /* job sites other reps shared with me (their rows, data.shareWith lists my id) */
   var foreign={};
   var SHR={stops:1,customers:1};
+  /* follow-up schedules stay personal: on someone else's shared site/customer I keep my own (saved as my 'sharefollow' rows), and theirs is left untouched */
+  var FOLLOWF=['nextFollow','followEvery','followStart','followTitle','followType','followCat','followContact','followNote'],origF={};
+  function pickF(d){var o={};FOLLOWF.forEach(function(f){if(d&&d[f]!==undefined&&d[f]!=='')o[f]=d[f]});return o}
   async function loadForeign(out,who){foreign={};if(!who||who==='all')return;var me=who===uid;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+who+'&data->shareWith=cs.'+encodeURIComponent('["'+who+'"]'))).json();
-      rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id])return;c[x.id]=x.data;if(me)foreign[x.coll+'/'+x.id]=x.owner})}catch(e){console.warn('shared items:',e&&e.message)}}
+      rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id])return;var fk=x.coll+'/'+x.id,d=x.data||{},ov=out.sharefollow&&out.sharefollow[x.coll+'~'+x.id];
+        origF[fk]=pickF(d);FOLLOWF.forEach(function(f){delete d[f]});if(ov)Object.assign(d,pickF(ov));c[x.id]=d;if(me)foreign[fk]=x.owner})}catch(e){console.warn('shared items:',e&&e.message)}}
   function ck(v){return typeof ckey==='function'?ckey(v):String(v||'').trim().toLowerCase()}
   function autoShare(n,id,d){var me=uid,set={},k=String(d.address||'').trim().toLowerCase(),add=function(c,i,y){(y.shareWith||[]).forEach(function(x){set[x]=1});if(foreign[c+'/'+i])set[foreign[c+'/'+i]]=1};
     var def=data.settings&&data.settings.share&&data.settings.share.defaultWith;(Array.isArray(def)?def:[]).forEach(function(x){set[x]=1});
@@ -46,7 +50,9 @@
   var pending={},flushing=false;
   function queue(n,id,doc){pending[n+'\u0000'+id]={n:n,id:id,doc:doc};flush()}
   async function flush(){if(flushing)return;flushing=true;try{while(Object.keys(pending).length){var k=Object.keys(pending)[0],p=pending[k];
-        try{var fk=p.n+'/'+p.id;if(SHR[p.n]&&foreign[fk]){await rest('PATCH','?owner=eq.'+foreign[fk]+'&coll=eq.'+p.n+'&id=eq.'+encodeURIComponent(p.id),{data:p.doc,updated_at:new Date().toISOString()},{'Prefer':'return=minimal'});if(!(p.doc.shareWith||[]).includes(uid))delete foreign[fk]}
+        try{var fk=p.n+'/'+p.id;if(SHR[p.n]&&foreign[fk]){var send=clean(p.doc);FOLLOWF.forEach(function(f){delete send[f]});Object.assign(send,origF[fk]||{});
+              await rest('PATCH','?owner=eq.'+foreign[fk]+'&coll=eq.'+p.n+'&id=eq.'+encodeURIComponent(p.id),{data:send,updated_at:new Date().toISOString()},{'Prefer':'return=minimal'});
+              var mf=pickF(p.doc),sk=p.n+'~'+p.id;data.sharefollow=data.sharefollow||{};if(JSON.stringify(mf)!==JSON.stringify(data.sharefollow[sk]||{})){data.sharefollow[sk]=mf;queue('sharefollow',sk,mf)}if(!(p.doc.shareWith||[]).includes(uid))delete foreign[fk]}
             else if(SHARED[p.n]&&sharedOK){if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id),null,null,'team_shared');
               else await rest('POST','?on_conflict=coll,id',[{coll:p.n,id:p.id,data:p.doc,updated_by:uid,updated_at:new Date().toISOString()}],{'Prefer':'resolution=merge-duplicates,return=minimal'},'team_shared')}
             else if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id));
