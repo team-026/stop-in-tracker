@@ -1435,6 +1435,12 @@ body.swopen{overflow:hidden}
 .welcome{font:500 16px Inter,sans-serif;color:#fff;text-decoration:none;letter-spacing:-.01em}
 .welcome:hover{color:var(--acc2)}
 .mbrand{display:none}
+.cacbox{position:fixed;z-index:2600;background:#fff;border:1px solid #cfcbbf;border-radius:14px;box-shadow:0 14px 40px rgba(25,26,24,.22);overflow-y:auto;padding:6px;overscroll-behavior:contain}
+.cacbox button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;box-shadow:none;background:transparent;border-radius:10px;padding:9px 12px;min-height:44px;font:600 15px Inter,sans-serif;white-space:normal;color:var(--ink)}
+.cacbox button small{font:400 12.5px Inter,sans-serif;color:var(--muted);margin-top:1px}
+.cacbox button.on,.cacbox button:hover{background:var(--accSoft)}
+.cacbox button.neu{color:var(--accInk);border-top:1px solid var(--line);border-radius:0 0 10px 10px}
+.cachead{font:500 12px Inter,sans-serif;color:var(--muted);padding:4px 12px 2px}
 .custadd{margin:0 0 12px}.custadd button{min-height:44px;padding:10px 20px;font-size:15px}
 @media(max-width:640px){.custadd button{width:100%}}
 #acctBar #abPw,#acctBar #abOut{display:none!important}
@@ -3033,7 +3039,7 @@ $('#swBox').addEventListener('click',async e=>{const T=e.target;
     try{const a=await reverseAddr(p.lat,p.lng);if(!a){swMsg('No address found at that spot. Type it in.',1);return}const i=$('#sw-address');i.value=a;await swSaveSite(i);swMsg('Address filled from the pin. Edit it if it’s off.')}catch(err){swMsg(geoErr(err),1)}return}
 });
 $('#siteWin').addEventListener('click',e=>{if(e.target.id==='siteWin')closeSite()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('#siteWin').hidden)return;if($$('.drawer').some(d=>!d.hidden)||!$('#pickBanner').hidden||document.getElementById('tagWrap'))return;closeSite()},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('#siteWin').hidden||(CAC.box&&!CAC.box.hidden))return;if($$('.drawer').some(d=>!d.hidden)||!$('#pickBanner').hidden||document.getElementById('tagWrap'))return;closeSite()},true);
 
 /* ---------- move rep numbers typed into names into Rep # (one time, own dashboard only) ---------- */
 const REPNUM_RE=/^(.*?[A-Za-z'’.)])[\s,]*(?:\(\s*#?\s*(\d{2,6})\s*\)|[-–#:]\s*#?\s*(\d{2,6})|\s(\d{2,6}))\s*$/;
@@ -3077,6 +3083,35 @@ document.addEventListener('change',async e=>{const sel=e.target;if(!sel.matches|
   if(![...sel.options].some(o=>o.value===nm)){const o=document.createElement('option');o.value=nm;o.textContent=nm+(ex?'':' (new, needs details)');sel.insertBefore(o,sel.querySelector('option[value="__newrep"]'))}
   sel.value=nm;sel.dataset.prevRep=nm;sel.dispatchEvent(new Event('change',{bubbles:true}));sel.dispatchEvent(new Event('input',{bubbles:true}))},true);
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('select')&&t.querySelector('option[value="__newrep"]'))t.dataset.prevRep=t.value});
+
+/* ---------- type-to-search customer picker (replaces the browser's datalist on customer boxes) ---------- */
+const CAC={box:null,inp:null,items:[],i:-1};
+function cacBox(){if(!CAC.box){const b=document.createElement('div');b.id='custAC';b.className='cacbox';b.hidden=true;b.setAttribute('role','listbox');document.body.appendChild(b);
+  b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',e=>{const o=e.target.closest('[data-caci]');if(o)cacPick(+o.dataset.caci)});CAC.box=b}return CAC.box}
+const cacNorm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function cacFind(q){const n=cacNorm(q),all=customers();if(!n)return all.slice().sort((a,b)=>a.name.localeCompare(b.name)).slice(0,8);
+  return all.map(c=>{const t=cacNorm(c.name);const sc=t.startsWith(n)?0:(' '+t).includes(' '+n)?1:t.includes(n)?2:t.replace(/ /g,'').includes(n.replace(/ /g,''))?3:9;return [sc,c]}).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].name.localeCompare(b[1].name)).slice(0,8).map(x=>x[1])}
+function cacPlace(){const b=CAC.box,inp=CAC.inp;if(!b||b.hidden||!inp)return;const r=inp.getBoundingClientRect();const below=window.innerHeight-r.bottom;
+  b.style.left=Math.max(8,r.left)+'px';b.style.width=Math.min(r.width,window.innerWidth-16)+'px';
+  if(below<220&&r.top>below){b.style.top='';b.style.bottom=(window.innerHeight-r.top+4)+'px';b.style.maxHeight=Math.min(320,r.top-12)+'px'}else{b.style.bottom='';b.style.top=(r.bottom+4)+'px';b.style.maxHeight=Math.min(320,below-12)+'px'}}
+function cacShow(inp){CAC.inp=inp;const q=inp.value.trim(),hits=cacFind(q),exact=hits.some(c=>cacNorm(c.name)===cacNorm(q));
+  CAC.items=hits.map(c=>({name:c.name,sub:[c.sites.length?c.sites.length+' site'+(c.sites.length>1?'s':''):'No sites yet',c.rep?repDisp(c.rep):''].filter(Boolean).join(' · ')}));
+  if(q&&!exact)CAC.items.push({name:q,neu:1});CAC.i=q&&hits.length?0:-1;
+  const b=cacBox();if(!CAC.items.length){b.hidden=true;return}
+  b.innerHTML=(q?'':'<div class="cachead">Your customers</div>')+CAC.items.map((x,i)=>`<button type="button" role="option" data-caci="${i}" class="${i===CAC.i?'on':''}${x.neu?' neu':''}">${x.neu?`+ New customer: “${esc(x.name)}”`:esc(x.name)}${x.sub?`<small>${esc(x.sub)}</small>`:''}</button>`).join('');
+  b.hidden=false;cacPlace()}
+function cacHide(){if(CAC.box)CAC.box.hidden=true;CAC.i=-1}
+function cacPick(i){const x=CAC.items[i],inp=CAC.inp;if(!x||!inp)return;inp.value=x.name;cacHide();inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));cacHide();
+  if(x.neu)toast('New customer. They’ll get a profile when you save.')}
+const cacOK=t=>t&&t.matches&&t.matches('input')&&(t.dataset.cac==='1'||['custList','compList'].includes(t.getAttribute('list')));
+document.addEventListener('focusin',e=>{const t=e.target;if(!cacOK(t))return;if(t.getAttribute('list')){t.dataset.cac='1';t.removeAttribute('list');t.setAttribute('autocomplete','off')}cacShow(t)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.cac==='1'&&e.isTrusted)cacShow(t)});
+document.addEventListener('focusout',e=>{if(e.target===CAC.inp)setTimeout(()=>{if(document.activeElement!==CAC.inp)cacHide()},120)});
+document.addEventListener('keydown',e=>{if(e.target!==CAC.inp||!CAC.box||CAC.box.hidden)return;const n=CAC.items.length;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();CAC.i=(CAC.i+(e.key==='ArrowDown'?1:-1)+n)%n;[...CAC.box.querySelectorAll('[data-caci]')].forEach((b,i)=>b.classList.toggle('on',i===CAC.i));CAC.box.querySelector('.on')?.scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'&&CAC.i>=0){e.preventDefault();e.stopPropagation();cacPick(CAC.i)}
+  else if(e.key==='Escape'){e.stopPropagation();e.preventDefault();cacHide()}},true);
+window.addEventListener('resize',cacPlace);document.addEventListener('scroll',cacPlace,true);
 
 /* ---------- My Maps export ---------- */
 $('#myMapsBtn').onclick=async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
