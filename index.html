@@ -1334,6 +1334,17 @@ main{padding-bottom:120px}
 .drawer form{border-radius:0}
 }
 
+
+/* ---- sideways scrolling where things don't fit (Dec 2026) ---- */
+.topbtns,.rail,.board,.scroll,.calfil,.swacts,.filters{scrollbar-width:thin!important;scrollbar-color:rgba(25,26,24,.35) transparent}
+.rail{scrollbar-color:rgba(255,255,255,.45) transparent}
+.topbtns::-webkit-scrollbar,.rail::-webkit-scrollbar,.board::-webkit-scrollbar,.scroll::-webkit-scrollbar{display:block!important;height:8px}
+.topbtns::-webkit-scrollbar-thumb,.board::-webkit-scrollbar-thumb,.scroll::-webkit-scrollbar-thumb{background:rgba(25,26,24,.3);border-radius:8px}
+.rail::-webkit-scrollbar-thumb{background:rgba(255,255,255,.4);border-radius:8px}
+.topbtns::-webkit-scrollbar-track,.rail::-webkit-scrollbar-track,.board::-webkit-scrollbar-track,.scroll::-webkit-scrollbar-track{background:transparent}
+.topbtns,.rail,.board,.scroll{overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+.cpill{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;word-break:normal;border-radius:9px}
+.wrap{min-width:0}
 /* ---- Sites tab: site cards + site window (Dec 2026) ---- */
 .sitebar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin:0 0 12px}
 .sitebar .hint{margin:0;font-size:13.5px}
@@ -1415,6 +1426,30 @@ body.swopen{overflow:hidden}
 .sc-top{flex-direction:column;gap:6px}.sc-st{justify-content:flex-start}
 }
 
+
+/* ---- more contrast (Dec 2026): grey ground, white cards with clear edges, darker labels ---- */
+:root,:root[data-theme=light],:root[data-theme=dark]{--bg:#e9e7e0;--soft:#efede6;--line:#d9d6cc;--border:#bfbbae;--muted:#5c5b54;--shadow:0 1px 2px rgba(25,26,24,.08),0 4px 16px rgba(25,26,24,.07)}
+.card,.scard,details.cust{border:1px solid #d6d3c8!important;box-shadow:var(--shadow)}
+input,select,textarea{border-color:#c9c5b9}
+input::placeholder,textarea::placeholder{color:#8d8b82}
+label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
+.hint,.muted,.swhint{color:#5c5b54}
+.prof h4{background:var(--soft);border-left:4px solid var(--acc2);border-radius:8px;padding:6px 10px}
+.prof .site,.tl2 li{background:#faf9f6;border-color:#d9d6cc}
+.grouphead{background:var(--soft)}
+.todo,.mapcard{border-color:#e0ddd3}
+/* windows: grey inside, white panels */
+.drawer form{background:#f3f2ec}
+.drawer .sect{background:#e6e4dc;border:0!important;border-radius:10px;padding:8px 12px!important;margin-top:20px}
+.swbox{background:#f1f0ea}
+.swhead{background:#f1f0ea;border-bottom-color:#d6d3c8}
+.swsec{background:#fff;border:1px solid #d9d6cc;border-radius:20px;padding:16px 16px 18px;box-shadow:0 1px 2px rgba(25,26,24,.05)}
+.swsec>h3,.swsech h3{background:var(--soft);margin:-4px -4px 6px;padding:7px 10px;border-radius:10px;border-left:4px solid var(--acc2)}
+.swsech{margin:-4px -4px 6px}.swsech h3{margin:0;flex:1}
+.swc{background:#faf9f6;border-color:#d6d3c8}
+.swc.gc{background:#fff}
+.swsite{border-top:1px solid #d9d6cc}
+@media(max-width:640px){.swsec{padding:12px}}
 </style>
 
 <datalist id="tagList"></datalist><datalist id="rentList"><option>Unknown</option><option>Stephensons</option><option>United Rentals</option><option>Sunbelt</option><option>Cooper</option><option>Battlefield</option><option>Herc</option><option>RS Bulk Propane</option><option>Super Saver</option><option>Owns equipment</option></datalist>
