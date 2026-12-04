@@ -1903,7 +1903,7 @@ const repOpts=(sel,first,v)=>{sel.innerHTML=first+repNames().map(n=>`<option val
 /* ---------- views ---------- */
 const VIEWS={today:['Today','Follow-ups due and your drive list'],calendar:['Calendar','Your follow-up schedule. Tap a day, drag to reschedule'],map:['Map','Every job site, coloured by Stephensons rep'],sites:['Sites','All job sites and stop-ins'],customers:['Customers','A full profile for every customer'],deals:['Deals','Rental opportunities by stage'],competitors:['Competitors','Who supplies equipment on the sites you visit'],reports:['Reports','Activity, pipeline and weekly rep digests'],profile:['My profile','Your name and contact details'],reps:['Stephensons team','Employees, reps and contacts. Only TSC, KAM and SAM can be assigned to accounts.']};
 function show(v){if(!VIEWS[v])v='today';S.view=v;$$('[data-v]').forEach(x=>x.hidden=x.dataset.v!==v);$$('.nav').forEach(b=>b.setAttribute('aria-current',b.dataset.view===v?'page':'false'));
-  $('#vTitle').textContent=VIEWS[v][0];$('#vSub').textContent=VIEWS[v][1];$('#newDealBtn').hidden=v!=='deals'&&v!=='customers';$('#newCustBtn').hidden=v!=='customers';
+  $('#vTitle').textContent=VIEWS[v][0];$('#vSub').textContent=VIEWS[v][1];$('#newDealBtn').hidden=v!=='deals'&&v!=='customers';$('#newCustBtn').hidden=true;
   try{history.replaceState(null,'','#'+v)}catch{}if(v==='map')setTimeout(()=>{map.invalidateSize();fitOnce();window.scrollTo(0,0)},0);render();window.scrollTo(0,0)}
 $$('.nav').forEach(b=>b.onclick=()=>show(b.dataset.view));
 
