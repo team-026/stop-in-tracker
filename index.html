@@ -1546,10 +1546,11 @@ body.swopen{overflow:hidden}
 
   <!-- REPS -->
   <section class="wrap" data-v="reps" hidden>
+    <div class="card pad" id="repMigNote" hidden style="margin-bottom:14px;background:#e8f0ff"></div>
     <div class="filters"><input id="tq" type="search" placeholder="Search people" aria-label="Search people"><select id="tRole" aria-label="Role"></select></div>
     <div class="card scroll"><table class="stack" id="team"><thead><tr><th>Name</th><th>Role</th><th>Title / branch</th><th>Phone</th><th>Email</th><th>Accounts</th><th></th></tr></thead><tbody></tbody></table></div>
     <form class="card pad" id="repForm" style="margin-top:16px"><h2>Add a person</h2>
-      <div class="row"><input id="repName" placeholder="Full name" aria-label="Name" required style="flex:2 1 180px;width:auto"><select id="repRole" aria-label="Role" style="flex:1 1 140px;width:auto"></select><input id="repTitle" placeholder="Title or branch" aria-label="Title or branch" style="flex:1 1 160px;width:auto"><input id="repPhone" type="tel" placeholder="Phone" aria-label="Phone" style="flex:1 1 130px;width:auto"><input id="repEmail" type="email" placeholder="Email" aria-label="Email" style="flex:2 1 180px;width:auto"><button class="primary" type="submit">Add person</button></div>
+      <div class="row"><input id="repName" placeholder="Full name" aria-label="Name" required style="flex:2 1 180px;width:auto"><select id="repRole" aria-label="Role" style="flex:1 1 140px;width:auto"></select><input id="repTitle" placeholder="Title or branch" aria-label="Title or branch" style="flex:1 1 160px;width:auto"><input id="repPhone" type="tel" placeholder="Phone" aria-label="Phone" style="flex:1 1 130px;width:auto"><input id="repEmail" type="email" placeholder="Email" aria-label="Email" style="flex:2 1 180px;width:auto"><input id="repNum" placeholder="Rep # (TSC, KAM, SAM)" aria-label="Rep number" inputmode="numeric" autocomplete="off" style="flex:1 1 150px;width:auto"><button class="primary" type="submit">Add person</button></div>
       <p class="hint">TSC, KAM and SAM people appear in the account rep dropdowns. Everyone else is kept here as a contact.</p></form>
   </section>
 </main>
@@ -1766,7 +1767,9 @@ const money=n=>'$'+Math.round(+n||0).toLocaleString();
 const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)};
 const repNames=()=>{const set=new Set(S.reps.filter(r=>['TSC','KAM','SAM'].includes(r.role)).map(r=>r.name));S.custs.forEach(c=>c.rep&&set.add(c.rep));S.stops.forEach(s=>s.rep&&set.add(s.rep));return [...set].sort((a,b)=>a.localeCompare(b))};
 const repColor=n=>{const i=repNames().indexOf(n);return i<0?'#9a988f':PAL[i%PAL.length]};
-const repChip=n=>`<span class="chip"><span class="dot" style="background:${repColor(n)}"></span>${esc(n||'No rep yet')}</span>`;
+const repNum=n=>{const r=n&&S.reps.find(x=>x.name===n);return r&&r.repNum?String(r.repNum):''};
+const repDisp=n=>n?n+(repNum(n)?` (${repNum(n)})`:''):'';
+const repChip=n=>`<span class="chip"><span class="dot" style="background:${repColor(n)}"></span>${esc(repDisp(n)||'No rep yet')}</span>`;
 const nextSched=(every,start,after)=>{every=+every;if(!every)return '';const d=new Date((start||after)+'T12:00'),a=new Date(after+'T12:00');while(d<=a)d.setDate(d.getDate()+every);return iso(d)};
 const isOpen=s=>s.status!=='Closed';
 const overdue=s=>isOpen(s)&&s.nextFollow&&s.nextFollow<today();
@@ -1804,7 +1807,7 @@ const allTouches=()=>{const out=[];S.stops.forEach(s=>stopTouches(s).forEach(t=>
 const person=n=>S.reps.find(r=>r.name===n);
 const roleOf=n=>person(n)?.role||'';
 const assignNames=cur=>{const a=S.reps.filter(r=>ASSIGN.includes(r.role)).map(r=>r.name).sort((x,y)=>x.localeCompare(y));if(cur&&!a.includes(cur))a.unshift(cur);return a};
-const repLabel=n=>n+(roleOf(n)?' · '+roleOf(n):ASSIGN.includes(roleOf(n))?'':' (no TSC/KAM/SAM role)');
+const repLabel=n=>repDisp(n)+(roleOf(n)?' · '+roleOf(n):ASSIGN.includes(roleOf(n))?'':' (no TSC/KAM/SAM role)');
 const assignOpts=(sel,first,v)=>{sel.innerHTML=first+assignNames(v).map(n=>`<option value="${esc(n)}">${esc(repLabel(n))}</option>`).join('');sel.value=v||''};
 const repOpts=(sel,first,v)=>{sel.innerHTML=first+repNames().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');if(v!=null&&[...sel.options].some(o=>o.value===v))sel.value=v};
 
@@ -2437,19 +2440,20 @@ $('#repRole').outerHTML=roleSel('','').replace('<select','<select id="repRole" s
 function rReps(){const rv=$('#tRole').value;$('#tRole').innerHTML='<option value="">All roles</option><option value="__assign">TSC, KAM and SAM</option>'+ROLES.map(r=>`<option>${r}</option>`).join('')+'<option value="__none">No role set</option>';$('#tRole').value=rv;
   const q=$('#tq').value.trim().toLowerCase();
   const names=[...new Set([...S.reps.map(r=>r.name),...S.stops.map(s=>s.rep).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
-  const list=names.map(n=>({n,r:person(n)||{name:n}})).filter(({n,r})=>(!q||[n,r.role,r.title,r.phone,r.email].join(' ').toLowerCase().includes(q))&&(!rv||(rv==='__assign'?ASSIGN.includes(r.role):rv==='__none'?!r.role:r.role===rv)));
+  const list=names.map(n=>({n,r:person(n)||{name:n}})).filter(({n,r})=>(!q||[n,r.role,r.title,r.phone,r.email,r.repNum].join(' ').toLowerCase().includes(q))&&(!rv||(rv==='__assign'?ASSIGN.includes(r.role):rv==='__none'?!r.role:r.role===rv)));
+  $('#repMigNote').hidden=!S.repMigMsg;if(S.repMigMsg)$('#repMigNote').innerHTML=S.repMigMsg;
   $('#team tbody').innerHTML=list.length?list.map(({n,r})=>{const c=customers().filter(x=>x.rep===n).length;
-    if(S.repEdit===n)return `<tr><td colspan="7"><form data-repsave="${esc(n)}" class="row"><input name="n" value="${esc(n)}" aria-label="Name" required style="flex:2 1 160px;width:auto">${roleSel(r.role||'','role').replace('<select','<select style="flex:1 1 130px;width:auto"')}<input name="t" value="${esc(r.title||'')}" placeholder="Title or branch" aria-label="Title" style="flex:1 1 140px;width:auto"><input name="p" value="${esc(r.phone||'')}" placeholder="Phone" aria-label="Phone" style="flex:1 1 120px;width:auto"><input name="e" type="email" value="${esc(r.email||'')}" placeholder="Email" aria-label="Email" style="flex:2 1 170px;width:auto"><button class="small primary" type="submit">Save</button><button class="small" type="button" data-repcancel="1">Cancel</button></form></td></tr>`;
+    if(S.repEdit===n)return `<tr><td colspan="7"><form data-repsave="${esc(n)}" class="row"><input name="n" value="${esc(n)}" aria-label="Name" required style="flex:2 1 160px;width:auto">${roleSel(r.role||'','role').replace('<select','<select style="flex:1 1 130px;width:auto"')}<input name="t" value="${esc(r.title||'')}" placeholder="Title or branch" aria-label="Title" style="flex:1 1 140px;width:auto"><input name="p" value="${esc(r.phone||'')}" placeholder="Phone" aria-label="Phone" style="flex:1 1 120px;width:auto"><input name="e" type="email" value="${esc(r.email||'')}" placeholder="Email" aria-label="Email" style="flex:2 1 170px;width:auto"><input name="num" value="${esc(r.repNum||'')}" placeholder="Rep #" aria-label="Rep number" inputmode="numeric" style="flex:0 1 110px;width:auto"><button class="small primary" type="submit">Save</button><button class="small" type="button" data-repcancel="1">Cancel</button></form></td></tr>`;
     return `<tr><td data-l="Name">${ASSIGN.includes(r.role)?repChip(n):'<b>'+esc(n)+'</b>'}</td><td data-l="Role">${r.role?`<span class="pill ${ASSIGN.includes(r.role)?'Touchpoint':''}">${esc(r.role)}</span>`:'<span class="flag">⚠ Set role</span>'}</td><td data-l="Title">${esc(r.title||'')}</td><td data-l="Phone" class="d">${esc(r.phone||'')}</td><td data-l="Email">${esc(r.email||'')}</td><td data-l="Accounts">${c||''}</td>
       <td><span class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="small" type="button" data-repedit="${esc(n)}">Edit</button><button class="small danger" type="button" data-repdel="${esc(n)}">${S.repDel===n?'Sure?':'Delete'}</button></span></td></tr>`}).join('')
     :`<tr><td colspan="7" class="muted">${S.reps.length?'Nobody matches.':'No one yet. Add your Stephensons people below.'}</td></tr>`}
 ['#tq','#tRole'].forEach(x=>$(x).addEventListener('input',render));
 async function saveRep(old,newName,extra){if(!S.db)return;const reps=S.db.collection('reps'),r=S.reps.find(x=>x.name===old);
-  try{if(newName===null){if(r)await reps.doc(r.id).delete()}else await (r?reps.doc(r.id):reps.doc()).set({name:newName,role:extra.role||'',title:extra.title||'',phone:extra.phone||'',email:extra.email||''});
+  try{if(newName===null){if(r)await reps.doc(r.id).delete()}else await (r?reps.doc(r.id):reps.doc()).set({name:newName,role:extra.role||'',title:extra.title||'',phone:extra.phone||'',email:extra.email||'',repNum:extra.repNum!=null?extra.repNum:(r?.repNum||'')});
     if(newName!==old){for(const s of S.stops.filter(x=>x.rep===old))await S.db.collection('stops').doc(s.id).update({rep:newName||''});for(const c of S.custs.filter(x=>x.rep===old))await S.db.collection('customers').doc(c.id).update({rep:newName||''})}
     S.repEdit=null;toast(newName===null?'Removed. Their accounts now show No rep yet.':'Saved');render()}catch{toast('Couldn’t update rep')}}
 $('#repForm').onsubmit=e=>{e.preventDefault();const name=$('#repName').value.trim();if(!name||!S.db)return;const ex=S.reps.find(r=>r.name.toLowerCase()===name.toLowerCase());
-  (ex?S.db.collection('reps').doc(ex.id):S.db.collection('reps').doc()).set({name,role:$('#repRole').value,title:$('#repTitle').value.trim(),phone:$('#repPhone').value.trim(),email:$('#repEmail').value.trim()}).then(()=>{['#repName','#repRole','#repTitle','#repPhone','#repEmail'].forEach(x=>$(x).value='');toast('Person added')}).catch(()=>toast('Couldn’t save'))};
+  (ex?S.db.collection('reps').doc(ex.id):S.db.collection('reps').doc()).set({...(ex||{}),id:undefined,name,role:$('#repRole').value,title:$('#repTitle').value.trim(),phone:$('#repPhone').value.trim(),email:$('#repEmail').value.trim(),repNum:$('#repNum').value.trim()}).then(()=>{['#repName','#repRole','#repTitle','#repPhone','#repEmail','#repNum'].forEach(x=>$(x).value='');toast('Person added')}).catch(()=>toast('Couldn’t save'))};
 
 /* ---------- route tray ---------- */
 function renderTray(){const ids=[...S.route].filter(id=>S.stops.some(s=>s.id===id));S.route=new Set(ids);$('#tray').hidden=!ids.length;if(!ids.length)return;
@@ -2486,7 +2490,7 @@ document.addEventListener('click',async e=>{const T=e.target;
   if(T.closest('[data-goteam]')){e.preventDefault();$$('.drawer').forEach(d=>d.hidden=true);show('reps');return}
   const mic=T.closest('[data-mic]');if(mic){toggleMic(mic);return}
 });
-document.addEventListener('submit',e=>{const f=e.target.closest('[data-repsave]');if(!f)return;e.preventDefault();const n=f.elements.n.value.trim();if(!n)return;if(n!==f.dataset.repsave&&S.reps.some(r=>r.name===n)){toast('There is already a rep with that name');return}saveRep(f.dataset.repsave,n,{role:f.elements.role.value,title:f.elements.t.value.trim(),phone:f.elements.p.value.trim(),email:f.elements.e.value.trim()})});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-repsave]');if(!f)return;e.preventDefault();const n=f.elements.n.value.trim();if(!n)return;if(n!==f.dataset.repsave&&S.reps.some(r=>r.name===n)){toast('There is already a rep with that name');return}saveRep(f.dataset.repsave,n,{role:f.elements.role.value,title:f.elements.t.value.trim(),phone:f.elements.p.value.trim(),email:f.elements.e.value.trim(),repNum:f.elements.num.value.trim()})});
 
 /* ---------- quick log ---------- */
 async function quickLog(id,kind){const s=S.stops.find(x=>x.id===id);if(!s||!S.db)return;const t=today();
@@ -2946,6 +2950,23 @@ $('#swBox').addEventListener('click',async e=>{const T=e.target;
 });
 $('#siteWin').addEventListener('click',e=>{if(e.target.id==='siteWin')closeSite()});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('#siteWin').hidden)return;if($$('.drawer').some(d=>!d.hidden)||!$('#pickBanner').hidden||document.getElementById('tagWrap'))return;closeSite()},true);
+
+/* ---------- move rep numbers typed into names into Rep # (one time, own dashboard only) ---------- */
+const REPNUM_RE=/^(.*?[A-Za-z'’.)])[\s,]*(?:\(\s*#?\s*(\d{2,6})\s*\)|[-–#:]\s*#?\s*(\d{2,6})|\s(\d{2,6}))\s*$/;
+async function migrateRepNums(){if(S.repMigDone||!S.db||!S.loaded||!swMine())return;S.repMigDone=true;
+  const names=[...new Set([...S.reps.filter(r=>!r.role||ASSIGN.includes(r.role)).map(r=>r.name),...S.stops.map(s=>s.rep),...S.custs.map(c=>c.rep)].filter(Boolean))];
+  const done=[],skipped=[];
+  for(const old of names){const m=String(old).match(REPNUM_RE);if(!m)continue;const clean=m[1].trim(),num=m[2]||m[3]||m[4];const r=S.reps.find(x=>x.name===old);
+    if(r&&r.role&&!ASSIGN.includes(r.role))continue;
+    const other=S.reps.find(x=>x.name===clean);if(other&&other!==r){skipped.push(old);continue}
+    try{if(r)await S.db.collection('reps').doc(r.id).update({name:clean,repNum:r.repNum||num});else await S.db.collection('reps').doc().set({name:clean,role:'',title:'',phone:'',email:'',repNum:num});
+      for(const s of S.stops.filter(x=>x.rep===old))await S.db.collection('stops').doc(s.id).update({rep:clean});
+      for(const c of S.custs.filter(x=>x.rep===old))await S.db.collection('customers').doc(c.id).update({rep:clean});
+      for(const d of S.deals.filter(x=>x.rep===old))await S.db.collection('deals').doc(d.id).update({rep:clean});
+      for(const t of S.tasks.filter(x=>x.rep===old))await S.db.collection('tasks').doc(t.id).update({rep:clean});
+      done.push([old,clean,num])}catch{skipped.push(old)}}
+  if(done.length||skipped.length){S.repMigMsg=(done.length?`<b>Rep numbers moved into “Rep #”:</b> ${done.map(([o,c,n])=>`${esc(o)} → ${esc(c)} (${esc(n)})`).join(' · ')}`:'')+(skipped.length?`<div style="margin-top:6px"><b>Left as is (a rep with the cleaned-up name already exists):</b> ${skipped.map(esc).join(', ')}</div>`:'')+'<div class="hint">Edit anyone below if a number landed in the wrong place.</div>';toast(done.length?`Moved ${done.length} rep number${done.length>1?'s':''} into Rep #. See the Team tab.`:'');render()}}
+setTimeout(function tryMig(){if(S.loaded&&S.db)migrateRepNums();else setTimeout(tryMig,1500)},4000);
 
 /* ---------- My Maps export ---------- */
 $('#myMapsBtn').onclick=async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
