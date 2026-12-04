@@ -1393,6 +1393,7 @@ body.swopen{overflow:hidden}
 .swtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .swcacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
 .swcacts .sp{flex:1}
+.swmini{padding:12px 14px}.swmini .swcname{font-size:17px}.swline{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13.5px;color:var(--muted);margin-top:6px}.swline a{color:var(--ink);font-weight:600;text-decoration:none}.swline b{color:var(--ink);font-weight:600}.swline b.over{color:var(--bad)}.swmini .swcacts{margin-top:10px}
 .swadd{border:1.5px dashed var(--border);border-radius:20px;padding:14px 16px;margin-top:12px}
 .swadd .row{gap:8px;margin-top:8px}
 .swempty{color:var(--muted);font-size:14px;margin-top:10px}
@@ -2832,35 +2833,13 @@ function openSite(id,fromList){const s=swFind(id);if(!s){toast('That site couldn
 function closeSite(quiet){if(!S.sw)return;$('#siteWin').hidden=true;document.body.classList.remove('swopen');S.sw=null;if(!quiet)render()}
 const swMine=()=>!(document.getElementById('abView')?.value);
 const swOpt=(v,l,cur)=>`<option value="${esc(v)}" ${String(cur??'')===String(v)?'selected':''}>${esc(l)}</option>`;
-function swCust(x){const id=esc(x.id),v=f=>esc(x[f]??''),k=ckey(x.company);
-  const fld=(f,l,o={})=>`<div class="${o.cls||''}"><label class="l" for="sw-${f}-${id}">${l}</label>${o.ta?`<textarea id="sw-${f}-${id}" data-cf="${f}" ${o.ph?`placeholder="${esc(o.ph)}"`:''}>${v(f)}</textarea>`:`<input id="sw-${f}-${id}" data-cf="${f}" value="${v(f)}" ${o.type?`type="${o.type}"`:''} ${o.list?`list="${o.list}"`:''} ${o.ph?`placeholder="${esc(o.ph)}"`:''} autocomplete="off">`}</div>`;
-  return `<div class="swc${x.isGC?' gc':''}" data-swc="${id}">
+function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
+  return `<div class="swc swmini${x.isGC?' gc':''}" data-swc="${id}">
     <div class="swchd"><a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company||'Company unknown')}<small>Profile ›</small></a>${x.isGC?'<span class="gcb">GC</span>':''}<span class="pill ${esc(x.status||'Active')}">${esc(STL[x.status||'Active'])}</span>
-      <label class="gctog"><input type="checkbox" data-swgc="${id}" ${x.isGC?'checked':''}> General contractor (GC)</label></div>
-    ${x.check?`<div class="check" style="margin-top:10px">Please check: ${esc(x.check)}</div>`:''}
-    <div class="ql">${quickBtns(x.id)}</div>
-    <div class="swgrid">
-      ${fld('company','Customer (company)',{cls:'c3',list:'custList'})}
-      <div class="c3"><label class="l" for="sw-status-${id}">Status</label><select id="sw-status-${id}" data-cf="status">${Object.entries(STL).map(([a,l])=>swOpt(a,l,x.status||'Active')).join('')}</select></div>
-      <div class="c3"><label class="l" for="sw-rep-${id}">Stephensons rep</label><select id="sw-rep-${id}" data-cf="rep">${swOpt('','No rep yet',x.rep||'')}${assignNames(x.rep).map(n=>swOpt(n,repLabel(n),x.rep)).join('')}</select></div>
-      ${fld('contactName','Site contact',{cls:'c3'})}
-      <div class="c3"><label class="l" for="sw-contactPhone-${id}">Contact phone</label><div class="swtel"><input id="sw-contactPhone-${id}" data-cf="contactPhone" type="tel" value="${v('contactPhone')}" autocomplete="off">${x.contactPhone?`<a class="btn small" href="tel:${esc(String(x.contactPhone).replace(/[^\d+]/g,''))}" aria-label="Call ${esc(x.contactName||'contact')}">📞 Call</a>`:''}</div></div>
-      ${fld('contactEmail','Contact email',{cls:'c3',type:'email'})}
-      ${fld('onsite','Who was there',{cls:'full'})}
-      ${fld('scope','Scope of work',{cls:'full',ta:1})}
-      ${fld('duration','Duration',{ph:'e.g. finishing in January'})}
-      ${fld('firstCall','First call for rentals',{list:'rentList',ph:'e.g. Stephensons'})}
-      ${fld('secondCall','Second call',{list:'rentList',ph:'e.g. Sunbelt'})}
-      ${fld('rentalCo','Other rental companies on site',{cls:'full',ph:'Anyone else with equipment there'})}
-      ${fld('lastTouch','Last touch point',{cls:'m1',type:'date'})}
-      ${fld('nextFollow','Next follow-up',{cls:'m1',type:'date'})}
-      <div class="m1"><label class="l" for="sw-followEvery-${id}">Follow-up every</label><select id="sw-followEvery-${id}" data-cf="followEvery">${swOpt('','No set schedule',x.followEvery||'')}${Object.entries(EVL).map(([a,l])=>swOpt(a,l,x.followEvery||'')).join('')}</select></div>
-      ${fld('followStart','Starting on',{cls:'m1',type:'date'})}
-      ${fld('notes','Notes',{cls:'full',ta:1})}
-      ${fld('check','Needs checking',{cls:'full',ph:'Anything to confirm later'})}
-    </div>
-    ${(x.tags||[]).length?`<div class="swtags">${x.tags.map(tagHtml).join('')}</div>`:''}
-    <div class="swcacts">${swMine()?`<button type="button" class="small" data-tagsite="${id}">👋 Tag a teammate</button>`:''}<button type="button" class="small" data-swfull="${id}">Tags, photos and more</button><span class="sp"></span><button type="button" class="small danger" data-swdel="${id}">${S.sw.ids.length>1?'Remove from this site':'Delete this site'}</button></div>
+      <label class="gctog"><input type="checkbox" data-swgc="${id}" ${x.isGC?'checked':''}> GC</label></div>
+    <div class="swline">${x.rep?repChip(x.rep):''}${x.contactName?`<span>${esc(x.contactName)}</span>`:''}${x.contactPhone?`<a href="tel:${esc(String(x.contactPhone).replace(/[^\d+]/g,''))}">📞 ${esc(x.contactPhone)}</a>`:''}<span>Next <b class="${od?'over':''}">${esc(x.nextFollow?rel(x.nextFollow):'not set')}</b></span></div>
+    ${x.check?`<div class="swline" style="color:var(--warnInk,#b45309)">⚠ ${esc(x.check)}</div>`:''}
+    <div class="swcacts"><button type="button" class="small" data-swfull="${id}">Edit details</button>${swMine()?`<button type="button" class="small" data-tagsite="${id}">👋 Tag</button>`:''}<span class="sp"></span><button type="button" class="small danger" data-swdel="${id}">${S.sw.ids.length>1?'Remove from site':'Delete this site'}</button></div>
   </div>`}
 function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();return}
   const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),pinS=m.find(hasPin),lead=pinS||m[0],fl=[...new Set(m.map(flags).filter(Boolean))];
