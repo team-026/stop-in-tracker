@@ -1484,6 +1484,7 @@ body.swopen{overflow:hidden}
 .welcome{font:500 16px Inter,sans-serif;color:#fff;text-decoration:none;letter-spacing:-.01em}
 .welcome:hover{color:var(--acc2)}
 .mbrand{display:none}
+.closedb{display:inline-flex;font:600 12px Inter,sans-serif;border-radius:999px;padding:2px 9px;white-space:nowrap}.closedb.won{background:#dff3e4;color:#17602f}.closedb.lost{background:#fde3e1;color:#9b1c13}
 .brand2{align-items:center;text-align:center;gap:12px}.brand2 .slogo{margin:0 auto}
 .brand2 .welcome{font:600 21px/1.25 Inter,sans-serif;letter-spacing:-.02em}
 .tkbar{margin-bottom:14px}.tkleg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -1820,6 +1821,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <div class="half"><label class="l" for="g-stage">Stage</label><select id="g-stage"></select></div>
     <div class="half"><label class="l" for="g-rep">Stephensons rep</label><select id="g-rep"></select></div>
     <div class="half"><label class="l" for="g-expected">Expected start</label><input id="g-expected" type="date"></div>
+    <div class="half" id="g-closedRow" hidden><label class="l" for="g-closedAt" id="g-closedL">Date won</label><input id="g-closedAt" type="date"></div>
     <label class="l" for="g-notes">Notes</label><div class="withmic"><textarea id="g-notes"></textarea><button type="button" class="mic" data-mic="g-notes" aria-label="Dictate notes" hidden>🎤</button></div>
     <div class="status" id="dealMsg" hidden></div>
     <div class="formacts"><button class="primary" type="submit">Save deal</button><button type="button" id="dealCancel">Cancel</button><span style="flex:1"></span><button type="button" class="danger" id="dealDel">Delete</button></div>
@@ -2251,7 +2253,7 @@ function rCust(){drawTagMgr();
           <div class="muted" style="margin-top:6px">Last ${esc(fmt(s.lastTouch)||'none')} · <span class="${overdue(s)?'over':''}">Next ${esc(fmt(s.nextFollow)||'not set')}</span></div>
           ${(s.photos||[]).length?`<div class="thumbs">${s.photos.map(p=>`<a href="/_blob/${encodeURIComponent(p.id)}" target="_blank" rel="noopener"><img src="/_blob/${encodeURIComponent(p.id)}" alt="Site photo" loading="lazy"></a>`).join('')}</div>`:''}
           <div class="row" style="margin-top:8px"><a class="btn small" href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a><button class="small" type="button" data-open="${esc(s.id)}">Open</button></div></div>`).join(''):'<div class="muted">No sites yet.</div>'}
-        ${c.deals.length?`<h4>Deals</h4>${c.deals.map(x=>`<div class="site" style="cursor:pointer" data-deal="${esc(x.id)}"><b>${esc(x.title)}</b> · ${esc(STAGES.find(s=>s[0]===x.stage)?.[1])}${x.value?' · '+money(x.value):''}</div>`).join('')}`:''}
+        ${c.deals.length?`<h4>Deals</h4>${c.deals.map(x=>`<div class="site" style="cursor:pointer" data-deal="${esc(x.id)}"><b>${esc(x.title)}</b> · ${esc(STAGES.find(s=>s[0]===x.stage)?.[1])}${x.value?' · '+money(x.value):''}${closedTxt(x)?` · <span class="closedb ${x.stage}">${esc(closedTxt(x))}</span>`:''}</div>`).join('')}`:''}
       </div></div></details>`};
   const main=list.filter(c=>!c.lead),leads=list.filter(c=>c.lead);
   const keep=[...$$('#custs form[data-dirty]')];const af=document.activeElement&&$('#custs').contains(document.activeElement)?document.activeElement:null;
@@ -2309,7 +2311,7 @@ function rDeals(){
   $('#dealKpis').innerHTML=[['Open deals',open.length,''],['Open pipeline',money(sum(open)),'acc'],['Won',money(sum(won)),'good'],['Win rate',rate,'']].map(([l,v,c])=>`<div class="card kpi ${c}"><span>${l}</span><b>${v}</b></div>`).join('');
   $('#board').innerHTML=STAGES.map(([k,l,c])=>{const ds=S.deals.filter(d=>d.stage===k).sort((a,b)=>(+b.value||0)-(+a.value||0));
     return `<div class="col" style="--c:${c}"><div class="colhead"><span style="color:var(--ink);font-size:14px;font-weight:700">${l}</span><span>${ds.length} · ${money(sum(ds))}</span></div>
-      ${ds.map(d=>`<div class="deal" data-deal="${esc(d.id)}"><b>${esc(d.title)}</b><span class="muted">${esc(d.company||'No customer')}</span><div class="row" style="justify-content:space-between;margin-top:6px">${repChip(d.rep)}<span class="val">${d.value?money(d.value):''}</span></div>
+      ${ds.map(d=>`<div class="deal" data-deal="${esc(d.id)}"><b>${esc(d.title)}</b><span class="muted">${esc(d.company||'No customer')}</span>${closedTxt(d)?`<div style="margin-top:5px"><span class="closedb ${d.stage}">${esc(closedTxt(d))}</span></div>`:''}<div class="row" style="justify-content:space-between;margin-top:6px">${repChip(d.rep)}<span class="val">${d.value?money(d.value):''}</span></div>
         <div class="row" style="margin-top:8px">${STAGES.filter(s=>s[0]!==k).map(s=>`<button type="button" class="small ghost" style="border:1px solid var(--line)" data-stage="${esc(d.id)}" data-to="${s[0]}">${s[1]}</button>`).join('')}</div></div>`).join('')||'<div class="muted" style="font-size:13px;padding:6px">Nothing here</div>'}</div>`}).join('');
 }
 /* ---------- edit logged touch points ---------- */
@@ -2592,14 +2594,17 @@ function openDeal(id,company){const d=id?S.deals.find(x=>x.id===id):null;S.dealE
   $('#dealTitle').textContent=d?'Edit deal':'New deal';$('#dealDel').hidden=!d;$('#dealDel').textContent='Delete';$('#dealDel').dataset.armed='';$('#dealMsg').hidden=true;
   $('#custList').innerHTML=customers().map(c=>`<option value="${esc(c.name)}">`).join('');
   $('#g-stage').innerHTML=STAGES.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
-  $('#g-title').value=d?.title||'';$('#g-company').value=d?.company||company||'';$('#g-value').value=d?.value||'';$('#g-stage').value=d?.stage||'lead';$('#g-expected').value=d?.expected||'';$('#g-notes').value=d?.notes||'';
+  $('#g-title').value=d?.title||'';$('#g-company').value=d?.company||company||'';$('#g-value').value=d?.value||'';$('#g-stage').value=d?.stage||'lead';$('#g-expected').value=d?.expected||'';$('#g-notes').value=d?.notes||'';$('#g-closedAt').value=d?.closedAt||'';gClosed();
   const c=customers().find(x=>x.key===ckey($('#g-company').value));assignOpts($('#g-rep'),'<option value="">No rep yet</option>',d?.rep??c?.rep??'');fillSites(d?.siteId);
   $('#dealDrawer').hidden=false;setTimeout(()=>$('#g-title').focus(),30)}
+function gClosed(){const st=$('#g-stage').value,c=st==='won'||st==='lost';$('#g-closedRow').hidden=!c;$('#g-closedL').textContent=st==='lost'?'Date lost':'Date won';if(c&&!$('#g-closedAt').value)$('#g-closedAt').value=today()}
+$('#g-stage').addEventListener('change',()=>{const d=S.dealEditing&&S.deals.find(x=>x.id===S.dealEditing);if(!d||d.stage!==$('#g-stage').value)$('#g-closedAt').value='';else $('#g-closedAt').value=d.closedAt||'';gClosed()});
+const closedTxt=d=>(d.stage==='won'||d.stage==='lost')&&d.closedAt?(d.stage==='won'?'Won ':'Lost ')+fmt(d.closedAt):'';
 function fillSites(v){const k=ckey($('#g-company').value),sites=S.stops.filter(s=>ckey(s.company)===k);$('#g-site').innerHTML='<option value="">No specific site</option>'+sites.map(s=>`<option value="${esc(s.id)}">${esc(s.address||s.company)}</option>`).join('');$('#g-site').value=v||''}
 $('#g-company').addEventListener('change',()=>{fillSites();const c=customers().find(x=>x.key===ckey($('#g-company').value));if(c?.rep)$('#g-rep').value=c.rep});
 $('#dealEd').onsubmit=async e=>{e.preventDefault();const m=$('#dealMsg');if(!$('#g-title').value.trim()){m.textContent='Add what the deal is for.';m.hidden=false;return}if(!S.db)return;
   const prev=S.dealEditing?S.deals.find(x=>x.id===S.dealEditing):null,now=new Date().toISOString(),stage=$('#g-stage').value;
-  const d={title:$('#g-title').value.trim(),company:$('#g-company').value.trim(),siteId:$('#g-site').value,value:$('#g-value').value?+$('#g-value').value:'',stage,rep:$('#g-rep').value,expected:$('#g-expected').value,notes:$('#g-notes').value.trim(),createdAt:prev?.createdAt||now,updatedAt:now,closedAt:['won','lost'].includes(stage)?(prev?.closedAt&&prev.stage===stage?prev.closedAt:today()):''};
+  const d={title:$('#g-title').value.trim(),company:$('#g-company').value.trim(),siteId:$('#g-site').value,value:$('#g-value').value?+$('#g-value').value:'',stage,rep:$('#g-rep').value,expected:$('#g-expected').value,notes:$('#g-notes').value.trim(),createdAt:prev?.createdAt||now,updatedAt:now,closedAt:['won','lost'].includes(stage)?($('#g-closedAt').value||(prev?.closedAt&&prev.stage===stage?prev.closedAt:today())):''};
   try{await (prev?S.db.collection('deals').doc(prev.id):S.db.collection('deals').doc()).set(d);$('#dealDrawer').hidden=true;toast('Deal saved')}catch{m.textContent='Couldn’t save. Try again.';m.hidden=false}};
 $('#dealDel').onclick=async()=>{const b=$('#dealDel');if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete';return}try{await S.db.collection('deals').doc(S.dealEditing).delete();$('#dealDrawer').hidden=true;toast('Deal deleted')}catch{toast('Couldn’t delete')}};
 ['#dealCancel','#dealX'].forEach(x=>$(x).onclick=()=>$('#dealDrawer').hidden=true);
