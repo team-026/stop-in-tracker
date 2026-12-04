@@ -9,7 +9,8 @@ s=s[:i]+s[end+1:]
 a=s.index('<script>/* Local copy:');b=s.index('</script>',a)+len('</script>')
 shim=open('cloud_shim.js').read()
 s=s[:a]+'<script>window.__SB__='+json.dumps(cfg)+';</script><script>'+shim+'</script>'+s[b:]
-s=s.replace('<title>Stop-In Tracker (local)</title>','<title>Stop-In Tracker</title>',1)
+s=s.replace('<title>Stop-In Tracker (local)</title>','<title>Stop-In Tracker</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#191a18"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Stop-Ins">',1)
+assert 'rel="manifest"' in s
 t="const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude account and try again in a moment.')},10000);"
 assert s.count(t)==1; s=s.replace(t,"const timer=null;")
 assert '__SEED__' not in s and 'Branthaven' not in s and 'stephensons.ca' not in s, 'client data leaked'
