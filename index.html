@@ -1518,6 +1518,15 @@ body.swopen{overflow:hidden}
 .welcome{font:500 16px Inter,sans-serif;color:#fff;text-decoration:none;letter-spacing:-.01em}
 .welcome:hover{color:var(--acc2)}
 .mbrand{display:none}
+.expwrap{position:relative;display:inline-block}.expmenu{position:absolute;left:0;max-width:calc(100vw - 32px);top:calc(100% + 6px);z-index:900;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:12px 14px;min-width:250px;text-align:left}
+.expmenu label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;padding:5px 0;cursor:pointer}.expmenu label input{width:18px;height:18px;margin:0}.expmenu select{width:100%;margin-top:4px}
+.exphead{font:700 11.5px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:6px 0 2px}.exphead .muted{text-transform:none;letter-spacing:0;font-weight:500}
+#printArea{display:none}
+@media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block!important;font:10.5px/1.35 Inter,Arial,sans-serif;color:#000}
+  body.printing{background:#fff!important}@page{size:landscape;margin:12mm}
+  #printArea .prhead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px}#printArea h1{font-size:18px;margin:0}#printArea .prsub{color:#444;font-size:10.5px}#printArea .prbrand{font-weight:700;color:#c8102e}
+  #printArea table{width:100%;border-collapse:collapse}#printArea th{text-align:left;background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-bottom:1px solid #999;padding:4px 5px;font-size:10px}
+  #printArea td{border-bottom:1px solid #ddd;padding:4px 5px;vertical-align:top}#printArea tr{page-break-inside:avoid}}
 .cshare{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:#f7f9ff}
 .swshare{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.swshare h4{margin:0 0 6px;font-size:15px}
 .shlist{display:flex;flex-wrap:wrap;gap:8px}.shopt{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--border);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;cursor:pointer;background:#fff}
@@ -1633,6 +1642,16 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <div><h1 id="vTitle">Today</h1><div class="sub" id="vSub"></div></div>
     <div class="grow"></div>
     <div class="topbtns"><button type="button" id="newCustBtn" hidden>+ New customer</button>
+    <div class="expwrap"><button type="button" id="expBtn" aria-haspopup="true" aria-expanded="false">⬇ Export ▾</button>
+      <div class="expmenu" id="expMenu" hidden role="menu">
+        <div class="exphead">Report</div>
+        <label><input type="radio" name="expRep" value="sites" checked> Site list</label>
+        <label><input type="radio" name="expRep" value="custs"> Customer list</label>
+        <label><input type="radio" name="expRep" value="perf"> Performance per rep</label>
+        <div class="exphead">Period <span class="muted">(for performance)</span></div>
+        <select id="expPeriod" aria-label="Period"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="ytd">This year</option><option value="all">All time</option></select>
+        <div class="row" style="gap:6px;margin-top:10px"><button type="button" class="primary small" data-exp="print">🖨 Print / PDF</button><button type="button" class="small" data-exp="csv">📄 Spreadsheet (CSV)</button></div>
+      </div></div>
     <button type="button" id="newTaskBtn">+ New task</button>
     <button type="button" id="newDealBtn" hidden>+ New deal</button>
     <button type="button" id="quickBtn" class="qbtn">📍 Quick site</button>
@@ -3417,6 +3436,34 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.
     for(const x of S.stops.filter(x=>ckey(x.company)===k))await S.db.collection('stops').doc(x.id).update({shareWith:fix(x.shareWith),updatedAt:now});
     const who=t.parentNode.textContent.trim();toast(on?`${doc.name} shared with ${who}`:`Stopped sharing ${doc.name} with ${who}`)}catch{toast('Couldn’t save that. Try again.')}});
 
+/* ---------- export / print reports ---------- */
+function repSites(){const seen=new Set(),out=[];for(const s of S.stops){const m=siteOf(s);const k=m[0].id;if(seen.has(k))continue;seen.add(k);out.push(m)}
+  return out.sort((a,b)=>String(siteVal(a,'address')||'').localeCompare(String(siteVal(b,'address')||''))).map(m=>{const nx=m.filter(x=>isOpen(x)&&x.nextFollow).map(x=>x.nextFollow).sort()[0]||'',ls=m.map(x=>x.lastTouch).filter(Boolean).sort().pop()||'';
+    return {'Address':siteVal(m,'address')||'','Site name':siteVal(m,'siteName')||'','Site account #':siteVal(m,'siteAcct')||'','Status':sitePh(m),'Customers':m.map(x=>(x.company||'Unknown')+(x.isGC?' (GC)':'')).join(', '),'Rep':[...new Set(m.map(x=>x.rep).filter(Boolean))].map(repDisp).join(', '),
+      'Next follow-up':nx?fmt(nx):'','Last touch':ls?fmt(ls):'','Budget':siteVal(m,'budget')?budgetTxt(siteVal(m,'budget')):'','Start':siteVal(m,'startDate')?fmt(siteVal(m,'startDate')):'','End':siteVal(m,'endDate')?fmt(siteVal(m,'endDate')):'',
+      'Rental companies':[...new Set(m.flatMap(x=>[x.firstCall,x.secondCall,x.rentalCo]).filter(Boolean))].join(', ')}})}
+function repCusts(){return customers().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>{const con=(c.doc.contacts||[])[0]||{},sc=c.sites.find(x=>x.contactName)||{},od=c.deals.filter(d=>!['won','lost'].includes(d.stage));
+  return {'Customer':c.name,'Rep':repDisp(c.rep||''),'Sites':c.sites.length,'Main contact':con.name||sc.contactName||'','Phone':fmtPhone(con.phone||sc.contactPhone||''),'Email':con.email||sc.contactEmail||'','Next follow-up':c.next?fmt(c.next):'','Last touch':c.last?fmt(c.last):'',
+    'Open deals':od.length?od.length+' · '+money(od.reduce((a,d)=>a+(+d.value||0),0)):'','Needs attention':c.doc.needsAttn?'Yes':'','Tags':c.tags.join(', ')}})}
+function repPerf(per){const T=today(),from=per==='all'?'':per==='ytd'?T.slice(0,4)+'-01-01':addDays(-(+per)),inP=d=>d&&(!from||d>=from)&&d<=T;
+  const names=[...new Set([...S.reps.filter(r=>['TSC','KAM','SAM'].includes(r.role)).map(r=>r.name),...S.stops.map(x=>x.rep),...S.deals.map(d=>d.rep)].filter(Boolean))].sort();names.push('');
+  return names.map(n=>{const st=S.stops.filter(x=>(x.rep||'')===n),cs=customers().filter(c=>(c.rep||'')===n),dl=S.deals.filter(d=>(d.rep||'')===n),tk=S.tasks.filter(t=>(t.rep||'')===n);
+    const vis=st.reduce((a,x)=>a+stopTouches(x).filter(h=>inP(h.date)).length,0),won=dl.filter(d=>d.stage==='won'&&inP(d.closedAt||String(d.updatedAt||'').slice(0,10))),lost=dl.filter(d=>d.stage==='lost'&&inP(d.closedAt||String(d.updatedAt||'').slice(0,10))),op=dl.filter(d=>!['won','lost'].includes(d.stage));
+    const od=st.filter(x=>isOpen(x)&&x.nextFollow&&x.nextFollow<T).length;
+    return {'Rep':n?repDisp(n):'No rep assigned','Customers':cs.length,'Site records':st.length,'Visits & touch points':vis,'Overdue follow-ups':od,'Open deals':op.length,'Open pipeline':money(op.reduce((a,d)=>a+(+d.value||0),0)),'Deals won':won.length,'Won value':money(won.reduce((a,d)=>a+(+d.value||0),0)),'Deals lost':lost.length,'Win rate':won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'','Tasks done':tk.filter(t=>t.status==='done'&&!t.cancelled&&inP(t.doneAt)).length,'Tasks open':tk.filter(t=>t.status!=='done').length}}).filter(r=>r['Rep']!=='No rep assigned'||r['Site records']||r['Open deals']||r['Customers'])}
+const REPT={sites:['Site list',repSites],custs:['Customer list',repCusts],perf:['Performance per rep',repPerf]};
+const PERL={'30':'Last 30 days','90':'Last 90 days',ytd:'This year',all:'All time'};
+function runExport(kind){const k=(document.querySelector('[name=expRep]:checked')||{}).value||'sites',per=$('#expPeriod').value,[title,fn]=REPT[k],rows=fn(per);$('#expMenu').hidden=true;$('#expBtn').setAttribute('aria-expanded','false');
+  if(!rows.length){toast('Nothing to export yet');return}const cols=Object.keys(rows[0]),sub=(k==='perf'?PERL[per]+' · ':'')+'Printed '+fmt(today());
+  if(kind==='csv'){const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const csv=[cols.map(q).join(','),...rows.map(r=>cols.map(c=>q(r[c])).join(','))].join('\n');
+    const b=new Blob(['﻿'+csv],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=title.toLowerCase().replace(/\s+/g,'-')+'-'+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast(title+' downloaded');return}
+  const pa=$('#printArea'),me=(S.me&&S.me.name)||'';pa.innerHTML=`<div class="prhead"><div><h1>${esc(title)}</h1><div class="prsub">${esc(sub)}${me?' · '+esc(me):''} · ${rows.length} ${k==='perf'?'reps':'rows'}</div></div><div class="prbrand">Stephenson’s Rental Services</div></div>
+    <table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  document.body.classList.add('printing');setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500)},60)}
+window.addEventListener('afterprint',()=>document.body.classList.remove('printing'));
+$('#expBtn').onclick=e=>{e.stopPropagation();const m=$('#expMenu');m.hidden=!m.hidden;$('#expBtn').setAttribute('aria-expanded',String(!m.hidden))};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-exp]');if(b){runExport(b.dataset.exp);return}if(!e.target.closest('#expMenu')&&!$('#expMenu').hidden){$('#expMenu').hidden=true;$('#expBtn').setAttribute('aria-expanded','false')}});
+
 /* ---------- My Maps export ---------- */
 $('#myMapsBtn').onclick=async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const head=['Company','Location','Address','Rep','Status','Next follow-up','Last touch','Contact','Phone','Rentals','Scope','Tags','Notes'];
@@ -3446,4 +3493,5 @@ const timer=null;
 }
 </script>
 
+<div id="printArea" aria-hidden="true"></div>
 </body></html>
