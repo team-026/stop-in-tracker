@@ -87,6 +87,7 @@
     if(tool==='navigate'){lastUrl=args.url;return{payload:'ok'}}
     if(tool==='get_page_text'){var r=await fetch(lastUrl,{headers:{'Accept':'application/json'}});if(!r.ok)throw{code:'http_'+r.status};return{payload:await r.text()}}
     throw{code:'not_in_manifest'}}};
+  window.__sbToken=token;
   window.claude={use:async function(k){if(k==='db'){await ready;return db}if(k==='downloads')return downloads;if(k==='mcp')return mcp;throw{code:'unavailable'}}};
 
   /* ---------- sign-in screen + account bar ---------- */
