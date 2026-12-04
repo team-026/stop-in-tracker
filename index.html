@@ -1394,6 +1394,7 @@ body.swopen{overflow:hidden}
 .swcacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
 .swcacts .sp{flex:1}
 .swmini{padding:12px 14px}.swmini .swcname{font-size:17px}.swline{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13.5px;color:var(--muted);margin-top:6px}.swline a{color:var(--ink);font-weight:600;text-decoration:none}.swline b{color:var(--ink);font-weight:600}.swline b.over{color:var(--bad)}.swmini .swcacts{margin-top:10px}
+.swsite{border-top:1px solid var(--line);padding-top:16px}
 .swadd{border:1.5px dashed var(--border);border-radius:20px;padding:14px 16px;margin-top:12px}
 .swadd .row{gap:8px;margin-top:8px}
 .swempty{color:var(--muted);font-size:14px;margin-top:10px}
@@ -2839,7 +2840,7 @@ function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
       <label class="gctog"><input type="checkbox" data-swgc="${id}" ${x.isGC?'checked':''}> GC</label></div>
     <div class="swline">${x.rep?repChip(x.rep):''}${x.contactName?`<span>${esc(x.contactName)}</span>`:''}${x.contactPhone?`<a href="tel:${esc(String(x.contactPhone).replace(/[^\d+]/g,''))}">📞 ${esc(x.contactPhone)}</a>`:''}<span>Next <b class="${od?'over':''}">${esc(x.nextFollow?rel(x.nextFollow):'not set')}</b></span></div>
     ${x.check?`<div class="swline" style="color:var(--warnInk,#b45309)">⚠ ${esc(x.check)}</div>`:''}
-    <div class="swcacts"><button type="button" class="small" data-swfull="${id}">Edit details</button>${swMine()?`<button type="button" class="small" data-tagsite="${id}">👋 Tag</button>`:''}<span class="sp"></span><button type="button" class="small danger" data-swdel="${id}">${S.sw.ids.length>1?'Remove from site':'Delete this site'}</button></div>
+    <div class="swcacts"><button type="button" class="small" data-swfull="${id}">✏️ Edit customer’s info</button><span class="sp"></span><button type="button" class="small danger" data-swdel="${id}">Remove from site</button></div>
   </div>`}
 function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();return}
   const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),pinS=m.find(hasPin),lead=pinS||m[0],fl=[...new Set(m.map(flags).filter(Boolean))];
@@ -2861,7 +2862,9 @@ function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();
       ${m.length>1&&!m.some(x=>x.isGC)?'<div class="swhint">Tick “General contractor (GC)” on the customer running the job.</div>':''}
       ${ad?`<form class="swadd" id="swAddF" novalidate><label class="l" for="swA-co" style="margin-top:0">Customer (company)</label><input id="swA-co" name="co" list="custList" autocomplete="off" placeholder="Start typing to pick an existing customer"><div class="row" style="flex-wrap:wrap"><input name="cn" placeholder="Site contact (optional)" autocomplete="off" style="flex:1 1 180px;width:auto"><input name="cp" type="tel" placeholder="Phone (optional)" autocomplete="off" style="flex:1 1 140px;width:auto"><label class="gctog" style="margin-left:0"><input type="checkbox" name="gc"> GC</label></div><div class="swmsg" id="swAddMsg"></div><div class="row"><button type="submit" class="primary small">Add to this site</button><button type="button" class="small" data-swaddx="1">Cancel</button></div></form>`:''}
       ${m.map(swCust).join('')}
-    </section>`}
+    </section>
+    <section class="swsec swsite"><h3>Site actions</h3><div class="swhint">These act on the whole job site.</div>
+      <div class="swcacts">${swMine()?`<button type="button" class="small" data-tagsite="${esc((m.find(x=>x.isGC)||m[0]).id)}">👋 Tag a teammate on this site</button>`:''}<span class="sp"></span><button type="button" class="small danger" data-swdelsite="1">🗑 Delete this site</button></div></section>`}
 function swRefresh(){const box=$('#swBox'),a=document.activeElement;if(a&&box.contains(a)&&a.matches('input:not([type=checkbox]),textarea,select'))return;
   const f=$('#swAddF');if(f&&[...f.querySelectorAll('input:not([type=checkbox])')].some(i=>i.value.trim()))return;
   const st=box.scrollTop;swDraw();box.scrollTop=st}
@@ -2922,8 +2925,10 @@ $('#swBox').addEventListener('click',async e=>{const T=e.target;
   if(T.closest('[data-swaddx]')){S.sw.adding=false;swDraw();return}
   const fe=T.closest('[data-swfull]');if(fe){openEd(fe.dataset.swfull);return}
   if(T.closest('[data-ql]')){setTimeout(swRefresh,500);return}
-  const dl=T.closest('[data-swdel]');if(dl){const id=dl.dataset.swdel;if(dl.dataset.armed!=='1'){dl.dataset.armed='1';dl.textContent='Tap again to confirm';setTimeout(()=>{if(dl.isConnected){dl.dataset.armed='';dl.textContent=S.sw&&S.sw.ids.length>1?'Remove from this site':'Delete this site'}},4000);return}
+  const dl=T.closest('[data-swdel]');if(dl){const id=dl.dataset.swdel;if(dl.dataset.armed!=='1'){dl.dataset.armed='1';dl.textContent=S.sw.ids.length>1?'Tap again to remove':'Only customer here: tap again to delete the site';setTimeout(()=>{if(dl.isConnected){dl.dataset.armed='';dl.textContent='Remove from site'}},4000);return}
     try{const nm=swFind(id)?.company||'Customer';await S.db.collection('stops').doc(id).delete();S.route.delete(id);S.sw.ids=S.sw.ids.filter(x=>x!==id);toast(S.sw.ids.length?nm+' removed from this site':'Site deleted');if(S.sw.ids.length)setTimeout(swDraw,30);else closeSite()}catch{toast('Couldn’t delete. Try again.')}return}
+  const ds=T.closest('[data-swdelsite]');if(ds){const m=swMembers();if(ds.dataset.armed!=='1'){ds.dataset.armed='1';ds.textContent=m.length>1?`Tap again to delete the site and its ${m.length} customer records`:'Tap again to delete this site';setTimeout(()=>{if(ds.isConnected){ds.dataset.armed='';ds.textContent='🗑 Delete this site'}},4000);return}
+    try{for(const x of m){await S.db.collection('stops').doc(x.id).delete();S.route.delete(x.id)}S.sw.ids=[];toast('Site deleted. Customer profiles were kept.');closeSite()}catch{toast('Couldn’t delete. Try again.')}return}
   if(T.closest('[data-swmap]')){const m=swMembers(),p=m.find(hasPin);closeSite(true);show('map');setTimeout(()=>{map.setView([+p.lat,+p.lng],Math.max(map.getZoom(),15));markers[p.id]?.openPopup()},80);return}
   if(T.closest('[data-swpick]')){S.swPick=true;S.swPrevView=S.view;picking=true;$('#siteWin').hidden=true;$('#pickBanner').hidden=false;if(S.view!=='map')show('map');$('#map').style.cursor='crosshair';return}
   if(T.closest('[data-swloc]')){if(!navigator.geolocation){swMsg('Your phone won’t share location here. In Google Maps, press and hold your blue dot, copy the numbers and paste them into Map pin.',1);return}
