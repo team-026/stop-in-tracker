@@ -124,7 +124,7 @@
   function addTagBtn(){var q=document.getElementById('edQuick');if(!q||document.getElementById('tagMateBtn'))return;var b=el('<button type="button" class="small" id="tagMateBtn" style="margin-top:10px">👋 Tag a teammate</button>');b.onclick=function(){openTag()};q.parentNode.insertBefore(b,q.nextSibling)}
   setInterval(pullTags,300000);
   /* a small Tag button on every saved site (Today, Sites, map popups) */
-  function decorate(){if(!uid||(view&&view!==uid))return;document.querySelectorAll('[data-open]:not([data-tagdone])').forEach(function(o){o.setAttribute('data-tagdone','1');var id=o.getAttribute('data-open');if(!data.stops||!data.stops[id])return;
+  function decorate(){if(!uid||(view&&view!==uid))return;document.querySelectorAll('[data-open]:not([data-tagdone]):not([data-notag])').forEach(function(o){o.setAttribute('data-tagdone','1');var id=o.getAttribute('data-open');if(!data.stops||!data.stops[id])return;
       var b=document.createElement('button');b.type='button';b.className='small';b.setAttribute('data-tagsite',id);b.textContent='👋 Tag';b.title='Tag a teammate on this site';b.style.cssText='margin:4px 0 0 6px;padding:3px 10px;min-height:0;width:auto;font-size:12px';
       if(o.tagName==='TR'){var td=o.querySelector('td');if(td){var w=document.createElement('div');w.appendChild(b);td.appendChild(w)}}else if(o.tagName==='BUTTON')o.insertAdjacentElement('afterend',b);else o.insertAdjacentElement('afterend',b)})}
   function decoratePins(){document.querySelectorAll('[data-pedit]:not([data-tagdone])').forEach(function(o){o.setAttribute('data-tagdone','1');var id=o.getAttribute('data-pedit');if(!data.stops||!data.stops[id])return;
