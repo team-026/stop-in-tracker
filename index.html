@@ -1102,7 +1102,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .ev .et{font-weight:700;font-size:15px;line-height:1.3}.ev .em{font-size:12.5px;color:var(--muted);margin-top:3px}
 .ev .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.ev .chip{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:#fff;border:1px solid var(--line)}
 .ev .chip.ty{background:var(--tc);color:var(--tk);border-color:transparent}.ev .chip.ov{background:#fde3e1;color:#9b1c13;border-color:transparent}
-.ev .acts{display:flex;gap:6px;margin-top:9px}.ev .acts button{min-height:0;padding:6px 12px;font-size:12.5px}
+.ev .acts{display:flex;gap:6px;margin-top:9px}.ev .acts button,.ev .acts a.btn{min-height:0;padding:6px 12px;font-size:12.5px}
 .ev.leaving{animation:leave .45s cubic-bezier(.6,0,.4,1) forwards}
 @keyframes leave{to{opacity:0;transform:translateX(40px) scale(.96);max-height:0;margin-top:0;padding-top:0;padding-bottom:0}}
 .agsec{margin:16px 0 0;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -2445,7 +2445,7 @@ function evCard(x,i){const T=today(),od=!x.done&&!x.proj&&x.date<T,ft=FT(x.type)
     <div class="em">${[x.company&&`<a href="#" data-cust="${esc(ckey(x.company))}" style="color:inherit;font-weight:600">${esc(x.company)}</a>`,x.site&&esc(x.site),x.contact&&('with '+esc(x.contact))].filter(Boolean).join(' · ')}</div>
     <div class="chips"><span class="chip ty">${ft[1]} ${esc(x.type)}</span>${x.cat&&x.cat!=='Done'&&x.cat!==x.type?`<span class="chip">${esc(x.cat)}</span>`:''}${x.every?`<span class="chip">↻ ${esc(EVL[x.every]||('Every '+x.every+' days'))}</span>`:''}${od?`<span class="chip ov">${esc(rel(x.date))}</span>`:''}${x.proj?`<span class="chip">Repeats from ${esc(fmt(x.base))}</span>`:''}${x.src==='log'?'<span class="chip">Logged</span>':''}</div>
     ${x.notes?`<div class="em" style="margin-top:6px;color:var(--ink)">${esc(x.notes.slice(0,160))}${x.notes.length>160?'…':''}</div>`:''}
-    ${x.src==='log'?'':`<div class="acts">${x.done||x.proj?'':`<button type="button" class="primary" data-evdone="${esc(x.uid)}">✓ Done</button>`}<button type="button" data-evedit="${esc(x.uid)}">${x.proj?'Edit series':x.done?'Open':'Edit'}</button></div>`}</div>`}
+    ${x.src==='log'?'':`<div class="acts">${x.done||x.proj?'':`<button type="button" class="primary" data-evdone="${esc(x.uid)}">✓ Done</button>`}<button type="button" data-evedit="${esc(x.uid)}">${x.proj?'Edit series':x.done?'Open':'Edit'}</button>${(()=>{const st=tkStop({siteId:x.siteId,company:x.company});return st?`<a class="btn" href="${esc(gDir(st))}" target="_blank" rel="noopener" title="${esc(st.address||'Directions')}">Directions</a>`:''})()}</div>`}</div>`}
 function calDay(){const C=S.cal,d=C.sel,T=today(),dt=new Date(d+'T12:00'),l=calItems(d,d).sort((p,q)=>(p.done-q.done)||(!!p.proj-!!q.proj));
   const over=d===T?calItems('2000-01-01',addDays(-1)).filter(x=>!x.done&&!x.proj&&x.src!=='log'):[];let i=0;
   const box=$('#calDay');box.innerHTML=`<div class="ahead"><div><h2>${esc(d===T?'Today':d===addDays(1)?'Tomorrow':dt.toLocaleDateString(undefined,{weekday:'long'}))}</h2><div class="asub">${esc(dt.toLocaleDateString(undefined,{weekday:d===T||d===addDays(1)?'long':undefined,month:'long',day:'numeric',year:'numeric'}))}</div></div><button type="button" class="small primary" data-caladd="${d}">+ Add</button></div>
