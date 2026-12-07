@@ -2068,9 +2068,14 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <label class="attntog" style="margin:12px 0 0"><input type="checkbox" id="q-attn"> 🚩 Needs attention <span class="muted">(shows on Today and flags the pin)</span></label>
     <label class="l" for="q-company">Company <span class="muted">(if you know it)</span></label><input id="q-company" list="custList" autocomplete="off" placeholder="Leave blank if unknown">
     <label class="l">Subcontractors <span class="muted">(optional)</span></label><div id="q-subs"></div><button type="button" class="small" id="qSubAdd" style="margin-top:6px">+ Add another subcontractor</button>
+    <label class="l" for="q-con">Site contact <span class="muted">(optional)</span></label><select id="q-con"></select>
+    <div class="swnewcon" id="q-newcon" hidden><div class="hint" style="margin:0 0 6px">New site contact. Only the name is needed.</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><input id="q-cn" autocomplete="off" placeholder="Name" style="flex:1 1 150px;width:auto"><input id="q-cr" autocomplete="off" placeholder="Role, e.g. Site super" style="flex:1 1 140px;width:auto"><input id="q-cp" type="tel" autocomplete="off" placeholder="Phone" style="flex:1 1 140px;width:auto"><input id="q-ce" type="email" autocomplete="off" placeholder="Email" style="flex:1 1 180px;width:auto"></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="muted" style="font-size:13px">Works for</span><select id="q-cco" style="flex:1 1 180px;width:auto"></select><input id="q-coco" autocomplete="off" placeholder="Company name" hidden style="flex:1 1 180px;width:auto"></div></div>
     <label class="l" for="q-note">Quick note <span class="muted">(optional)</span></label><div class="withmic"><input id="q-note" autocomplete="off" placeholder="e.g. Foundation going in, 2 excavators"><button type="button" class="mic" data-mic="q-note" aria-label="Say a note" hidden>🎤</button></div>
     <div class="status" id="qsMsg" hidden></div>
     <div id="qsDone" class="qsdone" hidden></div>
+    <div class="swnewcon" id="qConAsk" hidden style="margin-top:14px"></div>
     <div class="formacts"><button class="primary" type="submit" id="qsSave">Save</button><button type="button" id="qsMore">Save + add another</button><span style="flex:1"></span><button type="button" id="qsCancel">Close</button></div>
   </form>
 </div>
@@ -2581,28 +2586,58 @@ addrSuggest($('#q-address'));addrSuggest($('#f-address'));
 /* ---------- quick site ---------- */
 const qSubRow=()=>{const d=document.createElement('div');d.className='qsubrow';d.innerHTML='<input class="q-sub" data-cac="1" autocomplete="off" placeholder="Type a subcontractor’s name" aria-label="Subcontractor"><button type="button" class="small ghost" data-qsubx aria-label="Remove this subcontractor">×</button>';$('#q-subs').appendChild(d);return d.querySelector('input')};
 const qSubReset=()=>{$('#q-subs').innerHTML='';qSubRow()};
+/* quick site: site contact dropdown (contacts of the company + subcontractors typed above) */
+function qCos(){const n=v=>{v=String(v||'').trim();const c=v&&customers().find(x=>x.key===ckey(v));return c?c.name:v};const a=[n($('#q-company').value),...[...document.querySelectorAll('#q-subs .q-sub')].map(x=>n(x.value))].filter(Boolean);const seen=new Set();return a.filter(x=>{const k=ckey(x);if(seen.has(k))return false;seen.add(k);return true})}
+function qConFill(){const sel=$('#q-con'),prev=sel.value,pc=prev&&prev!=='__new'&&S.qCon&&S.qCon[+prev],cos=qCos(),L=[],seen=new Set();
+  for(const co of cos)for(const c of conList({company:co})){const k=ckey(co)+'|'+c.name.toLowerCase();if(seen.has(k))continue;seen.add(k);L.push({...c,co})}S.qCon=L;
+  const g=new Map();L.forEach((c,i)=>{if(!g.has(c.co))g.set(c.co,[]);g.get(c.co).push(`<option value="${i}">${esc(c.name)}${c.role?' – '+esc(c.role):''}</option>`)});
+  sel.innerHTML=`<option value="">${L.length?'None for now':cos.length?'None for now (no contacts on file yet)':'None for now (type the company first to see their contacts)'}</option>${[...g].map(([k,o])=>`<optgroup label="${esc(k)}">${o.join('')}</optgroup>`).join('')}<option value="__new">+ New contact…</option>`;
+  if(prev==='__new')sel.value='__new';else if(pc){const i=L.findIndex(c=>c.name===pc.name&&ckey(c.co)===ckey(pc.co));sel.value=i>=0?String(i):''}
+  const cc=$('#q-cco'),cv=cc.value;cc.innerHTML=cos.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')+'<option value="__other">Another company…</option><option value="">Not sure</option>';if(cc.dataset.touched&&[...cc.options].some(o=>o.value===cv))cc.value=cv;
+  $('#q-coco').hidden=cc.value!=='__other'}
+function qConReset(){['#q-cn','#q-cr','#q-cp','#q-ce','#q-coco'].forEach(x=>$(x).value='');$('#q-newcon').hidden=true;$('#q-con').innerHTML='';$('#q-cco').innerHTML='';delete $('#q-cco').dataset.touched;qConFill()}
+let qConT=0;['#q-company','#q-subs'].forEach(x=>{$(x).addEventListener('input',()=>{clearTimeout(qConT);qConT=setTimeout(qConFill,250)});$(x).addEventListener('change',()=>{clearTimeout(qConT);qConT=setTimeout(qConFill,50)})});
+$('#q-subs').addEventListener('click',()=>setTimeout(qConFill,50));
+$('#q-con').addEventListener('change',()=>{const n=$('#q-con').value==='__new';$('#q-newcon').hidden=!n;if(n)setTimeout(()=>$('#q-cn').focus(),30)});
+$('#q-cco').addEventListener('change',()=>{$('#q-cco').dataset.touched='1';const o=$('#q-coco');o.hidden=$('#q-cco').value!=='__other';if(!o.hidden)o.focus()});
+function qConPicked(){const v=$('#q-con').value;if(!v)return null;if(v!=='__new'){const c=S.qCon&&S.qCon[+v];return c?{...c,neu:false}:null}
+  const n=$('#q-cn').value.trim();if(!n)return false;let co=$('#q-cco').value;if(co==='__other')co=$('#q-coco').value.trim();const ex=co&&customers().find(c=>c.key===ckey(co));if(ex)co=ex.name;
+  return {name:n,role:$('#q-cr').value.trim(),phone:$('#q-cp').value.trim()?fmtPhone($('#q-cp').value.trim()):'',email:$('#q-ce').value.trim(),co,neu:true}}
+/* optional "add to their contacts / add as new customer" question after a new contact */
+function conAskHtml(con){if(!con||!con.co)return '';const k=ckey(con.co),cu=customers().find(c=>c.key===k),doc=S.custs.find(c=>c.id===k)||{};
+  if(cu&&(doc.contacts||[]).some(x=>cacNorm(x.name)===cacNorm(con.name)))return '';
+  return cu?`<div class="hint" style="margin:0 0 8px">Add <b>${esc(con.name)}</b> to <b>${esc(cu.name)}</b>${/s$/i.test(cu.name)?'’':'’s'} contact list too? It’s optional.</div><div class="row" style="gap:8px"><button type="button" class="small primary" data-conaskadd="1">Add to their contacts</button><button type="button" class="small" data-conaskno="1">No thanks</button></div>`
+    :`<div class="hint" style="margin:0 0 8px"><b>${esc(con.co)}</b> isn’t one of your customers yet. Add them as a new customer, with <b>${esc(con.name)}</b> as their contact? It’s optional.</div><div class="row" style="gap:8px"><button type="button" class="small primary" data-conaskadd="1">Add new customer</button><button type="button" class="small" data-conaskno="1">No thanks</button></div>`}
+async function conAskSave(con){if(!S.db)return;try{const k=ckey(con.co),old=S.custs.find(c=>c.id===k)||{},isNew=!customers().some(c=>c.key===k);const doc={...old,name:old.name||con.co,contacts:[...(old.contacts||[]),{name:con.name,role:con.role||'',phone:con.phone||'',email:con.email||''}]};delete doc.id;
+  await S.db.collection('customers').doc(k).set(doc);toast(isNew?con.co+' added as a new customer':con.name+' added to '+(old.name||con.co)+'’s contacts')}catch{toast('Couldn’t save that. Try again.')}}
+$('#qConAsk').addEventListener('click',async e=>{const a=e.target.closest('[data-conaskadd]'),no=e.target.closest('[data-conaskno]');if(!a&&!no)return;const box=$('#qConAsk');
+  if(a){a.disabled=true;await conAskSave(S.qAsk.con)}box.hidden=true;box.innerHTML='';if(S.qAsk&&S.qAsk.close)$('#qsDrawer').hidden=true;S.qAsk=null});
 $('#qSubAdd').onclick=()=>qSubRow().focus();
 $('#q-subs').addEventListener('click',e=>{const x=e.target.closest('[data-qsubx]');if(!x)return;x.parentNode.remove();if(!$('#q-subs').children.length)qSubRow()});
-function openQuick(){qSubReset();$('#q-attn').checked=false;$('#custList').innerHTML=customers().map(c=>`<option value="${esc(c.name)}">`).join('');['#q-address','#q-company','#q-note','#q-pin'].forEach(x=>$(x).value='');$('#qLocMsg').textContent='';$('#qsMsg').hidden=true;$('#qsDone').hidden=true;S.qsCount=0;$('#qsDrawer').hidden=false;setTimeout(()=>$('#q-address').focus(),40)}
+function openQuick(){qSubReset();$('#q-attn').checked=false;$('#qConAsk').hidden=true;$('#qConAsk').innerHTML='';S.qAsk=null;qConReset();$('#custList').innerHTML=customers().map(c=>`<option value="${esc(c.name)}">`).join('');['#q-address','#q-company','#q-note','#q-pin'].forEach(x=>$(x).value='');$('#qLocMsg').textContent='';$('#qsMsg').hidden=true;$('#qsDone').hidden=true;S.qsCount=0;$('#qsDrawer').hidden=false;setTimeout(()=>$('#q-address').focus(),40)}
 $('#quickBtn').onclick=openQuick;$('#quickFab').onclick=openQuick;['#qsX','#qsCancel'].forEach(x=>$(x).onclick=()=>{$('#qsDrawer').hidden=true});
 async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim();m.hidden=true;
   const qp=parsePin($('#q-pin').value);if(qp===false){m.textContent='The map pin should look like 43.59650° N, 79.78964° W, or 43.5965, -79.78964, or be a Google Maps link with coordinates in it.';m.hidden=false;return}
   if(qp&&pinOff(qp)&&S.offOk!==$('#q-pin').value){S.offOk=$('#q-pin').value;m.textContent='That pin is outside Ontario. Check the numbers, or tap Save again to keep it.';m.hidden=false;return}
   if(!addr&&!qp){m.textContent='Add the site address or a map pin.';m.hidden=false;$('#q-address').focus();return}
   if(!S.db){m.textContent='Saving isn’t available in this view.';m.hidden=false;return}
+  const qcon=qConPicked();if(qcon===false){m.textContent='Add the new site contact’s name, or set Site contact back to None.';m.hidden=false;$('#q-cn').focus();return}
   let company=$('#q-company').value.trim();const c=company&&customers().find(x=>x.key===ckey(company));if(c)company=c.name;
   const note=$('#q-note').value.trim(),now=new Date().toISOString(),T=today();
-  const miss=[!addr&&'address',!company&&'company',  'site contact','general contractor','rentals'].filter(Boolean);
+  const miss=[!addr&&'address',!company&&'company',!qcon&&'site contact','general contractor','rentals'].filter(Boolean);
   const d={};FIELDS.forEach(f=>d[f]='');Object.assign(d,{company,address:addr,status:PHASE[$('#q-phase').value||'Future'][1],sitePhase:$('#q-phase').value||'Future',rep:c?.rep||'',notes:note?T+': '+note:'',check:'Quick add: fill in '+miss.join(', ')+' later',history:[],pastContacts:[],tags:[],photos:[],lat:'',lng:'',source:'Quick add '+T,createdAt:now,updatedAt:now});
   const same=qp||sameAddrPin(addr);if(same){d.lat=same.lat;d.lng=same.lng}
   const b=again?$('#qsMore'):$('#qsSave'),bt=b.textContent;b.disabled=true;b.textContent='Saving…';let id='';
   const subs=[...new Set([...document.querySelectorAll('#q-subs .q-sub')].map(x=>x.value.trim()).filter(Boolean).map(v=>{const sc=customers().find(x=>x.key===ckey(v));return sc?sc.name:v}))].filter(v=>ckey(v)!==ckey(company));
   if(subs.length&&company)d.isGC=true;
   if($('#q-attn').checked){d.siteAttn=true;d.siteAttnSince=T}
+  const qc=x=>qcon&&qcon.co&&ckey(x)===ckey(qcon.co)?{contactName:qcon.name,contactPhone:qcon.phone||'',contactEmail:qcon.email||''}:{contactName:'',contactPhone:'',contactEmail:''};
+  if(qcon){Object.assign(d,{siteCon:qcon.name,siteConPhone:qcon.phone||'',siteConEmail:qcon.email||'',siteConRole:qcon.role||'',siteConCo:qcon.co||''},qc(company));if(d.contactName&&!d.history.length)d.check=d.check.replace(/,? ?site contact/,'')}
   try{const ref=S.db.collection('stops').doc();id=ref.id||'';await ref.set(d);
-    for(const sn of subs){const sc=customers().find(x=>x.key===ckey(sn));const e={...d,company:sn,isGC:false,rep:sc?.rep||'',notes:'',check:'Quick add: fill in site contact, rentals later',history:[],pastContacts:[],tags:[],photos:[]};delete e.isGC;await S.db.collection('stops').doc().set(e)}}catch{m.textContent='Couldn’t save. Check your signal and try again.';m.hidden=false;b.disabled=false;b.textContent=bt;return}
+    for(const sn of subs){const sc=customers().find(x=>x.key===ckey(sn));const e={...d,company:sn,isGC:false,rep:sc?.rep||'',notes:'',check:'Quick add: fill in site contact, rentals later',history:[],pastContacts:[],tags:[],photos:[],...qc(sn)};if(e.contactName)e.check='Quick add: fill in rentals later';delete e.isGC;await S.db.collection('stops').doc().set(e)}}catch{m.textContent='Couldn’t save. Check your signal and try again.';m.hidden=false;b.disabled=false;b.textContent=bt;return}
   b.disabled=false;b.textContent=bt;S.qsCount=(S.qsCount||0)+1;toast('Site saved: '+(addr||'pin only')+(subs.length?` with ${subs.length} subcontractor${subs.length>1?'s':''}`:''));
-  if(again){['#q-address','#q-company','#q-note','#q-pin'].forEach(x=>$(x).value='');qSubReset();$('#q-attn').checked=false;$('#qLocMsg').textContent='';$('#qsDone').hidden=false;$('#qsDone').textContent=`✓ ${S.qsCount} site${S.qsCount>1?'s':''} saved. Add the next one.`;$('#q-address').focus()}else $('#qsDrawer').hidden=true;
+  const askH=qcon&&qcon.neu?conAskHtml(qcon):'';if(askH){S.qAsk={con:qcon,close:!again};$('#qConAsk').innerHTML=askH;$('#qConAsk').hidden=false}
+  if(again||askH){['#q-address','#q-company','#q-note','#q-pin'].forEach(x=>$(x).value='');qSubReset();qConReset();$('#q-attn').checked=false;$('#qLocMsg').textContent='';$('#qsDone').hidden=false;$('#qsDone').textContent=`✓ ${S.qsCount} site${S.qsCount>1?'s':''} saved.`+(again?' Add the next one.':'');if(askH)$('#qConAsk').scrollIntoView({block:'nearest'});else $('#q-address').focus()}else $('#qsDrawer').hidden=true;
   if(qp&&!addr&&S.mcp&&id){reverseAddr(qp.lat,qp.lng).then(a=>{if(a)S.db.collection('stops').doc(id).update({address:a})}).catch(()=>{})}
   if(!same&&addr&&S.mcp&&id){geocodeAddr(addr).then(p=>{if(p&&p.exact)S.db.collection('stops').doc(id).update({lat:p.lat,lng:p.lng})}).catch(()=>{})}}
 $('#qLoc').onclick=()=>{const say=t=>{$('#qLocMsg').textContent=t};
@@ -3064,7 +3099,9 @@ $('#ed').onsubmit=async e=>{e.preventDefault();const msg=$('#edMsg');
   if(prev?.source)d.source=prev.source;if(prev?.isGC)d.isGC=true;if(prev)SCF.forEach(f=>{if(d[f]==null&&prev[f]!=null)d[f]=prev[f]});
   const sibs=prev?(grpOf(prev)||[]).filter(x=>x.id!==prev.id):S.stops.filter(x=>(addrKey(x.address).length>5&&addrKey(x.address)===addrKey(d.address))||(pin&&hasPin(x)&&distM(x,pin)<35));
   if(!prev&&sibs.length)SITEF.forEach(f=>{if(!d[f])d[f]=siteVal(sibs,f)});
+  const sc0=d.siteCon||'';let scNew=false;if(d.contactName&&d.siteCon!==d.contactName&&(!sc0||(prev&&sc0===prev.contactName&&(!d.siteConCo||ckey(d.siteConCo)===ckey(prev.company))))){Object.assign(d,{siteCon:d.contactName,siteConPhone:d.contactPhone,siteConEmail:d.contactEmail,siteConRole:'',siteConCo:d.company});scNew=!prev}
   try{await (prev?S.db.collection('stops').doc(prev.id):S.db.collection('stops').doc()).set(d);
+    if(scNew)for(const x of sibs)await S.db.collection('stops').doc(x.id).update({...Object.fromEntries(SCF.map(f=>[f,d[f]||''])),updatedAt:d.updatedAt});
     if(prev){const ch=SITEF.filter(f=>(prev[f]||'')!==(d[f]||''));for(const x of sibs){const u={};ch.forEach(f=>{if((x[f]||'')!==(d[f]||''))u[f]=d[f]});if(Object.keys(u).length)await S.db.collection('stops').doc(x.id).update({...u,updatedAt:d.updatedAt})}}
     closeEd();toast('Saved'+pinNote)}catch{msg.textContent='Couldn’t save. Check your connection and try again.';msg.hidden=false}};
 $('#edDel').onclick=async()=>{const b=$('#edDel');if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete';return}try{await S.db.collection('stops').doc(S.editing).delete();S.route.delete(S.editing);closeEd();toast('Deleted')}catch{toast('Couldn’t delete')}};
@@ -3494,7 +3531,10 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-opentagmgr]'))
 /* ---------- site contact per customer (site window) ---------- */
 async function swSetContact(id,con){const s=swFind(id);if(!s||!S.db)return false;const u={contactName:con.name||'',contactPhone:con.phone||'',contactEmail:con.email||'',updatedAt:new Date().toISOString()};
   if(s.contactName&&s.contactName!==u.contactName)u.pastContacts=[...(s.pastContacts||[]),{name:s.contactName,phone:s.contactPhone||'',email:s.contactEmail||'',until:today()}];
-  try{await S.db.collection('stops').doc(id).update(u);return true}catch{toast('Couldn’t save that. Try again.');return false}}
+  try{await S.db.collection('stops').doc(id).update(u)}catch{toast('Couldn’t save that. Try again.');return false}
+  const m=swMembers(),sc=siteVal(m,'siteCon'),scCo=siteVal(m,'siteConCo');
+  if(u.contactName&&sc!==u.contactName&&(!sc||(sc===s.contactName&&(!scCo||ckey(scCo)===ckey(s.company)))))try{await swUpdateAll({siteCon:u.contactName,siteConPhone:u.contactPhone,siteConEmail:u.contactEmail,siteConRole:con.role||'',siteConCo:s.company||''},m)}catch{}
+  return true}
 async function swConPick(id,con,neu){const s=swFind(id);if(!s)return;const box=document.querySelector(`[data-swnewcon="${CSS.escape(id)}"]`);
   if(!neu){if(await swSetContact(id,con)){toast(con.name+' is the site contact');setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}return}
   box.hidden=false;box.innerHTML=`<div class="hint" style="margin:0 0 6px">New contact for <b>${esc(s.company||'this customer')}</b>. Phone and email are optional.</div>
