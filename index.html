@@ -1731,6 +1731,19 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .swc.gc{background:#fff}
 .swsite{border-top:1px solid #d9d6cc}
 @media(max-width:640px){.swsec{padding:12px}}
+/* missing info: red highlight */
+.gapb{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#c62828;color:#fff;white-space:nowrap;line-height:1.5}
+.scard.gap,details.cust.gap{border:2px solid #e0574f!important;background:#fff4f3}
+.scard.gap.attn{box-shadow:inset 4px 0 0 #d2483f,var(--shadow)}
+.cchip.gap{background:#fde3e1;color:#9b1c13;box-shadow:inset 0 0 0 1.5px #e0574f}
+.cchip.gap:hover{background:#fbd0cc;color:#7f1d1d}
+.cchip .gapn{font-size:11.5px;font-weight:700;background:#c62828;color:#fff;border-radius:999px;padding:0 6px;line-height:1.5}
+.swc.gap{border:2px solid #e0574f;background:#fff4f3}
+.gapline{background:#fde3e1;color:#9b1c13;font-size:13.5px;font-weight:600;padding:7px 10px;border-radius:10px;margin-top:8px}
+.gapline b{font-weight:700}
+.chkline{background:var(--warn,#fbf0d9);color:var(--warnInk,#8a5a00);font-size:13px;padding:6px 10px;border-radius:10px;margin-top:8px}
+.chkline.red{background:#fde3e1;color:#9b1c13}
+.site.gap{border-color:#e0574f;box-shadow:inset 4px 0 0 #e0574f}
 </style>
 
 <datalist id="tagList"></datalist><datalist id="rentList"><option>Unknown</option><option>Stephensons</option><option>United Rentals</option><option>Sunbelt</option><option>Cooper</option><option>Battlefield</option><option>Herc</option><option>RS Bulk Propane</option><option>Super Saver</option><option>Owns equipment</option></datalist>
@@ -2160,6 +2173,9 @@ const isOpen=s=>s.status!=='Closed';
 const overdue=s=>isOpen(s)&&s.nextFollow&&s.nextFollow<today();
 const hasPin=s=>s.lat!==''&&s.lat!=null&&Number.isFinite(+s.lat)&&Number.isFinite(+s.lng);
 const missing=s=>!s.address||!hasPin(s);
+const GAPF=[['Site contact',s=>s.contactName],['Phone or email',s=>s.contactPhone||s.contactEmail],['Address',s=>s.address],['Map pin',s=>hasPin(s)],['Scope of work',s=>s.scope],['Rental companies',s=>{if(s.rentalCo||s.firstCall||s.secondCall)return 1;const d=S.custs.find(c=>c.id===ckey(s.company));return d&&(d.firstCall||d.secondCall)}]];
+const GAPMIN=3,gaps=s=>GAPF.filter(([,f])=>!f(s)).map(([n])=>n),bigGap=s=>isOpen(s)&&gaps(s).length>=GAPMIN;
+const gapBadge=s=>{if(!bigGap(s))return '';const g=gaps(s);return `<span class="gapb" title="Missing: ${esc(g.join(', '))}">⚠ ${g.length} missing</span>`};
 const pinOff=s=>hasPin(s)&&!(+s.lat>41.6&&+s.lat<46.2&&+s.lng>-83.2&&+s.lng<-76.3);
 const flags=s=>(s.address?'':'<span class="flag">⚠ No address</span>')+(hasPin(s)?(pinOff(s)?'<span class="flag" style="background:#fde3e1;color:#9b1c13">⚠ Pin is outside Ontario</span>':''):'<span class="flag">⚠ No map pin</span>');
 const tagHtml=t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}">${esc(t)}</span>`;
@@ -2231,11 +2247,11 @@ new FitCtl().addTo(map);
 map.on('popupopen',e=>e.popup.getElement().querySelectorAll('[data-pedit]').forEach(a=>a.onclick=ev=>{ev.preventDefault();openSite(a.dataset.pedit)}));
 
 /* ---------- filters ---------- */
-function fillStatus(sel,extra){const v=sel.value;sel.innerHTML='<option value="">All statuses</option>'+(extra?'<option value="overdue">Follow-up overdue</option><option value="missing">Missing address or pin</option><option value="attn">🚩 Needs attention</option>':'')+Object.entries(STL).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');sel.value=v}
+function fillStatus(sel,extra){const v=sel.value;sel.innerHTML='<option value="">All statuses</option>'+(extra?'<option value="overdue">Follow-up overdue</option><option value="missing">Missing address or pin</option><option value="attn">🚩 Needs attention</option><option value="gaps">⚠ Missing lots of info</option>':'')+Object.entries(STL).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');sel.value=v}
 fillStatus($('#fStatus'),true);fillStatus($('#mStatus'),true);
 function match(s,q,r,st,tag,comp){
   if(r&&(r==='__none'?s.rep:s.rep!==r))return false;
-  if(st==='overdue'&&!overdue(s))return false;if(st==='missing'&&!missing(s))return false;if(st==='attn'&&!isAttn(s))return false;if(STL[st]&&(s.status||'Active')!==st)return false;
+  if(st==='overdue'&&!overdue(s))return false;if(st==='missing'&&!missing(s))return false;if(st==='attn'&&!isAttn(s))return false;if(st==='gaps'&&!bigGap(s))return false;if(STL[st]&&(s.status||'Active')!==st)return false;
   if(tag&&!(s.tags||[]).includes(tag))return false;if(comp&&!compsOf(s).includes(comp))return false;
   if(q&&!(FIELDS.map(f=>s[f]||'').join(' ')+' '+(s.tags||[]).join(' ')).toLowerCase().includes(q))return false;return true}
 function sorted(list){const {k,d}=S.sort;return [...list].sort((a,b)=>{const x=String(a[k]||''),y=String(b[k]||'');if(!x&&y)return 1;if(x&&!y)return -1;return x.localeCompare(y,undefined,{numeric:true})*d})}
@@ -2259,7 +2275,7 @@ function rToday(){{const off=S.stops.filter(pinOff),w=$('#pinWarn');w.hidden=!of
   const grp=(title,list,sel)=>list.length?`<div class="grouphead">${title}<span>${list.length} site${list.length>1?'s':''}</span></div>`+list.sort((a,b)=>(a.nextFollow||'').localeCompare(b.nextFollow||'')).map(s=>`<div class="todo">
     <input type="checkbox" data-route="${esc(s.id)}" ${S.route.has(s.id)?'checked':''} aria-label="Add ${esc(s.company)} to route">
     <div><div class="co" data-open="${esc(s.id)}">${esc(s.company)}</div><div class="muted" style="font-size:13.5px">${esc(s.address||'No address yet')}</div>
-      <div class="row" style="margin-top:4px">${repChip(s.rep)}${s.contactName?`<span class="muted" style="font-size:13px">${esc(s.contactName)}</span>`:''}${(s.tags||[]).map(tagHtml).join('')}${missing(s)?flags(s):''}</div></div>
+      <div class="row" style="margin-top:4px">${repChip(s.rep)}${s.contactName?`<span class="muted" style="font-size:13px">${esc(s.contactName)}</span>`:''}${(s.tags||[]).map(tagHtml).join('')}${gapBadge(s)}${missing(s)?flags(s):''}</div></div>
     <div class="due"><b class="${overdue(s)?'over':''}">${esc(rel(s.nextFollow))}</b><br><span class="muted">Last ${esc(fmt(s.lastTouch)||'none')}</span><br><a class="btn small" style="margin-top:6px" href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a></div>
     <div class="ql">${quickBtns(s.id)}</div></div>`).join(''):'';
   const html=grp('Overdue',od)+grp('Due today',td)+grp('Next 7 days',week);
@@ -2282,7 +2298,7 @@ function rMap(){const me=$('#mapErr');if(me)me.hidden=true;
   const reps=repNames();$('#legend').innerHTML=reps.map(repChip).join('')+repChip('')+'<span class="chip muted" style="font-weight:500">Hollow pin = to visit or watching · red outline = overdue</span><span class="chip" style="font-weight:600">🚩 Pulsing pin = needs attention</span>';
   $('#mapList').innerHTML=list.length?list.map(s=>`<div class="mapcard${S.route.has(s.id)?' sel':''}"><input type="checkbox" data-route="${esc(s.id)}" ${S.route.has(s.id)?'checked':''} aria-label="Add ${esc(s.company)} to route">
     <div><div style="font-weight:600;cursor:pointer" data-focus="${esc(s.id)}">${esc(s.company)}</div><div class="muted" style="font-size:13px">${esc(s.address||'No address yet')}</div>
-    <div class="row" style="margin-top:4px">${repChip(s.rep)}<span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><span class="${overdue(s)?'over':'muted'}" style="font-size:12.5px">Next ${esc(fmt(s.nextFollow)||'not set')}</span>${missing(s)?flags(s):''}</div></div></div>`).join(''):'<div class="empty"><b>No sites match</b></div>';
+    <div class="row" style="margin-top:4px">${repChip(s.rep)}<span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><span class="${overdue(s)?'over':'muted'}" style="font-size:12.5px">Next ${esc(fmt(s.nextFollow)||'not set')}</span>${gapBadge(s)}${missing(s)?flags(s):''}</div></div></div>`).join(''):'<div class="empty"><b>No sites match</b></div>';
   try{pinLayer.clearLayers();const placed=new Set();list.filter(hasPin).forEach(s=>{if(placed.has(s.id))return;const m=(grpOf(s)||[s]).filter(x=>hasPin(x)&&list.includes(x));if(!m.length)m.push(s);const lead=m.find(x=>x.isGC)||m[0];m.forEach(x=>placed.add(x.id));
     let ic=pinIcon(lead);const att=m.some(isAttn);if(att)ic=L.divIcon({className:'pin attnpin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:'<span class="attnring"></span>'+ic.options.html+'<span class="attnflag">🚩</span>'});if(m.length>1){ic=L.divIcon({className:att?'pin attnpin':'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
     const html=m.length>1?`<div class="muted" style="font-size:12.5px;margin-bottom:6px">📍 ${m.length} companies at this site</div>`+m.map(x=>popupHtml(x)).join('<hr style="border:0;border-top:1px solid var(--line);margin:8px 0">'):popupHtml(s);
@@ -2304,9 +2320,10 @@ function rSites(){
   $('#siteCount').textContent=sites.length?`${sites.length} site${sites.length>1?'s':''} · ${nc} customer${nc>1?'s':''} on them`:'';
   $('#siteList').innerHTML=sites.length?sites.map(m=>{const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),nx=nextOf(m),ls=lastOf(m),bud=siteVal(m,'budget'),sd=siteVal(m,'startDate'),ed=siteVal(m,'endDate');
     const sts=[...new Set(m.map(x=>x.status||'Active'))],reps=[...new Set(m.map(x=>x.rep).filter(Boolean))],od=m.some(overdue),tg=[...new Set(m.flatMap(x=>x.tags||[]))],fl=[...new Set(m.map(flags).filter(Boolean))];
-    return `<article class="scard${siteAttnOn(m)?' attn':''}" data-site="${esc(m[0].id)}" tabindex="0" role="button" aria-label="Open site ${esc(siteHead(m))}">
-      <div class="sc-top"><div><h3 class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h3>${nm&&addr?`<div class="sc-name">${esc(nm)}</div>`:''}</div><div class="sc-st">${siteAttnOn(m)?'<span class="attnb" title="This site is flagged">🚩 Needs attention</span>':''}<span class="pill ${PHCLS[sitePh(m)]}" title="Site status"><b>${sitePh(m)}</b></span>${isShared(m)?'<span class="pill shpill" title="Shared with a teammate">🤝 Shared</span>':''}</div></div>
-      <div class="sc-custs"><span class="sc-lbl">${m.length>1?'Customers':'Customer'}</span>${m.map(x=>`<a href="#" class="cchip" data-cust="${esc(ckey(x.company))}" title="Open ${esc(x.company||'this customer')}’s profile">${esc(x.company||'Company unknown')}${x.isGC?'<span class="gcb">GC</span>':''}</a>`).join('')}${m.length>1&&!m.some(x=>x.isGC)?'<span class="flag">GC not set</span>':''}</div>
+    const gN=m.filter(bigGap).length;
+    return `<article class="scard${siteAttnOn(m)?' attn':''}${gN?' gap':''}" data-site="${esc(m[0].id)}" tabindex="0" role="button" aria-label="Open site ${esc(siteHead(m))}">
+      <div class="sc-top"><div><h3 class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h3>${nm&&addr?`<div class="sc-name">${esc(nm)}</div>`:''}</div><div class="sc-st">${gN?`<span class="gapb" title="${gN===1&&m.length===1?'This customer is':gN+' customer'+(gN>1?'s are':' is')} missing a lot of info. Open the site to see what.">⚠ Missing info</span>`:''}${siteAttnOn(m)?'<span class="attnb" title="This site is flagged">🚩 Needs attention</span>':''}<span class="pill ${PHCLS[sitePh(m)]}" title="Site status"><b>${sitePh(m)}</b></span>${isShared(m)?'<span class="pill shpill" title="Shared with a teammate">🤝 Shared</span>':''}</div></div>
+      <div class="sc-custs"><span class="sc-lbl">${m.length>1?'Customers':'Customer'}</span>${m.map(x=>{const bg=bigGap(x);return `<a href="#" class="cchip${bg?' gap':''}" data-cust="${esc(ckey(x.company))}" title="${bg?'Missing: '+esc(gaps(x).join(', '))+'. ':''}Open ${esc(x.company||'this customer')}’s profile">${bg?'⚠ ':''}${esc(x.company||'Company unknown')}${x.isGC?'<span class="gcb">GC</span>':''}${bg?`<span class="gapn">${gaps(x).length} missing</span>`:''}</a>`}).join('')}${m.length>1&&!m.some(x=>x.isGC)?'<span class="flag">GC not set</span>':''}</div>
       <div class="sc-meta">${reps.length?reps.map(repChip).join(''):repChip('')}<span>Next <b class="${od?'over':''}">${esc(nx?rel(nx):'not set')}</b></span><span>Last touch <b>${esc(fmt(ls)||'none')}</b></span>${bud?`<span>Budget <b>${esc(budgetTxt(bud))}</b></span>`:''}${sd||ed?`<span>${esc(sd?fmt(sd):'?')} to ${esc(ed?fmt(ed):'?')}</span>`:''}</div>
       ${tg.length||fl.length?`<div class="row" style="gap:6px">${tg.map(tagHtml).join('')}${fl.join('')}</div>`:''}
     </article>`}).join(''):`<div class="card empty"><b>No sites match</b>Try clearing the search or filters.</div>`;
@@ -2385,8 +2402,9 @@ function rCust(){drawTagMgr();
   const card=c=>{const d=c.doc,od=c.next&&c.next<today(),cur=[],past=[],seen=new Set();
     c.sites.forEach(s=>{if(s.contactName&&!seen.has(s.contactName)){seen.add(s.contactName);cur.push({name:s.contactName,phone:s.contactPhone,email:s.contactEmail,site:s.address||s.company||'',siteId:s.id})}(s.pastContacts||[]).forEach(p=>past.push(p))});
     const ini=c.name.split(/\s+/).filter(w=>/[a-z0-9]/i.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
-    return `<details class="card cust" data-ckey="${esc(c.key)}" ${S.openC.has(c.key)?'open':''}><summary>
-      <span class="av" style="background:${c.rep?`radial-gradient(circle at 30% 28%,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 42%),radial-gradient(circle at 75% 82%,rgba(0,0,0,.3) 0,rgba(0,0,0,0) 55%),${repColor(c.rep)}`:'var(--orb)'}">${esc(ini)}</span><span class="nm">${esc(c.name)} ${c.doc.needsAttn?'<span class="attnb">🚩 Needs attention</span>':''}${phaseBtn(c)}</span>
+    const gS=c.sites.filter(bigGap);
+    return `<details class="card cust${gS.length?' gap':''}" data-ckey="${esc(c.key)}" ${S.openC.has(c.key)?'open':''}><summary>
+      <span class="av" style="background:${c.rep?`radial-gradient(circle at 30% 28%,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 42%),radial-gradient(circle at 75% 82%,rgba(0,0,0,.3) 0,rgba(0,0,0,0) 55%),${repColor(c.rep)}`:'var(--orb)'}">${esc(ini)}</span><span class="nm">${esc(c.name)} ${c.doc.needsAttn?'<span class="attnb">🚩 Needs attention</span>':''}${gS.length?`<span class="gapb" title="Open the profile to see what's missing">⚠ Missing info${c.sites.length>1?' on '+gS.length+' site'+(gS.length>1?'s':''):''}</span>`:''}${phaseBtn(c)}</span>
       <span class="when"><b class="${od?'over':''}">${c.next?esc(rel(c.next)):'No follow-up set'}</b><span class="muted">${c.last?'Last touch '+esc(fmt(c.last)):'Not visited yet'}</span></span>
       <span class="row" style="font-size:13px">${repChip(c.rep)}<span class="muted">${c.sites.length} site${c.sites.length===1?'':'s'} · ${c.touches.length} touch point${c.touches.length===1?'':'s'}${c.deals.length?' · '+c.deals.length+' deal'+(c.deals.length>1?'s':''):''}${openT(c.tasks)?' · <b style="color:var(--ink,#111)">'+openT(c.tasks)+' open task'+(openT(c.tasks)>1?'s':'')+'</b>':''}</span>${c.tags.map(tagHtml).join('')}${c.sites.some(x=>!x.address)?'<span class="flag">⚠ No address</span>':c.sites.some(x=>!hasPin(x))?'<span class="flag">⚠ No map pin</span>':''}</span>
     </summary><div class="prof one">
@@ -2429,10 +2447,10 @@ function rCust(){drawTagMgr();
         <ul class="tl2">${c.touches.length?c.touches.map(x=>tpIsEd(c,x)?tpForm(c,x):`<li class="${x._doc?'':'st'}"><div class="hd"><b>${esc(fmt(x.date))}</b>${x.kind&&x.kind!=='Call / other'?`<span class="pill">${esc(x.kind)}</span>`:x._doc?'<span class="pill">Call / other</span>':'<span class="pill">Visit</span>'}${x.site?`<span class="muted">${esc(x.site)}</span>`:''}${x.contact?`<span>with <b style="font-weight:600">${esc(x.contact)}</b></span>`:''}<span class="tpbtns">${x._doc?`<button type="button" class="small ghost x" data-tdel="${esc(c.key)}" data-ti="${x._i}">Remove</button>`:`<button type="button" class="small ghost x" data-sdel="${esc(x._sid)}" data-hi="${x._hi}" data-date="${esc(x.date||'')}">Remove</button>`}<button type="button" class="small ghost x" data-tpedit="${esc(tpKey(c,x))}">Edit</button></span></div>${x.note?`<div class="nt">${esc(x.note)}</div>`:''}</li>`).join(''):'<li class="muted">No touch points yet. Log the first one above.</li>'}</ul>
       </div>
       <div>
-        <h4>Sites</h4>${c.sites.length?c.sites.map(s=>`<div class="site"><div class="row" style="justify-content:space-between"><b><a href="#" data-open="${esc(s.id)}" data-notag="1" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${esc(s.address||s.siteName||'No address yet')}</a>${roleBadge(s)}</b><span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span></div>
+        <h4>Sites</h4>${c.sites.length?c.sites.map(s=>`<div class="site${bigGap(s)?' gap':''}"><div class="row" style="justify-content:space-between"><b><a href="#" data-open="${esc(s.id)}" data-notag="1" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${esc(s.address||s.siteName||'No address yet')}</a>${roleBadge(s)}</b><span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span></div>
           ${grpOf(s)?`<div class="muted" style="font-size:13px">Shared site with ${grpOf(s).filter(x=>x.id!==s.id).map(x=>esc(x.company)+(x.isGC?' (GC)':'')).join(', ')}${grpOf(s).some(x=>x.isGC)?'':' · GC not set'}</div>`:''}
-          ${s.scope?`<div>${esc(s.scope)}</div>`:''}<div class="row" style="margin-top:4px">${s.rep&&s.rep!==c.rep?repChip(s.rep):''}${(s.tags||[]).map(tagHtml).join('')}${flags(s)}</div>
-          
+          ${s.scope?`<div>${esc(s.scope)}</div>`:''}<div class="row" style="margin-top:4px">${s.rep&&s.rep!==c.rep?repChip(s.rep):''}${(s.tags||[]).map(tagHtml).join('')}${gapBadge(s)}${flags(s)}</div>
+          ${bigGap(s)?`<div class="gapline">⚠ Missing: <b>${esc(gaps(s).join(', '))}</b></div>`:''}${s.check?`<div class="chkline${bigGap(s)?' red':''}">⚠ ${esc(s.check)}</div>`:''}
           <div class="muted" style="margin-top:6px">Last ${esc(fmt(s.lastTouch)||'none')} · <span class="${overdue(s)?'over':''}">Next ${esc(fmt(s.nextFollow)||'not set')}</span></div>
           ${(s.photos||[]).length?`<div class="thumbs">${s.photos.map(p=>`<a href="/_blob/${encodeURIComponent(p.id)}" target="_blank" rel="noopener"><img src="/_blob/${encodeURIComponent(p.id)}" alt="Site photo" loading="lazy"></a>`).join('')}</div>`:''}
           <div class="row" style="margin-top:8px"><a class="btn small" href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a><button class="small" type="button" data-open="${esc(s.id)}">Open</button></div></div>`).join(''):'<div class="muted">No sites yet.</div>'}
@@ -3258,20 +3276,21 @@ function closeSite(quiet){if(!S.sw)return;$('#siteWin').hidden=true;document.bod
 const swMine=()=>!(document.getElementById('abView')?.value);
 const swOpt=(v,l,cur)=>`<option value="${esc(v)}" ${String(cur??'')===String(v)?'selected':''}>${esc(l)}</option>`;
 function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
-  return `<div class="swc swmini${x.isGC?' gc':''}" data-swc="${id}">
-    <div class="swchd"><a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company||'Company unknown')}<small>Profile ›</small></a>${x.isGC?'<span class="gcb">GC</span>':''}<select class="pill pillsel ${esc(x.status||'Active')}" data-cf="status" aria-label="Status for ${esc(x.company||'this customer')}">${Object.entries(STL).map(([a,l])=>swOpt(a,l,x.status||'Active')).join('')}</select>
+  const bg=bigGap(x);
+  return `<div class="swc swmini${x.isGC?' gc':''}${bg?' gap':''}" data-swc="${id}">
+    <div class="swchd"><a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company||'Company unknown')}<small>Profile ›</small></a>${x.isGC?'<span class="gcb">GC</span>':''}${bg?`<span class="gapb">⚠ ${gaps(x).length} missing</span>`:''}<select class="pill pillsel ${esc(x.status||'Active')}" data-cf="status" aria-label="Status for ${esc(x.company||'this customer')}">${Object.entries(STL).map(([a,l])=>swOpt(a,l,x.status||'Active')).join('')}</select>
       <label class="gctog"><input type="checkbox" data-swgc="${id}" ${x.isGC?'checked':''}> GC</label></div>
     <div class="swcon"><label for="swcon-${id}">Site contact</label><input id="swcon-${id}" data-swcon="${id}" value="${esc(x.contactName||'')}" placeholder="Type to search their contacts" autocomplete="off" enterkeyhint="search">${x.contactPhone?`<a class="btn small" href="tel:${esc(String(x.contactPhone).replace(/[^\d+]/g,''))}">📞 ${esc(fmtPhone(x.contactPhone))}</a>`:''}</div>
     <div class="swnewcon" data-swnewcon="${id}" hidden></div>
     <div class="swline">${x.rep?repChip(x.rep):''}<span>Next <b class="${od?'over':''}">${esc(x.nextFollow?rel(x.nextFollow):'not set')}</b></span></div>
-    ${x.check?`<div class="swline" style="color:var(--warnInk,#b45309)">⚠ ${esc(x.check)}</div>`:''}
+    ${bg?`<div class="gapline">⚠ Missing: <b>${esc(gaps(x).join(', '))}</b></div>`:''}${x.check?`<div class="chkline${bg?' red':''}">⚠ ${esc(x.check)}</div>`:''}
     <div class="swline swtagl">${(x.tags||[]).map(t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}">${esc(t)}<button type="button" data-swtagrm="${esc(t)}" aria-label="Remove tag ${esc(t)}">×</button></span>`).join('')}<select class="pill pillsel swtagsel" data-swtagadd="${id}" aria-label="Add a tag to ${esc(x.company||'this customer')}"><option value="">+ Tag</option>${TAGL().filter(t=>!(x.tags||[]).includes(t)).map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}<option value="__newtag">+ New tag…</option></select></div>
     <div class="swcacts"><button type="button" class="small" data-swfull="${id}">✏️ Edit customer’s info</button><span class="sp"></span><button type="button" class="small danger" data-swdel="${id}">Remove from site</button></div>
   </div>`}
 function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();return}
   const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),pinS=m.find(hasPin),lead=pinS||m[0],fl=[...new Set(m.map(flags).filter(Boolean))];
   const sv=f=>esc(siteVal(m,f)),ad=S.sw.adding;
-  box.innerHTML=`<div class="swhead"><div><div class="swkick">Job site · ${m.length} customer${m.length>1?'s':''}</div><h2 id="swHead" class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h2>${nm&&addr?`<div class="swname">${esc(nm)}</div>`:''}<label class="swstat">Site status <select class="pill pillsel ${PHCLS[sitePh(m)]}" data-swstatus="1" aria-label="Status for the whole site">${Object.keys(PHASE).map(k=>swOpt(k,k,sitePh(m))).join('')}</select></label>${fl.length?`<div class="row" style="gap:6px;margin-top:6px">${fl.join('')}</div>`:''}</div><button type="button" class="ghost swx" data-swclose aria-label="Close site">✕</button></div>
+  box.innerHTML=`<div class="swhead"><div><div class="swkick">Job site · ${m.length} customer${m.length>1?'s':''}</div><h2 id="swHead" class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h2>${nm&&addr?`<div class="swname">${esc(nm)}</div>`:''}<label class="swstat">Site status <select class="pill pillsel ${PHCLS[sitePh(m)]}" data-swstatus="1" aria-label="Status for the whole site">${Object.keys(PHASE).map(k=>swOpt(k,k,sitePh(m))).join('')}</select></label>${fl.length||m.some(bigGap)?`<div class="row" style="gap:6px;margin-top:6px">${m.some(bigGap)?`<span class="gapb">⚠ ${m.length>1?m.filter(bigGap).length+' of '+m.length+' customers are':'Customer is'} missing info. See below</span>`:''}${fl.join('')}</div>`:''}</div><button type="button" class="ghost swx" data-swclose aria-label="Close site">✕</button></div>
     <label class="attntog swattn"><input type="checkbox" data-swattn="1" ${siteAttnOn(m)?'checked':''}> 🚩 Site needs attention <span class="muted">${siteAttnOn(m)&&siteAttnSince(m)?'(flagged '+esc(fmt(siteAttnSince(m)))+')':'(shows on Today and flags the pin on the map)'}</span></label>
     <div class="swacts"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">🚗 Directions</a><a class="btn small" href="${esc(gSat(lead))}" target="_blank" rel="noopener">🛰 Satellite</a>${pinS?'<button type="button" class="small" data-swmap="1">Show on map</button>':''}<label class="btn small" style="gap:6px"><input type="checkbox" data-swroute="1" ${m.some(x=>S.route.has(x.id))?'checked':''} style="width:16px;height:16px;margin:0"> In today’s route</label></div>
     <section class="swsec"><h3>Site details</h3><div class="swhint">Shared by every customer on this site. Changes save as you go.</div>
