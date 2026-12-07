@@ -2136,8 +2136,8 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PAL=['#e8590c','#2f63c9','#2f8a4c','#9c4dcc','#c42f1f','#0e7c86','#5b4bc4','#b7791f','#d6336c','#5f6368'];
 const FIELDS=['company','address','rep','status','firstCall','secondCall','rentalCo','followEvery','followStart','contactName','contactPhone','contactEmail','onsite','scope','duration','lastTouch','nextFollow','notes','check','siteName','budget','startDate','endDate','siteNotes','sitePhase','siteAcct'];
-const SITEF=['siteName','budget','startDate','endDate','siteNotes','sitePhase','siteAcct','siteCon','siteConPhone','siteConEmail','siteConRole','siteConCo'];
-const SCF=['siteCon','siteConPhone','siteConEmail','siteConRole','siteConCo'];
+const SITEF=['siteName','budget','startDate','endDate','siteNotes','sitePhase','siteAcct','siteCon','siteConPhone','siteConEmail','siteConRole','siteConCo','siteMore'];
+const SCF=['siteCon','siteConPhone','siteConEmail','siteConRole','siteConCo','siteMore'];
 const PHASE={Active:['Active','Active'],Future:['Future','Upcoming'],Dormant:['Dormant','Watching'],Finished:['Finished','Closed']};
 const PHCLS={Active:'Active',Future:'Upcoming',Dormant:'Watching',Finished:'Closed'};
 const sitePh=m=>{const v=siteVal(m,'sitePhase');if(PHASE[v])return v;const st=m.map(x=>x.status||'Active');return st.includes('Active')||st.includes('Touchpoint')?'Active':st.includes('Upcoming')?'Future':st.includes('Watching')?'Dormant':'Finished'};
@@ -3101,7 +3101,7 @@ $('#ed').onsubmit=async e=>{e.preventDefault();const msg=$('#edMsg');
   if(!prev&&sibs.length)SITEF.forEach(f=>{if(!d[f])d[f]=siteVal(sibs,f)});
   const sc0=d.siteCon||'';let scNew=false;if(d.contactName&&d.siteCon!==d.contactName&&(!sc0||(prev&&sc0===prev.contactName&&(!d.siteConCo||ckey(d.siteConCo)===ckey(prev.company))))){Object.assign(d,{siteCon:d.contactName,siteConPhone:d.contactPhone,siteConEmail:d.contactEmail,siteConRole:'',siteConCo:d.company});scNew=!prev}
   try{await (prev?S.db.collection('stops').doc(prev.id):S.db.collection('stops').doc()).set(d);
-    if(scNew)for(const x of sibs)await S.db.collection('stops').doc(x.id).update({...Object.fromEntries(SCF.map(f=>[f,d[f]||''])),updatedAt:d.updatedAt});
+    if(scNew)for(const x of sibs)await S.db.collection('stops').doc(x.id).update({...Object.fromEntries(SCF.map(f=>[f,d[f]??''])),updatedAt:d.updatedAt});
     if(prev){const ch=SITEF.filter(f=>(prev[f]||'')!==(d[f]||''));for(const x of sibs){const u={};ch.forEach(f=>{if((x[f]||'')!==(d[f]||''))u[f]=d[f]});if(Object.keys(u).length)await S.db.collection('stops').doc(x.id).update({...u,updatedAt:d.updatedAt})}}
     closeEd();toast('Saved'+pinNote)}catch{msg.textContent='Couldn’t save. Check your connection and try again.';msg.hidden=false}};
 $('#edDel').onclick=async()=>{const b=$('#edDel');if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete';return}try{await S.db.collection('stops').doc(S.editing).delete();S.route.delete(S.editing);closeEd();toast('Deleted')}catch{toast('Couldn’t delete')}};
@@ -3556,13 +3556,22 @@ function swScHtml(m){const L=swScList(m),cur=siteVal(m,'siteCon'),co=siteVal(m,'
   const c=ci>=0?L[ci]:null,ph=c&&c.phone,em=c&&c.email;
   return `<label class="l" for="sw-siteCon">Site contact</label><select id="sw-siteCon" data-swsc="1"><option value="">${L.length?'Pick a contact…':'No contacts yet. Add one below'}</option>${[...g].map(([k,o])=>`<optgroup label="${esc(k)}">${o.join('')}</optgroup>`).join('')}<option value="__new">+ New contact…</option></select>
     ${c?`<div class="row swscinfo" style="gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center">${c.co?`<span class="muted" style="font-size:13px">${esc(c.co)}${c.role?' · '+esc(c.role):''}</span>`:''}${ph?`<a class="btn small" href="tel:${esc(String(ph).replace(/[^\d+]/g,''))}">📞 ${esc(fmtPhone(ph))}</a>`:''}${em?`<a class="btn small" href="mailto:${esc(em)}">✉ ${esc(em)}</a>`:''}</div>`:''}
+    ${swMoreHtml(m,L,c)}
     <div class="swnewcon" id="swScNew" hidden></div>`}
+/* more than one site contact: extra ones live in siteMore [{name,phone,email,role,co}] on every stop at the site */
+const swMore=m=>{const v=siteVal(m,'siteMore');return Array.isArray(v)?v:[]};
+const scK=c=>ckey(c.co||'')+'|'+String(c.name||'').toLowerCase();
+function swMoreHtml(m,L,main){if(!main)return '';const more=swMore(m),used=new Set([scK(main),...more.map(scK)]);
+  const rows=more.map((c,i)=>`<div class="row swscmore" style="gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center;padding-top:8px;border-top:1px solid var(--border)"><b style="font-size:14px">${esc(c.name)}</b>${c.co||c.role?`<span class="muted" style="font-size:13px">${esc([c.co,c.role].filter(Boolean).join(' · '))}</span>`:''}${c.phone?`<a class="btn small" href="tel:${esc(String(c.phone).replace(/[^\d+]/g,''))}">📞 ${esc(fmtPhone(c.phone))}</a>`:''}${c.email?`<a class="btn small" href="mailto:${esc(c.email)}">✉ ${esc(c.email)}</a>`:''}<span style="flex:1"></span><button type="button" class="small ghost" data-swmorerm="${i}" aria-label="Remove ${esc(c.name)} from this site's contacts">✕</button></div>`).join('');
+  const g=new Map();L.forEach((c,i)=>{if(used.has(scK(c)))return;const k=c.co||'Other';if(!g.has(k))g.set(k,[]);g.get(k).push(`<option value="${i}">${esc(c.name)}${c.role?' – '+esc(c.role):''}</option>`)});
+  return rows+`<select data-swmore="1" style="margin-top:8px" aria-label="Add another site contact"><option value="">+ Add another site contact…</option>${[...g].map(([k,o])=>`<optgroup label="${esc(k)}">${o.join('')}</optgroup>`).join('')}<option value="__new">+ New contact…</option></select>`}
+async function swMoreSave(list){const m=swMembers();if(!m.length||!S.db)return false;try{await swUpdateAll({siteMore:list},m);return true}catch{toast('Couldn’t save that. Try again.');return false}}
 function swScRedraw(){setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}
 async function swScSet(con){const m=swMembers();if(!m.length||!S.db)return false;
   const u={siteCon:con.name||'',siteConPhone:con.phone||'',siteConEmail:con.email||'',siteConRole:con.role||'',siteConCo:con.co||''};
   try{await swUpdateAll(u,m)}catch{toast('Couldn’t save that. Try again.');return false}
   const st=con.name&&con.co&&m.find(x=>ckey(x.company)===ckey(con.co));if(st&&!String(st.contactName||'').trim())await swSetContact(st.id,con);return true}
-function swScForm(){const m=swMembers(),b=$('#swScNew');if(!b)return;b.hidden=false;
+function swScForm(mode){const m=swMembers(),b=$('#swScNew');if(!b)return;S.sw.scMode=mode||'main';b.hidden=false;
   b.innerHTML=`<div class="hint" style="margin:0 0 6px">New site contact. Only the name is needed.</div>
     <div class="row" style="gap:8px;flex-wrap:wrap"><input name="n" placeholder="Name" style="flex:1 1 150px;width:auto"><input name="r" placeholder="Role, e.g. Site super" style="flex:1 1 140px;width:auto"><input name="p" type="tel" placeholder="Phone" style="flex:1 1 140px;width:auto"><input name="e" type="email" placeholder="Email" style="flex:1 1 180px;width:auto"></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="muted" style="font-size:13px">Works for</span><select name="co" style="flex:1 1 180px;width:auto">${m.map(x=>`<option value="${esc(x.company||'')}">${esc(x.company||'Company unknown')}</option>`).join('')}<option value="__other">Another company…</option><option value="">Not sure</option></select><input name="oco" placeholder="Company name" hidden style="flex:1 1 180px;width:auto"></div>
@@ -3574,16 +3583,20 @@ function swScAsk(con){const b=$('#swScNew');if(!b||!con.co){swScRedraw();return}
     :`<div class="hint" style="margin:0 0 8px"><b>${esc(con.co)}</b> isn’t one of your customers yet. Add them as a new customer, with <b>${esc(con.name)}</b> as their contact? It’s optional.</div><div class="row" style="gap:8px"><button type="button" class="small primary" data-swscadd="1">Add new customer</button><button type="button" class="small" data-swscno="1">No thanks</button></div>`}
 $('#swBox').addEventListener('change',async e=>{const t=e.target;
   if(t.name==='co'&&t.closest('#swScNew')){const o=t.parentNode.querySelector('[name=oco]');o.hidden=t.value!=='__other';if(!o.hidden)o.focus();return}
+  if(t.dataset&&t.dataset.swmore){const v=t.value;if(!v)return;if(v==='__new'){swScForm('more');return}const c=(S.sw.sc||[])[+v];if(!c)return;
+    if(await swMoreSave([...swMore(swMembers()),{name:c.name,phone:c.phone||'',email:c.email||'',role:c.role||'',co:c.co||''}]))toast(c.name+' added as a site contact');swScRedraw();return}
   if(!t.dataset||!t.dataset.swsc)return;const v=t.value;
   if(v==='__new'){const i=$('#swBox .swscinfo');if(i)i.hidden=true;swScForm();return}const b=$('#swScNew');if(b){b.hidden=true;b.innerHTML=''}
-  if(v===''){if(await swScSet({}))toast('Site contact cleared');swScRedraw();return}
+  if(v===''){const mo=swMore(swMembers());if(mo.length){if(await swScSet(mo[0])&&await swMoreSave(mo.slice(1)))toast(mo[0].name+' is now the main site contact')}else if(await swScSet({}))toast('Site contact cleared');swScRedraw();return}
   const c=(S.sw.sc||[])[+v];if(c&&await swScSet(c))toast(c.name+' is the site contact');swScRedraw()});
 $('#swBox').addEventListener('click',async e=>{const T=e.target,b=$('#swScNew');if(!b)return;
+  const rm=T.closest('[data-swmorerm]');if(rm){const mo=swMore(swMembers()),i=+rm.dataset.swmorerm,c=mo[i];if(c&&await swMoreSave(mo.filter((_,j)=>j!==i)))toast(c.name+' removed from the site contacts');swScRedraw();return}
   if(T.closest('[data-swscx]')||T.closest('[data-swscno]')){b.hidden=true;b.innerHTML='';swScRedraw();return}
   if(T.closest('[data-swscsave]')){const g=n=>(b.querySelector(`[name=${n}]`).value||'').trim();const n=g('n');if(!n){toast('Add their name');return}
     let co=g('co');if(co==='__other')co=g('oco');const ex=co&&customers().find(c=>c.key===ckey(co));if(ex)co=ex.name;
     const con={name:n,role:g('r'),phone:g('p')?fmtPhone(g('p')):'',email:g('e'),co};T.closest('button').disabled=true;
-    if(await swScSet(con)){toast(n+' is the site contact');swScAsk(con)}else T.closest('button').disabled=false;return}
+    const ok=S.sw.scMode==='more'?await swMoreSave([...swMore(swMembers()),con]):await swScSet(con);
+    if(ok){toast(n+(S.sw.scMode==='more'?' added as a site contact':' is the site contact'));swScAsk(con)}else T.closest('button').disabled=false;return}
   if(T.closest('[data-swscadd]')&&S.db){const con=S.sw.scAsk;if(!con)return;T.closest('button').disabled=true;
     try{const k=ckey(con.co),old=S.custs.find(c=>c.id===k)||{},isNew=!customers().some(c=>c.key===k);const doc={...old,name:old.name||con.co,contacts:[...(old.contacts||[]),{name:con.name,role:con.role,phone:con.phone,email:con.email}]};delete doc.id;
       await S.db.collection('customers').doc(k).set(doc);toast(isNew?con.co+' added as a new customer':con.name+' added to '+(old.name||con.co)+'’s contacts')}catch{toast('Couldn’t save that. Try again.')}
