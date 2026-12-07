@@ -1685,6 +1685,7 @@ body.swopen{overflow:hidden}
 .attnpin{position:relative}
 .attnflag{position:absolute;left:14px;top:-12px;font-size:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
 .attnring{position:absolute;left:1px;top:1px;width:24px;height:24px;border-radius:50%;background:rgba(210,72,63,.45);animation:attnpulse 1.6s ease-out infinite;pointer-events:none}
+.attnonly .attnring{left:3px;top:3px}.attnonly .attnflag{left:0;top:-4px;width:30px;text-align:center;font-size:24px;line-height:30px}.attnonly .pincount{left:auto;right:-8px;top:-8px}
 @keyframes attnpulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
 @media(prefers-reduced-motion:reduce){.attnring{animation:none;transform:scale(1.6);opacity:.5}}
 .swcon{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.swcon label{font-size:13px;color:var(--muted);flex:0 0 auto}.swcon input{flex:1 1 180px;width:auto;min-width:0}.swcon a{flex:0 0 auto}
@@ -2304,9 +2305,9 @@ function rMap(){const me=$('#mapErr');if(me)me.hidden=true;
     <div><div style="font-weight:600;cursor:pointer" data-focus="${esc(s.id)}">${esc(s.company)}</div><div class="muted" style="font-size:13px">${esc(s.address||'No address yet')}</div>
     <div class="row" style="margin-top:4px">${repChip(s.rep)}<span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><span class="${overdue(s)?'over':'muted'}" style="font-size:12.5px">Next ${esc(fmt(s.nextFollow)||'not set')}</span>${gapBadge(s)}${missing(s)?flags(s):''}</div></div></div>`).join(''):'<div class="empty"><b>No sites match</b></div>';
   try{pinLayer.clearLayers();const placed=new Set();list.filter(hasPin).forEach(s=>{if(placed.has(s.id))return;const m=(grpOf(s)||[s]).filter(x=>hasPin(x)&&list.includes(x));if(!m.length)m.push(s);const lead=m.find(x=>x.isGC)||m[0];m.forEach(x=>placed.add(x.id));
-    let ic=pinIcon(lead);const att=m.some(isAttn);if(att)ic=L.divIcon({className:'pin attnpin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:'<span class="attnring"></span>'+ic.options.html+'<span class="attnflag">🚩</span>'});if(m.length>1){ic=L.divIcon({className:att?'pin attnpin':'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
+    let ic=pinIcon(lead);const att=m.some(isAttn);if(att)ic=L.divIcon({className:'pin attnpin attnonly',iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-14],html:'<span class="attnring"></span><span class="attnflag">🚩</span>'+(m.length>1?`<span class="pincount">${m.length}</span>`:'')});else if(m.length>1){ic=L.divIcon({className:att?'pin attnpin':'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
     const html=m.length>1?`<div class="muted" style="font-size:12.5px;margin-bottom:6px">📍 ${m.length} companies at this site</div>`+m.map(x=>popupHtml(x)).join('<hr style="border:0;border-top:1px solid var(--line);margin:8px 0">'):popupHtml(s);
-    const mk=L.marker([+lead.lat,+lead.lng],{icon:ic,title:m.map(x=>x.company).join(', ')}).bindPopup(html,{maxHeight:320}).addTo(pinLayer);m.forEach(x=>markers[x.id]=mk)})}catch(err){console.error(err);mapErr('pins',err)}
+    const mk=L.marker([+lead.lat,+lead.lng],{icon:ic,zIndexOffset:att?1000:0,title:m.map(x=>x.company).join(', ')}).bindPopup(html,{maxHeight:320}).addTo(pinLayer);m.forEach(x=>markers[x.id]=mk)})}catch(err){console.error(err);mapErr('pins',err)}
   try{fitOnce()}catch(err){console.error(err);fitted=false;mapErr('zoom',err)}
 }
 function rSites(){
