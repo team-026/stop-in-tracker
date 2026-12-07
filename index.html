@@ -2964,7 +2964,8 @@ function fillRepSelect(v){assignOpts($('#f-rep'),'<option value="">No rep yet</o
 const NEAR=(la,ln)=>la>41.5&&la<46.5&&ln>-83.5&&ln<-76;
 const sameAddrPin=(addr,skip)=>{const k=String(addr||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(!k)return null;const o=S.stops.find(x=>x.id!==skip&&hasPin(x)&&String(x.address||'').toLowerCase().replace(/[^a-z0-9]/g,'')===k);return o?{lat:+o.lat,lng:+o.lng,how:'same address as '+(o.company||'another site')}:null};
 let osmQ=Promise.resolve();
-function osm(url){const run=osmQ.then(()=>osm1(url));osmQ=run.catch(()=>{});return run}
+let osmT=0;
+function osm(url){const run=osmQ.then(async()=>{const w=1100-(Date.now()-osmT);if(w>0)await new Promise(r=>setTimeout(r,w));try{return await osm1(url)}finally{osmT=Date.now()}});osmQ=run.catch(()=>{});return run}
 async function osm1(url){const m=S.mcp;if(!m)throw{code:'no_host'};
   await m.callTool('host:claude_browser','navigate',{url},{cache:false});
   await new Promise(r=>setTimeout(r,400));
@@ -2985,9 +2986,31 @@ async function geocodeAddr(addr){
     const hit=(Array.isArray(res)?res:[]).find(h=>NEAR(+h.lat,+h.lon));
     if(hit){const exact=t===q&&(hit.place_rank>=28||hit.category!=='highway');return{lat:+(+hit.lat).toFixed(6),lng:+(+hit.lon).toFixed(6),exact,how:exact?'from the address':'approximate, along '+(hit.name||'the street')+' (check it)'}}}
   return null}
-async function reverseAddr(lat,lng){const r=await osm(NOM+`reverse?format=jsonv2&zoom=18&lat=${lat}&lon=${lng}`);const a=r&&r.address;if(!a)return '';
-  const town=a.town||a.city||a.village||a.suburb||a.municipality||'';const st=[a.house_number,a.road].filter(Boolean).join(' ');
-  return [r.name&&!st.includes(r.name)?r.name:'',st,town,'ON'].filter(Boolean).join(', ')}
+const geoDist=(a,b,c,d)=>{const r=Math.PI/180;return Math.round(6371000*Math.hypot((d-b)*r*Math.cos((a+c)/2*r),(c-a)*r))};
+const OVP='https://overpass-api.de/api/interpreter?data=';
+// Closest street address to a pin (free OSM). Not right at the pin -> starts with "Near ".
+async function reverseAddr(lat,lng){lat=+lat;lng=+lng;const r=await osm(NOM+`reverse?format=jsonv2&zoom=18&lat=${lat}&lon=${lng}`);const a=(r&&r.address)||{};
+  let town=a.town||a.city||a.village||a.hamlet||a.suburb||a.municipality||'',num=a.house_number||'',road=a.road||'',name=r&&r.name&&r.name!==road?r.name:'';
+  let dist=r&&r.lat!=null?geoDist(lat,lng,+r.lat,+r.lon):9999;
+  if(!num){try{const q=`[out:json][timeout:20];nwr(around:800,${lat},${lng})["addr:housenumber"]["addr:street"];out center 80;`;const o=await osm(OVP+encodeURIComponent(q));let best=null;
+    for(const e of (o&&o.elements)||[]){const la=e.lat??e.center?.lat,ln=e.lon??e.center?.lon;if(la==null||!e.tags)continue;const d=geoDist(lat,lng,+la,+ln);if(!best||d<best.d)best={d,t:e.tags}}
+    if(best){num=best.t['addr:housenumber'];road=best.t['addr:street'];dist=best.d;name='';town=best.t['addr:city']||town}}catch{}}
+  if(!road&&!town)return '';
+  const st=[num,road].filter(Boolean).join(' ');
+  return (num&&dist<=30?'':'Near ')+[name,st,town,'ON'].filter(Boolean).join(', ')}
+// Sites with a pin but no address get the closest address found to the pin, in the background (never overwrites a typed address).
+const AA={tried:new Set(),busy:false,t:0,n:0};
+const aaKey=s=>(+s.lat).toFixed(5)+','+(+s.lng).toFixed(5);
+const aaBusy=s=>s.id===S.editing||(!$('#siteWin').hidden&&swMembers().some(m=>m.id===s.id));
+function autoAddrSoon(){clearTimeout(AA.t);AA.t=setTimeout(autoAddr,4000)}
+async function autoAddr(){if(AA.busy||!S.mcp)return;AA.busy=true;
+  try{for(;;){const todo=S.stops.filter(s=>hasPin(s)&&!pinOff(s)&&!String(s.address||'').trim()&&!AA.tried.has(s.id+'@'+aaKey(s))&&!aaBusy(s));if(!todo.length)break;
+      const k=aaKey(todo[0]),grp=todo.filter(x=>aaKey(x)===k);grp.forEach(x=>AA.tried.add(x.id+'@'+k));
+      let a='';try{a=await reverseAddr(+todo[0].lat,+todo[0].lng)}catch{}if(!a)continue;
+      for(const x of grp){const cur=S.stops.find(y=>y.id===x.id);if(!cur||String(cur.address||'').trim()||aaKey(cur)!==k||aaBusy(cur))continue;
+        try{await S.db.collection('stops').doc(x.id).update({address:a,addrFromPin:today()});AA.n++}catch{}}}}
+  finally{AA.busy=false}
+  if(AA.n){toast(`Filled ${AA.n} address${AA.n>1?'es':''} from map pins (closest address found, marked “Near” when not exact). Check them.`);AA.n=0}}
 const geoErr=e=>e?.code==='no_host'||e?.code==='server_not_connected'?'Automatic lookup only works when this page is open in the Claude desktop app. Paste coordinates or use Pick on map instead.':e?.code==='not_in_manifest'||e?.code==='cancelled'||e?.code==='approval_required'?'Lookup wasn’t allowed. Paste coordinates or use Pick on map instead.':'Lookup didn’t work this time. Try again, or paste coordinates.';
 const geoSay=(m,warn)=>{const g=$('#geoMsg');g.textContent=m;g.style.color=warn?'var(--warnInk,#b45309)':''};
 $('#pinFromAddr').onclick=async()=>{const a=$('#f-address').value.trim();if(!a){geoSay('Type the address first.',1);return}
@@ -3001,7 +3024,7 @@ $('#edLoc').onclick=()=>{if(!navigator.geolocation){geoSay('Your phone won’t s
     ()=>geoSay('Couldn’t get your location. Allow location for this site in your browser, or paste coordinates.',1),{enableHighAccuracy:true,timeout:15000})};
 $('#addrFromPin').onclick=async()=>{const p=parsePin($('#f-pin').value);if(!p){geoSay('Add a pin first.',1);return}
   geoSay('Looking up the address for this pin…');try{const a=await reverseAddr(p.lat,p.lng);if(!a){geoSay('No address found at that spot. Type it in.',1);return}
-  $('#f-address').value=a;setFind();geoSay('Address filled from the pin. Edit it if it’s off.')}catch(e){geoSay(geoErr(e),1)}};
+  $('#f-address').value=a;setFind();geoSay((/^Near /.test(a)?'Closest address found to the pin.':'Address filled from the pin.')+' Edit it if it’s off.')}catch(e){geoSay(geoErr(e),1)}};
 // coordinates typed or pasted into the address box move to the pin box
 $('#f-address').addEventListener('change',()=>{const v=$('#f-address').value.trim();const p=parsePin(v);
   if(p&&(/google\.|goo\.gl|maps\.app/i.test(v)||/^[\s\d.,°º˚'"′″’”NSEW+-]+$/i.test(v))){$('#f-pin').value=p.lat+', '+p.lng;$('#f-address').value='';setFind();
@@ -3389,7 +3412,7 @@ $('#swBox').addEventListener('click',async e=>{const T=e.target;
   if(T.closest('[data-swgeo]')){const a=$('#sw-address').value.trim();if(!a){swMsg('Type the address first.',1);return}const same=sameAddrPin(a,null);if(same&&!swMembers().some(x=>+x.lat===same.lat&&+x.lng===same.lng)){await swSetPin({lat:same.lat,lng:same.lng},'Pinned: '+same.how+'.');return}
     swMsg('Looking up the address…');try{const p=await geocodeAddr(a);if(!p){swMsg('Couldn’t find that address on the free map. Paste coordinates or use Pick on map.',1);return}await swSetPin({lat:p.lat,lng:p.lng},'Pinned '+p.how+'.')}catch(err){swMsg(geoErr(err),1)}return}
   if(T.closest('[data-swrev]')){const p=parsePin($('#sw-pin').value);if(!p){swMsg('Add a pin first.',1);return}swMsg('Looking up the address for this pin…');
-    try{const a=await reverseAddr(p.lat,p.lng);if(!a){swMsg('No address found at that spot. Type it in.',1);return}const i=$('#sw-address');i.value=a;await swSaveSite(i);swMsg('Address filled from the pin. Edit it if it’s off.')}catch(err){swMsg(geoErr(err),1)}return}
+    try{const a=await reverseAddr(p.lat,p.lng);if(!a){swMsg('No address found at that spot. Type it in.',1);return}const i=$('#sw-address');i.value=a;await swSaveSite(i);swMsg((/^Near /.test(a)?'Closest address found to the pin.':'Address filled from the pin.')+' Edit it if it’s off.')}catch(err){swMsg(geoErr(err),1)}return}
 });
 $('#siteWin').addEventListener('click',e=>{if(e.target.id==='siteWin')closeSite()});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('#siteWin').hidden||(CAC.box&&!CAC.box.hidden))return;if($$('.drawer').some(d=>!d.hidden)||!$('#pickBanner').hidden||document.getElementById('tagWrap'))return;closeSite()},true);
@@ -3627,7 +3650,7 @@ const timer=null;
   const [db,dl,as,di]=await Promise.all(['db','downloads','assets','dictation'].map(n=>c.use(n).catch(()=>null)));S.dl=dl;S.assets=as;S.dict=di;c.use('mcp').then(m=>{S.mcp=m}).catch(()=>{});
   if(di){wireDict(di);$$('[data-mic]').forEach(b=>b.hidden=false)}
   if(!db){clearTimeout(timer);fail('Sign in to Claude to load and save your stops.');return}S.db=db;
-  db.collection('stops').onSnapshot(snap=>{clearTimeout(timer);S.loaded=true;S.stops=snap.docs.map(d=>({id:d.id,...d.data()}));render()},err=>{clearTimeout(timer);fail('Error: '+(err?.code||'unknown'))});
+  db.collection('stops').onSnapshot(snap=>{clearTimeout(timer);S.loaded=true;S.stops=snap.docs.map(d=>({id:d.id,...d.data()}));render();autoAddrSoon()},err=>{clearTimeout(timer);fail('Error: '+(err?.code||'unknown'))});
   db.collection('reps').onSnapshot(snap=>{S.reps=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.name);render()},()=>{});
   db.collection('customers').onSnapshot(snap=>{S.custs=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection('settings').onSnapshot(snap=>{{const me=snap.docs.find(x=>x.id==='me');if(swMine()){S.me=me?me.data():null;try{localStorage.setItem('stopInTracker.me',JSON.stringify(S.me||{}))}catch{}}drawWelcome()}const d=snap.docs.find(x=>x.id==='tags');const v=d?d.data():null;S.tagLib=v&&Array.isArray(v.list)?v.list:null;const sp=snap.docs.find(x=>x.id==='suppliers');const sv=sp?sp.data():null;S.supLib=sv&&Array.isArray(sv.list)?sv.list:null;rebuildComps();render()},()=>{});
