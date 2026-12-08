@@ -2249,7 +2249,7 @@ function show(v){if(!VIEWS[v])v='today';
     $$(`[data-v="${pv}"] details[open]`).forEach(d=>{if(!d.querySelector('form[data-dirty]'))d.open=false})}}
   S.view=v;$$('[data-v]').forEach(x=>x.hidden=x.dataset.v!==v);$$('.nav').forEach(b=>b.setAttribute('aria-current',b.dataset.view===v?'page':'false'));
   $('#vTitle').textContent=VIEWS[v][0];$('#vSub').textContent=VIEWS[v][1];$('#newDealBtn').hidden=v!=='deals'&&v!=='customers';$('#newCustBtn').hidden=true;
-  try{history.replaceState(null,'','#'+v)}catch{}if(v==='map')setTimeout(()=>{map.invalidateSize();fitOnce();window.scrollTo(0,0)},0);render();window.scrollTo(0,0)}
+  try{history.replaceState(null,'','#'+v)}catch{}if(v==='map')setTimeout(()=>{map.invalidateSize();fitOnce();window.__locResume&&window.__locResume();window.scrollTo(0,0)},0);render();window.scrollTo(0,0)}
 $$('.nav').forEach(b=>b.onclick=()=>show(b.dataset.view));
 
 /* ---------- map ---------- */
@@ -2281,9 +2281,9 @@ function locBtnState(wait){const a=LOC.btn;if(!a)return;a.classList.toggle('on',
   const t=!LOC.on?'Show my location':LOC.follow?'Following you. Tap to turn off your location':'Center on my location';a.title=t;a.setAttribute('aria-label',t);a.setAttribute('aria-pressed',LOC.on?'true':'false')}
 function locStart(){if(!('geolocation' in navigator)){toast('This browser can’t share your location.');return}
   if(!window.isSecureContext&&location.protocol!=='file:'){toast('Live location needs the secure (https) website.');return}
-  LOC.on=true;LOC.follow=true;LOC.firstFix=false;locBtnState(true);
+  LOC.on=true;LOC.follow=true;LOC.firstFix=false;locBtnState(true);try{localStorage.setItem('stopin.locOn','1')}catch{}
   LOC.watch=navigator.geolocation.watchPosition(locGot,locErr,{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}
-function locStop(){if(LOC.watch!=null)navigator.geolocation.clearWatch(LOC.watch);LOC.watch=null;LOC.on=false;LOC.follow=false;LOC.last=null;
+function locStop(){try{localStorage.removeItem('stopin.locOn')}catch{}if(LOC.watch!=null)navigator.geolocation.clearWatch(LOC.watch);LOC.watch=null;LOC.on=false;LOC.follow=false;LOC.last=null;
   if(LOC.dot){map.removeLayer(LOC.dot);LOC.dot=null}if(LOC.ring){map.removeLayer(LOC.ring);LOC.ring=null}locBtnState()}
 function locGot(p){if(!LOC.on)return;const ll=[p.coords.latitude,p.coords.longitude],acc=Math.max(0,p.coords.accuracy||0);LOC.last={ll,acc,t:Date.now()};
   if(!LOC.ring)LOC.ring=L.circle(ll,{radius:acc,color:'#1a73e8',weight:1,opacity:.5,fillColor:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(map);else LOC.ring.setLatLng(ll).setRadius(acc);
@@ -2301,6 +2301,8 @@ const LocCtl=L.Control.extend({options:{position:'topleft'},onAdd(){const d=L.Do
     try{if(!LOC.on)locStart();else if(!LOC.follow){LOC.follow=true;if(LOC.last)map.setView(LOC.last.ll,Math.max(map.getZoom(),15),{animate:true});locBtnState()}else locStop()}catch(err){mapErr('your location',err)}});
   L.DomEvent.disableClickPropagation(d);return d}});
 new LocCtl().addTo(map);
+/* remember: if location was on when the app closed, turn it back on the next time the Map tab opens */
+window.__locResume=()=>{try{if(!LOC.on&&localStorage.getItem('stopin.locOn')==='1')locStart()}catch{}};if(S.view==='map')setTimeout(window.__locResume,0);
 map.on('dragstart',()=>{if(LOC.on&&LOC.follow){LOC.follow=false;locBtnState()}});
 document.addEventListener('visibilitychange',()=>{if(!LOC.on)return;if(document.hidden){if(LOC.watch!=null)navigator.geolocation.clearWatch(LOC.watch);LOC.watch=null}else if(LOC.watch==null){LOC.watch=navigator.geolocation.watchPosition(locGot,locErr,{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}});
 map.on('popupopen',e=>e.popup.getElement().querySelectorAll('[data-pedit]').forEach(a=>a.onclick=ev=>{ev.preventDefault();openSite(a.dataset.pedit)}));
