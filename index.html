@@ -1765,7 +1765,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
   <button class="nav" data-view="tasks" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8.5l1.5 1.5L12 7.5M8 14.5l1.5 1.5 2.5-2.5M14 9h2M14 15h2"/></svg>Tasks<span class="badge" id="bTasks" hidden></span></button>
   <button class="nav" data-view="map" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Map</button>
   <button class="nav" data-view="sites" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>Sites<span class="badge n" id="bSites" hidden></span></button>
-  <button class="nav" data-view="customers" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c2 .7 3.2 2.5 3.5 5.4"/></svg>Customers</button>
+  <button class="nav" data-view="customers" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c2 .7 3.2 2.5 3.5 5.4"/></svg>Customers<span class="badge n" id="bCusts" hidden></span></button>
   <button class="nav" data-view="deals" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Deals</button>
   <button class="nav" data-view="competitors" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Competitors</button>
   <button class="nav" data-view="reports" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 4-5"/></svg>Reports</button>
@@ -2287,7 +2287,7 @@ function sorted(list){const {k,d}=S.sort;return [...list].sort((a,b)=>{const x=S
 /* ---------- render ---------- */
 function render(){
   const t=today(),open=S.stops.filter(isOpen),od=open.filter(overdue).length,dt=open.filter(s=>s.nextFollow===t).length;
-  $('#bToday').hidden=!(od+dt);$('#bToday').textContent=od+dt;$('#bSites').hidden=!S.stops.length;{const nu=S.tasks.filter(x=>x.status!=='done'&&x.due&&days(x.due,t)<=2).length;$('#bTasks').hidden=!nu;$('#bTasks').textContent=nu}$('#bSites').textContent=S.stops.length;
+  $('#bToday').hidden=!(od+dt);$('#bToday').textContent=od+dt;$('#bSites').hidden=!S.stops.length;{const nu=S.tasks.filter(x=>x.status!=='done'&&x.due&&days(x.due,t)<=2).length;$('#bTasks').hidden=!nu;$('#bTasks').textContent=nu}$('#bSites').textContent=S.stops.length;{const nc=customers().length;$('#bCusts').hidden=!nc;$('#bCusts').textContent=nc}
   try{({today:rToday,calendar:rCal,map:rMap,sites:rSites,customers:rCust,deals:rDeals,competitors:rComp,reports:rReports,reps:rReps,profile:rProfile,tasks:rTasks})[S.view]()}catch(err){console.error(err);toast('Something went wrong showing this page: '+(err&&err.message||err))}
   renderTray();
   if(S.sw&&!$('#siteWin').hidden)swRefresh();
