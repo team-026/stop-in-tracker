@@ -2255,9 +2255,9 @@ $$('.nav').forEach(b=>b.onclick=()=>show(b.dataset.view));
 /* ---------- map ---------- */
 const map=L.map('map',{zoomControl:true,keyboard:false}).setView([43.62,-79.92],10);
 
-let towns=[];const townLayer=L.layerGroup().addTo(map);
+let towns=[],noTiles=false;const townLayer=L.layerGroup().addTo(map); // town names only when no map tiles load (the tile maps have their own labels)
 Promise.resolve(window.__TOWNS__).then(t=>{towns=t;drawTowns()}).catch(()=>{});
-function drawTowns(){townLayer.clearLayers();if(map.getZoom()<8||!towns.length)return;const b=map.getBounds(),used=new Set();let n=0;
+function drawTowns(){townLayer.clearLayers();if(!noTiles||map.getZoom()<8||!towns.length)return;const b=map.getBounds(),used=new Set();let n=0;
   for(const [name,lat,lng] of towns){if(!b.contains([lat,lng]))continue;const pt=map.latLngToContainerPoint([lat,lng]),k=Math.floor(pt.x/110)+':'+Math.floor(pt.y/22);if(used.has(k))continue;used.add(k);
     L.marker([lat,lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'town',html:'<i></i>'+esc(name),iconSize:null,iconAnchor:[2,7]})}).addTo(townLayer);if(++n>=160)break}}
 map.on('moveend',drawTowns);map.on('zoomend',()=>$('#map').classList.toggle('close',map.getZoom()>=9));
@@ -3287,7 +3287,8 @@ let saved='Mapbox streets';try{saved=localStorage.getItem('stopInTracker.basemap
 const bases={'Mapbox streets':street,'Mapbox satellite':sat,'Light (CARTO)':light};(bases[saved]||street).addTo(map);
 L.control.layers(bases,null,{position:'topright',collapsed:false}).addTo(map);
 map.on('baselayerchange',e=>{try{localStorage.setItem('stopInTracker.basemap',e.name)}catch{}});
-let errs=0,ok=0;[street,sat].forEach(t=>{t.on('tileload',()=>{ok++});t.on('tileerror',()=>{if(++errs>=6&&!ok&&map.hasLayer(t)){map.removeLayer(t);light.addTo(map);toast('Mapbox map didn’t load, so the light map is showing instead')}})});})();
+let errs=0,ok=0;[street,sat].forEach(t=>{t.on('tileload',()=>{ok++});t.on('tileerror',()=>{if(++errs>=6&&!ok&&map.hasLayer(t)){map.removeLayer(t);light.addTo(map);toast('Mapbox map didn’t load, so the light map is showing instead')}})});
+let lerr=0,lok=0;light.on('tileload',()=>{lok++;if(noTiles){noTiles=false;drawTowns()}});light.on('tileerror',()=>{if(++lerr>=6&&!lok&&!noTiles){noTiles=true;drawTowns()}});})();
 map.on('click',e=>{if(!picking)return;if(S.swPick){const la=+e.latlng.lat.toFixed(6),ln=+e.latlng.lng.toFixed(6);endPick();swSetPin({lat:la,lng:ln},'Pin placed from the map.');return}$('#f-pin').value=e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5);endPick()});
 
 /* ---------- batch from photos ---------- */
