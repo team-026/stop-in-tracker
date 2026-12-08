@@ -1272,6 +1272,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 @media(max-width:560px){.tasks li{flex-wrap:wrap}.tasks .tacts{width:100%;padding-left:36px}}
 .tl2 li.tpedit{background:#fff;border:1.5px solid #111;border-radius:16px;padding:12px;animation:rise .3s cubic-bezier(.2,.8,.2,1)}.tpgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tpgrid .l{margin-top:0}
 @media(max-width:560px){.tpgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tpgrid>div:last-child{grid-column:1/-1}}
+.tpby{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;color:#4a4a45;background:#efece4;border-radius:999px;padding:1px 9px;white-space:nowrap}
+.tpnew{margin:2px 0 8px}
 .tpbtns{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.tpbtns .x{margin-left:0}
 .fab{display:none}
 @media(max-width:860px){.fab{display:flex;position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:1600;align-items:center;gap:8px;padding:0 20px 0 16px;height:56px;border-radius:999px;border:0;background:#111;color:#fff;font-size:20px;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,.28);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
@@ -2464,13 +2466,14 @@ function rCust(){drawTagMgr();
           <div class="top">
             <div><label class="l" style="margin-top:0">Type</label><select name="kind">${TKINDS.map(k=>`<option>${k}</option>`).join('')}</select></div>
             <div><label class="l" style="margin-top:0">Date</label><input type="date" name="date" value="${today()}"></div>
-            <div><label class="l" style="margin-top:0">Who</label><input name="contact" list="cl-${esc(c.key)}" placeholder="Contact name"><datalist id="cl-${esc(c.key)}">${[...cur,...(d.contacts||[])].map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist></div>
+            <div><label class="l" style="margin-top:0">Contact person</label>${tpConSel(c,'')}</div>
             ${c.sites.length?`<div><label class="l" style="margin-top:0">Site</label><select name="site"><option value="">Whole account</option>${c.sites.map(x=>`<option value="${esc(x.id)}">${esc(x.address||x.company)}</option>`).join('')}</select></div>`:''}
           </div>
+          ${tpNewBox(c)}
           <div class="withmic"><textarea name="note" id="tn-${esc(c.key)}" placeholder="What happened, what they need, next step"></textarea><button type="button" class="mic small" data-mic="tn-${esc(c.key)}" aria-label="Dictate note" ${S.dict?'':'hidden'}>🎤</button></div>
           <div><button class="primary small" type="submit">Log touch point</button> <span class="hint" style="display:inline">Logging on a site also updates its last touch and next follow-up.</span></div>
         </form>
-        <ul class="tl2">${c.touches.length?c.touches.map(x=>tpIsEd(c,x)?tpForm(c,x):`<li class="${x._doc?'':'st'}"><div class="hd"><b>${esc(fmt(x.date))}</b>${x.kind&&x.kind!=='Call / other'?`<span class="pill">${esc(x.kind)}</span>`:x._doc?'<span class="pill">Call / other</span>':'<span class="pill">Visit</span>'}${x.site?`<span class="muted">${esc(x.site)}</span>`:''}${x.contact?`<span>with <b style="font-weight:600">${esc(x.contact)}</b></span>`:''}<span class="tpbtns">${x._doc?`<button type="button" class="small ghost x" data-tdel="${esc(c.key)}" data-ti="${x._i}">Remove</button>`:`<button type="button" class="small ghost x" data-sdel="${esc(x._sid)}" data-hi="${x._hi}" data-date="${esc(x.date||'')}">Remove</button>`}<button type="button" class="small ghost x" data-tpedit="${esc(tpKey(c,x))}">Edit</button></span></div>${x.note?`<div class="nt">${esc(x.note)}</div>`:''}</li>`).join(''):'<li class="muted">No touch points yet. Log the first one above.</li>'}</ul>
+        <ul class="tl2">${c.touches.length?c.touches.map(x=>tpIsEd(c,x)?tpForm(c,x):`<li class="${x._doc?'':'st'}"><div class="hd"><b>${esc(fmt(x.date))}</b>${x.kind&&x.kind!=='Call / other'?`<span class="pill">${esc(x.kind)}</span>`:x._doc?'<span class="pill">Call / other</span>':'<span class="pill">Visit</span>'}${x.site?`<span class="muted">${esc(x.site)}</span>`:''}${x.contact?`<span>with <b style="font-weight:600">${esc(x.contact)}</b></span>`:''}${x.by?`<span class="tpby" title="Logged by ${esc(x.by)}">👤 ${esc(x.by)}</span>`:''}<span class="tpbtns">${x._doc?`<button type="button" class="small ghost x" data-tdel="${esc(c.key)}" data-ti="${x._i}">Remove</button>`:`<button type="button" class="small ghost x" data-sdel="${esc(x._sid)}" data-hi="${x._hi}" data-date="${esc(x.date||'')}">Remove</button>`}<button type="button" class="small ghost x" data-tpedit="${esc(tpKey(c,x))}">Edit</button></span></div>${x.note?`<div class="nt">${esc(x.note)}</div>`:''}</li>`).join(''):'<li class="muted">No touch points yet. Log the first one above.</li>'}</ul>
       </div>
       <div>
         <h4>Sites</h4>${c.sites.length?c.sites.map(s=>`<div class="site${bigGap(s)?' gap':''}"><div class="row" style="justify-content:space-between"><b><a href="#" data-open="${esc(s.id)}" data-notag="1" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${esc(s.address||s.siteName||'No address yet')}</a>${roleBadge(s)}</b><span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span></div>
@@ -2524,12 +2527,14 @@ $('#custs').addEventListener('submit',async e=>{e.preventDefault();if(!S.db)retu
         if(Object.keys(u).length){u.updatedAt=new Date().toISOString();await S.db.collection('stops').doc(s.id).update(u)}}
       delete f.dataset.dirty;toast('Saved')}catch{toast('Couldn’t save. Try again.')}}
   if(f.dataset.ctouch){const k=f.dataset.ctouch,date=f.elements.date.value;if(!date){toast('Pick a date');return}
-    const kind=f.elements.kind.value,contact=f.elements.contact.value.trim(),note=f.elements.note.value.trim(),siteId=f.elements.site?.value||'';
-    try{if(siteId){const s=S.stops.find(x=>x.id===siteId);const u={history:[...(s.history||[]),{date,kind,contact,note}],updatedAt:new Date().toISOString()};
+    const kind=f.elements.kind.value,pk=tpConRead(f),note=f.elements.note.value.trim(),siteId=f.elements.site?.value||'';if(!pk)return;const contact=pk.contact,cu=customers().find(x=>x.key===k)||{key:k,name:f.dataset.cname};
+    try{const base=pk.neu?await tpSaveCon(cu,pk.neu):null;
+      if(siteId){const s=S.stops.find(x=>x.id===siteId);const u={history:[...(s.history||[]),{date,kind,contact,note,...tpBy()}],updatedAt:new Date().toISOString()};
         if(!s.lastTouch||date>=s.lastTouch){u.lastTouch=date;u.nextFollow=s.followEvery?nextSched(s.followEvery,s.followStart,date):(s.nextFollow&&s.nextFollow>date?s.nextFollow:addDays(14,date))}
         await S.db.collection('stops').doc(siteId).update(u);toast(u.nextFollow?`Logged. Next follow-up ${fmt(u.nextFollow)}.`:'Logged')}
-      else{const old=S.custs.find(c=>c.id===k)||{};const doc={...old,name:old.name||f.dataset.cname,touches:[...(old.touches||[]),{date,contact,note,kind}]};delete doc.id;await col.doc(k).set(doc);toast('Touch point logged')}
-      delete f.dataset.dirty;f.elements.note.value=''}catch{toast('Couldn’t log that. Try again.')}}});
+      else{const old=base||S.custs.find(c=>c.id===k)||{};const doc={...old,name:old.name||f.dataset.cname,touches:[...(old.touches||[]),{date,contact,note,kind,...tpBy()}]};delete doc.id;await col.doc(k).set(doc);toast('Touch point logged')}
+      if(pk.neu)toast('Logged. '+pk.neu.name+' added to '+(cu.name||f.dataset.cname)+(/s$/i.test(cu.name||f.dataset.cname||'')?'’':'’s')+' contacts.');
+      delete f.dataset.dirty;f.elements.note.value='';tpConClear(f)}catch{toast('Couldn’t log that. Try again.')}}});
 
 /* ---------- deals ---------- */
 function rDeals(){
@@ -2541,23 +2546,38 @@ function rDeals(){
       ${ds.map(d=>`<div class="deal" data-deal="${esc(d.id)}"><b>${esc(d.title)}</b><span class="muted">${esc(d.company||'No customer')}</span>${closedTxt(d)?`<div style="margin-top:5px"><span class="closedb ${d.stage}">${esc(closedTxt(d))}</span></div>`:''}<div class="row" style="justify-content:space-between;margin-top:6px">${repChip(d.rep)}<span class="val">${d.value?money(d.value):''}</span></div>
         <div class="row" style="margin-top:8px">${STAGES.filter(s=>s[0]!==k).map(s=>`<button type="button" class="small ghost" style="border:1px solid var(--line)" data-stage="${esc(d.id)}" data-to="${s[0]}">${s[1]}</button>`).join('')}</div></div>`).join('')||'<div class="muted" style="font-size:13px;padding:6px">Nothing here</div>'}</div>`}).join('');
 }
+/* ---------- touch points: who logged it + contact person dropdown ---------- */
+function tpBy(){const m=myProf(),n=(m&&m.name||'').trim(),em=window.__cloud?.myEmail?.()||'',id=window.__cloud?.myId?.()||'',by=n||em;return by?(id?{by,byId:id}:{by}):{}}
+function tpConSel(c,cur){const L=conList({company:c.name}),cn=cacNorm(cur||''),isNew=cur==='__new',has=!cur||isNew||L.some(x=>cacNorm(x.name)===cn);
+  return `<select name="contact" class="tpcon"><option value="">No one picked</option>${L.map(x=>`<option value="${esc(x.name)}" ${!isNew&&cn&&cacNorm(x.name)===cn?'selected':''}>${esc(x.name)}${x.role?' · '+esc(x.role):''}</option>`).join('')}${has?'':`<option value="${esc(cur)}" selected>${esc(cur)}</option>`}<option value="__new" ${isNew?'selected':''}>+ New contact…</option></select>`}
+function tpNewBox(c,d){d=d||{};return `<div class="swnewcon tpnew" ${d.ncn!==undefined?'':'hidden'}><div class="hint" style="margin:0 0 6px">New contact for ${esc(c.name)}. Only the name is needed. It’s saved to their contacts.</div>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><input name="ncn" autocomplete="off" placeholder="Name" value="${esc(d.ncn||'')}" style="flex:1 1 150px;width:auto"><input name="ncr" autocomplete="off" placeholder="Role, e.g. Site super" value="${esc(d.ncr||'')}" style="flex:1 1 140px;width:auto"><input name="ncp" type="tel" autocomplete="off" placeholder="Phone" value="${esc(d.ncp||'')}" style="flex:1 1 140px;width:auto"><input name="nce" type="email" autocomplete="off" placeholder="Email" value="${esc(d.nce||'')}" style="flex:1 1 180px;width:auto"></div></div>`}
+function tpConRead(f){const v=f.querySelector('[name=contact]').value;if(v!=='__new')return {contact:v.trim()};
+  const g=n=>(f.querySelector(`[name=${n}]`)?.value||'').trim(),name=g('ncn');if(!name){toast('Type the new contact’s name');f.querySelector('[name=ncn]')?.focus();return null}
+  return {contact:name,neu:{name,role:g('ncr'),phone:g('ncp')?fmtPhone(g('ncp')):'',email:g('nce')}}}
+function tpConClear(f){const s=f.querySelector('select.tpcon');if(s)s.value='';const b=f.querySelector('.tpnew');if(b){b.hidden=true;b.querySelectorAll('input').forEach(i=>i.value='')}}
+async function tpSaveCon(c,neu){const k=c.key,old=S.custs.find(x=>x.id===k)||{};if((old.contacts||[]).some(x=>cacNorm(x.name)===cacNorm(neu.name)))return {...old,id:k};
+  const doc={...old,name:old.name||c.name,contacts:[...(old.contacts||[]),{name:neu.name,role:neu.role||'',phone:neu.phone||'',email:neu.email||''}]};delete doc.id;await S.db.collection('customers').doc(k).set(doc);return {...doc,id:k}}
 /* ---------- edit logged touch points ---------- */
 const tpKey=(c,x)=>x._doc?'d|'+c.key+'|'+x._i:'s|'+x._sid+'|'+x._hi+'|'+(x.date||'');
 const tpIsEd=(c,x)=>S.tpEdit&&S.tpEdit.k===tpKey(c,x);
 function tpForm(c,x){const d=S.tpEdit.draft||{date:x.date||'',kind:x.kind||(x._doc?'Call':'Visit'),contact:x.contact||'',note:x.note||''},kinds=[...new Set([...TKINDS,d.kind].filter(Boolean))];
-  return `<li class="tpedit" data-tpform="${esc(S.tpEdit.k)}"><div class="tpgrid"><div><label class="l">Type</label><select name="kind">${kinds.map(k=>`<option ${k===d.kind?'selected':''}>${esc(k)}</option>`).join('')}</select></div>
-  <div><label class="l">Date</label><input type="date" name="date" value="${esc(d.date)}"></div><div><label class="l">Who</label><input name="contact" value="${esc(d.contact)}" list="cl-${esc(c.key)}"></div></div>
+  return `<li class="tpedit" data-tpform="${esc(S.tpEdit.k)}" data-ckey="${esc(c.key)}" data-cname="${esc(c.name)}"><div class="tpgrid"><div><label class="l">Type</label><select name="kind">${kinds.map(k=>`<option ${k===d.kind?'selected':''}>${esc(k)}</option>`).join('')}</select></div>
+  <div><label class="l">Date</label><input type="date" name="date" value="${esc(d.date)}"></div><div><label class="l">Contact person</label>${tpConSel(c,d.contact)}</div></div>${tpNewBox(c,d.contact==='__new'?d:null)}
   <label class="l">Note</label><textarea name="note" rows="3">${esc(d.note)}</textarea>
   <div class="row" style="gap:8px;margin-top:10px"><button type="button" class="primary small" data-tpsave="1">Save changes</button><button type="button" class="small" data-tpcancel="1">Cancel</button></div></li>`}
-$('#custs').addEventListener('input',e=>{const f=e.target.closest('[data-tpform]');if(!f||!S.tpEdit)return;const g=n=>f.querySelector(`[name=${n}]`).value;S.tpEdit.draft={date:g('date'),kind:g('kind'),contact:g('contact'),note:g('note')}},true);
-$('#custs').addEventListener('change',e=>{const f=e.target.closest('[data-tpform]');if(!f||!S.tpEdit)return;const g=n=>f.querySelector(`[name=${n}]`).value;S.tpEdit.draft={date:g('date'),kind:g('kind'),contact:g('contact'),note:g('note')}},true);
+const tpDraft=f=>{const g=n=>f.querySelector(`[name=${n}]`)?.value||'';return {date:g('date'),kind:g('kind'),contact:g('contact'),note:g('note'),ncn:g('ncn'),ncr:g('ncr'),ncp:g('ncp'),nce:g('nce')}};
+$('#custs').addEventListener('input',e=>{const f=e.target.closest('[data-tpform]');if(!f||!S.tpEdit)return;S.tpEdit.draft=tpDraft(f)},true);
+$('#custs').addEventListener('change',e=>{const f=e.target.closest('[data-tpform]');if(!f||!S.tpEdit)return;S.tpEdit.draft=tpDraft(f)},true);
+$('#custs').addEventListener('change',e=>{const sel=e.target.closest('select.tpcon');if(!sel)return;const b=sel.closest('form,[data-tpform]')?.querySelector('.tpnew');if(!b)return;b.hidden=sel.value!=='__new';if(!b.hidden)setTimeout(()=>b.querySelector('[name=ncn]').focus(),30)});
 $('#custs').addEventListener('click',async e=>{const T=e.target;
   const ed=T.closest('[data-tpedit]');if(ed){e.preventDefault();e.stopPropagation();S.tpEdit={k:ed.dataset.tpedit};render();setTimeout(()=>$('#custs [data-tpform] textarea')?.focus(),30);return}
   if(T.closest('[data-tpcancel]')){e.stopPropagation();S.tpEdit=null;render();return}
   const sv=T.closest('[data-tpsave]');if(!sv||!S.tpEdit||!S.db)return;e.stopPropagation();const f=sv.closest('[data-tpform]'),g=n=>f.querySelector(`[name=${n}]`).value.trim();
-  const v={date:g('date'),kind:g('kind'),contact:g('contact'),note:g('note')};if(!v.date){toast('Pick a date');return}
-  const p=S.tpEdit.k.split('|'),now=new Date().toISOString();sv.disabled=true;sv.textContent='Saving…';
-  try{if(p[0]==='d'){const old=S.custs.find(x=>x.id===p[1]);if(!old)throw 0;const touches=[...(old.touches||[])];touches[+p[2]]={...touches[+p[2]],...v};const doc={...old,touches};delete doc.id;await S.db.collection('customers').doc(p[1]).set(doc)}
+  const pk=tpConRead(f);if(!pk)return;const v={date:g('date'),kind:g('kind'),contact:pk.contact,note:g('note')};if(!v.date){toast('Pick a date');return}
+  const p=S.tpEdit.k.split('|'),now=new Date().toISOString();sv.disabled=true;sv.textContent='Saving…';const cu=customers().find(x=>x.key===f.dataset.ckey)||{key:f.dataset.ckey,name:f.dataset.cname||''};
+  try{const base=pk.neu?await tpSaveCon(cu,pk.neu):null;if(pk.neu)toast(pk.neu.name+' added to '+cu.name+(/s$/i.test(cu.name)?'’':'’s')+' contacts');
+    if(p[0]==='d'){const old=(base&&base.id===p[1]?base:null)||S.custs.find(x=>x.id===p[1]);if(!old)throw 0;const touches=[...(old.touches||[])];touches[+p[2]]={...touches[+p[2]],...v};const doc={...old,touches};delete doc.id;await S.db.collection('customers').doc(p[1]).set(doc)}
     else{const s=S.stops.find(x=>x.id===p[1]);if(!s)throw 0;const hist=[...(s.history||[])],hi=+p[2];if(hi>=0&&hist[hi])hist[hi]={...hist[hi],...v};else hist.push(v);
       const u={history:hist,updatedAt:now};const mx=hist.map(h=>h.date).filter(Boolean).sort().pop()||'';if(s.lastTouch===p[3]||mx>(s.lastTouch||''))u.lastTouch=mx;await S.db.collection('stops').doc(s.id).update(u)}
     S.tpEdit=null;toast('Touch point updated');render()}catch{toast('Couldn’t save that. Try again.');sv.disabled=false;sv.textContent='Save changes'}},true);
@@ -2576,7 +2596,7 @@ $('#ncEd').onsubmit=async e=>{e.preventDefault();const m=$('#ncMsg'),name=$('#n-
   if(!S.db){m.textContent='Saving isn’t available in this view.';m.hidden=false;return}
   const T=today(),cn=$('#n-cn').value.trim(),contacts=cn||$('#n-cp').value.trim()||$('#n-ce').value.trim()?[{name:cn,role:$('#n-cr').value.trim(),phone:$('#n-cp').value.trim(),email:$('#n-ce').value.trim()}]:[];
   const ev=$('#n-every').value,doc={name,rep:$('#n-rep').value,phase:$('#n-phase').value,phaseSince:T,firstCall:$('#n-first').value.trim(),secondCall:'',followEvery:ev,followStart:ev?addDays(+ev):'',notes:$('#n-notes').value.trim(),contacts,
-    touches:$('#n-log').checked?[{date:T,contact:cn,note:'First met'+($('#n-notes').value.trim()?': '+$('#n-notes').value.trim().slice(0,120):''),kind:'Meeting'}]:[],tags:[],createdAt:new Date().toISOString()};
+    touches:$('#n-log').checked?[{date:T,contact:cn,note:'First met'+($('#n-notes').value.trim()?': '+$('#n-notes').value.trim().slice(0,120):''),kind:'Meeting',...tpBy()}]:[],tags:[],createdAt:new Date().toISOString()};
   try{await S.db.collection('customers').doc(k).set(doc);$('#ncDrawer').hidden=true;S.openC.add(k);toast(name+' added');if(S.view!=='customers')show('customers');setTimeout(()=>{const d=$(`details[data-ckey="${CSS.escape(k)}"]`);d?.scrollIntoView({behavior:'smooth',block:'start'})},300)}
   catch{m.textContent='Couldn’t save. Try again.';m.hidden=false}};
 
@@ -2765,11 +2785,11 @@ async function fuMove(it,d){const now=new Date().toISOString();try{
   else if(it.src==='task')await S.db.collection('tasks').doc(it.id).update({due:d,updatedAt:now})}catch{toast('Couldn’t move it. Try again.')}}
 // log a touch point to the customer profile (site history or customer touches)
 async function logTouch({company,siteId,date,kind,contact,note,next}){const now=new Date().toISOString();
-  if(siteId){const s=S.stops.find(x=>x.id===siteId);if(s){const u={history:[...(s.history||[]),{date,kind,contact,note}],updatedAt:now};if(!s.lastTouch||date>=s.lastTouch)u.lastTouch=date;if(next!==undefined)u.nextFollow=next;await S.db.collection('stops').doc(siteId).update(u);return}}
-  const k=ckey(company);if(!company)return;const old=S.custs.find(c=>c.id===k)||{};const doc={...old,name:old.name||company,touches:[...(old.touches||[]),{date,contact,note,kind}]};delete doc.id;await S.db.collection('customers').doc(k).set(doc)}
+  if(siteId){const s=S.stops.find(x=>x.id===siteId);if(s){const u={history:[...(s.history||[]),{date,kind,contact,note,...tpBy()}],updatedAt:now};if(!s.lastTouch||date>=s.lastTouch)u.lastTouch=date;if(next!==undefined)u.nextFollow=next;await S.db.collection('stops').doc(siteId).update(u);return}}
+  const k=ckey(company);if(!company)return;const old=S.custs.find(c=>c.id===k)||{};const doc={...old,name:old.name||company,touches:[...(old.touches||[]),{date,contact,note,kind,...tpBy()}]};delete doc.id;await S.db.collection('customers').doc(k).set(doc)}
 async function fuDone(it,extra){if(!S.db||!it)return;const T=today(),kind=T2K[it.type]||'Other',note=[it.title,extra].filter(Boolean).join(': '),now=new Date().toISOString();
   try{if(it.src==='site'){const s=S.stops.find(x=>x.id===it.id);const next=it.every?nextSched(it.every,s.followStart||it.date,T):midNext(T);
-      await S.db.collection('stops').doc(it.id).update({history:[...(s.history||[]),{date:T,kind,contact:it.contact,note}],lastTouch:T,nextFollow:next,followTitle:'',followNote:'',updatedAt:now});toast(`Done. Next follow-up ${fmt(next)}.`)}
+      await S.db.collection('stops').doc(it.id).update({history:[...(s.history||[]),{date:T,kind,contact:it.contact,note,...tpBy()}],lastTouch:T,nextFollow:next,followTitle:'',followNote:'',updatedAt:now});toast(`Done. Next follow-up ${fmt(next)}.`)}
     else if(it.src==='cust'){await logTouch({company:it.company,date:T,kind,contact:it.contact,note});toast('Done and logged on '+it.company)}
     else if(it.src==='plan'){await logTouch({company:it.company,siteId:it.siteId,date:T,kind,contact:it.contact,note});
       if(it.every){let d=addDays(+it.every,it.date);while(d<=T)d=addDays(+it.every,d);await S.db.collection('followups').doc(it.id).update({date:d,lastDone:T,updatedAt:now});toast(`Done. Next one ${fmt(d)}.`)}
@@ -2982,7 +3002,7 @@ async function setGC(el){if(!S.db)return;const ids=el.dataset.gcset.split(','),p
     toast(pick?`${S.stops.find(x=>x.id===pick)?.company} marked as the GC`:'GC cleared')}catch{toast('Couldn’t save that. Try again.')}}
 async function inlineSave(el){const id=el.dataset.id,f=el.dataset.inl,v=el.value.trim(),s=S.stops.find(x=>x.id===id);if(!s||!S.db)return;if((s[f]||'')===v)return;
   const u={[f]:v,updatedAt:new Date().toISOString()};let extra='';
-  if(f==='lastTouch'&&v){if(!(s.history||[]).some(h=>h.date===v))u.history=[...(s.history||[]),{date:v,kind:'Visit',contact:s.contactName||'',note:''}];
+  if(f==='lastTouch'&&v){if(!(s.history||[]).some(h=>h.date===v))u.history=[...(s.history||[]),{date:v,kind:'Visit',contact:s.contactName||'',note:'',...tpBy()}];
     if(!s.lastTouch||v>=s.lastTouch){const nf=s.followEvery?nextSched(s.followEvery,s.followStart,v):(s.nextFollow&&s.nextFollow>v?s.nextFollow:'');if(nf&&nf!==s.nextFollow){u.nextFollow=nf;extra=` Next follow-up ${fmt(nf)}.`}}}
   try{await S.db.collection('stops').doc(id).update(u);toast(({rep:'Rep',lastTouch:'Last touch',nextFollow:'Follow-up',firstCall:'First call',secondCall:'Second call',rentalCo:'Rental companies'}[f]||'Change')+' saved.'+extra)}catch{toast('Couldn’t save that. Try again.');el.value=s[f]||''}}
 document.addEventListener('change',e=>{const id=e.target.dataset?.route;if(!id)return;e.target.checked?S.route.add(id):S.route.delete(id);render()});
@@ -3009,7 +3029,7 @@ document.addEventListener('submit',e=>{const f=e.target.closest('[data-repsave]'
 /* ---------- quick log ---------- */
 async function quickLog(id,kind){const s=S.stops.find(x=>x.id===id);if(!s||!S.db)return;const t=today();
   const next=s.followEvery?nextSched(s.followEvery,s.followStart,t):(s.nextFollow&&s.nextFollow>t?s.nextFollow:addDays(14));
-  const history=[...(s.history||[]),{date:t,kind,contact:s.contactName||'',note:''}];
+  const history=[...(s.history||[]),{date:t,kind,contact:s.contactName||'',note:'',...tpBy()}];
   try{await S.db.collection('stops').doc(id).update({history,lastTouch:t,nextFollow:next,updatedAt:new Date().toISOString()});toast(`${kind} logged for ${s.company}. Next follow-up ${fmt(next)}.`);if(S.editing===id){$('#f-lastTouch').value=t;$('#f-nextFollow').value=next}}catch{toast('Couldn’t log that')}}
 
 /* ---------- dictation ---------- */
@@ -3162,7 +3182,7 @@ $('#ed').onsubmit=async e=>{e.preventDefault();const msg=$('#edMsg');
       finally{sb.disabled=false;sb.textContent='Save'}}}
   const d={};FIELDS.forEach(f=>{const el=$('#f-'+f);d[f]=el?el.value.trim():''});
   const prev=S.editing?S.stops.find(x=>x.id===S.editing):null,hist=[...(prev?.history||[])];
-  if(d.lastTouch&&!hist.some(h=>h.date===d.lastTouch)){const line=(d.notes.split('\n').find(l=>l.startsWith(d.lastTouch+':'))||'').slice(d.lastTouch.length+1).trim();hist.push({date:d.lastTouch,contact:d.contactName,note:line})}
+  if(d.lastTouch&&!hist.some(h=>h.date===d.lastTouch)){const line=(d.notes.split('\n').find(l=>l.startsWith(d.lastTouch+':'))||'').slice(d.lastTouch.length+1).trim();hist.push({date:d.lastTouch,contact:d.contactName,note:line,...tpBy()})}
   if(prev&&(prev.status||'Active')!==d.status)hist.push({date:today(),kind:`Status: ${STL[prev.status||'Active']} → ${STL[d.status]}`,note:''});
   const pc=[...(prev?.pastContacts||[])];if(prev?.contactName&&prev.contactName!==d.contactName)pc.push({name:prev.contactName,phone:prev.contactPhone||'',email:prev.contactEmail||'',until:today()});
   Object.assign(d,{history:hist,pastContacts:pc,tags:S.edTags,photos:S.edPhotos,lat:pin?pin.lat:'',lng:pin?pin.lng:'',updatedAt:new Date().toISOString(),createdAt:prev?.createdAt||new Date().toISOString()});
@@ -3353,7 +3373,7 @@ $('#btAdd').onclick=async()=>{const sel=B.items.map((x,i)=>[x,i]).filter(([x])=>
     const flags=btFlags(it,i).filter(([k])=>k==='bad'||k==='warn').map(([,t])=>t).filter(t=>!/^Same as stop/.test(t));
     const m=it.mode==='visit'?btMatch(it):null,c=customers().find(x=>x.key===ckey(it.company)),dd=c?.doc||{};
     const next=dd.followEvery?nextSched(dd.followEvery,dd.followStart||it.date,it.date)||midNext(it.date):midNext(it.date);
-    const h={date:it.date,kind:'Visit',contact:it.contactName,note:it.notes};
+    const h={date:it.date,kind:'Visit',contact:it.contactName,note:it.notes,...tpBy()};
     if(m){const u={history:[...(m.history||[]),h],updatedAt:now};if(!m.lastTouch||it.date>=m.lastTouch){u.lastTouch=it.date;u.nextFollow=m.followEvery?nextSched(m.followEvery,m.followStart||it.date,it.date):next}
       if(it.notes)u.notes=((m.notes||'')+(m.notes?'\n':'')+it.date+': '+it.notes);if(photos.length)u.photos=[...(m.photos||[]),...photos];
       ['contactName','contactPhone','contactEmail','onsite','scope','firstCall','secondCall','rentalCo'].forEach(k=>{if(it[k]&&!m[k])u[k]=it[k]});
@@ -3453,7 +3473,7 @@ async function swSaveCust(el){const card=el.closest('[data-swc]');if(!card||!S.d
   if(f==='company'&&!v){toast('The customer name can’t be blank');el.value=s.company||'';return}
   const now=new Date().toISOString(),u={[f]:v,updatedAt:now};let extra='';
   if(f==='company'){const c=customers().find(x=>x.key===ckey(v));if(c&&c.name!==v&&c.name.toLowerCase()===v.toLowerCase()){v=c.name;u.company=v;el.value=v}}
-  if(f==='lastTouch'&&v){if(!(s.history||[]).some(h=>h.date===v))u.history=[...(s.history||[]),{date:v,kind:'Visit',contact:s.contactName||'',note:''}];
+  if(f==='lastTouch'&&v){if(!(s.history||[]).some(h=>h.date===v))u.history=[...(s.history||[]),{date:v,kind:'Visit',contact:s.contactName||'',note:'',...tpBy()}];
     if(!s.lastTouch||v>=s.lastTouch){const nf=s.followEvery?nextSched(s.followEvery,s.followStart,v):(s.nextFollow&&s.nextFollow>v?s.nextFollow:'');if(nf&&nf!==s.nextFollow){u.nextFollow=nf;extra=` Next follow-up ${fmt(nf)}.`}}}
   if(f==='status')u.history=[...(s.history||[]),{date:today(),kind:`Status: ${STL[s.status||'Active']} → ${STL[v]}`,note:''}];
   if(f==='contactName'&&s.contactName)u.pastContacts=[...(s.pastContacts||[]),{name:s.contactName,phone:s.contactPhone||'',email:s.contactEmail||'',until:today()}];
@@ -3470,7 +3490,7 @@ async function swAdd(f){const msg=$('#swAddMsg'),co=f.co.value.trim(),m=swMember
   const c=customers().find(x=>x.key===ckey(co)),name=c?c.name:co;if(m.some(x=>ckey(x.company)===ckey(name))){msg.textContent=name+' is already on this site.';msg.classList.add('warn');return}
   const now=new Date().toISOString(),t=today(),pinS=m.find(hasPin),d={};FIELDS.forEach(k=>d[k]='');
   Object.assign(d,{company:name,address:siteVal(m,'address'),status:'Active',rep:c?.rep||'',firstCall:c?.doc?.firstCall||'',secondCall:c?.doc?.secondCall||'',contactName:f.cn.value.trim(),contactPhone:f.cp.value.trim(),lastTouch:t,nextFollow:midNext(t),
-    history:[{date:t,kind:'Visit',contact:f.cn.value.trim(),note:''}],pastContacts:[],tags:[],photos:[],lat:pinS?+pinS.lat:'',lng:pinS?+pinS.lng:'',createdAt:now,updatedAt:now});
+    history:[{date:t,kind:'Visit',contact:f.cn.value.trim(),note:'',...tpBy()}],pastContacts:[],tags:[],photos:[],lat:pinS?+pinS.lat:'',lng:pinS?+pinS.lng:'',createdAt:now,updatedAt:now});
   SITEF.forEach(k=>d[k]=siteVal(m,k));
   try{const ref=S.db.collection('stops').doc();await ref.set(d);S.sw.ids.push(ref.id);
     if(f.gc.checked){for(const x of m)if(x.isGC)await S.db.collection('stops').doc(x.id).update({isGC:false,updatedAt:now});await S.db.collection('stops').doc(ref.id).update({isGC:true,updatedAt:now})}
