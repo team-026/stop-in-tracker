@@ -1697,7 +1697,7 @@ body.swopen{overflow:hidden}
 .attnonly .attnring{left:3px;top:3px}.attnonly .attnflag{left:0;top:-4px;width:30px;text-align:center;font-size:24px;line-height:30px}.attnonly .pincount{left:auto;right:-8px;top:-8px}
 @keyframes attnpulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
 @media(prefers-reduced-motion:reduce){.attnring{animation:none;transform:scale(1.6);opacity:.5}}
-.swcon{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.swcon label{font-size:13px;color:var(--muted);flex:0 0 auto}.swcon input{flex:1 1 180px;width:auto;min-width:0}.swcon a{flex:0 0 auto}
+.swcon{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.swmini .swcon input{flex:0 1 210px;padding:6px 12px;font-size:14px;min-height:0;height:34px;border-radius:999px}.swmini .swcon a.btn{padding:5px 10px}.swmini .gctog{padding:4px 10px;font-size:13px}.swmini .gctog input{width:16px;height:16px}.swcon label{font-size:13px;color:var(--muted);flex:0 0 auto}.swcon input{flex:1 1 180px;width:auto;min-width:0}.swcon a{flex:0 0 auto}
 .swnewcon{margin-top:8px;padding:10px 12px;border:1.5px dashed var(--border);border-radius:14px;background:#fff}
 .swtagl .tag{display:inline-flex;align-items:center;gap:2px}.swtagl .tag button{all:unset;cursor:pointer;padding:0 4px 0 6px;font-weight:700;opacity:.7}
 .swtagsel{background-color:#fff!important;border:1px dashed var(--border)!important;color:var(--muted)}
@@ -3481,13 +3481,10 @@ const swOpt=(v,l,cur)=>`<option value="${esc(v)}" ${String(cur??'')===String(v)?
 function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
   const bg=bigGap(x);
   return `<div class="swc swmini${x.isGC?' gc':''}${bg?' gap':''}" data-swc="${id}">
-    <div class="swchd"><a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company||'Company unknown')}<small>Profile ›</small></a>${x.isGC?'<span class="gcb">GC</span>':''}${bg?`<span class="gapb">⚠ ${gaps(x).length} missing</span>`:''}<select class="pill pillsel ${esc(x.status||'Active')}" data-cf="status" aria-label="Status for ${esc(x.company||'this customer')}">${Object.entries(STL).map(([a,l])=>swOpt(a,l,x.status||'Active')).join('')}</select>
+    <div class="swchd"><a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company||'Company unknown')}<small>Profile ›</small></a>${x.isGC?'<span class="gcb">GC</span>':''}${bg?`<span class="gapb" title="Missing: ${esc(gaps(x).join(', '))}">⚠ ${gaps(x).length} missing</span>`:''}
       <label class="gctog"><input type="checkbox" data-swgc="${id}" ${x.isGC?'checked':''}> GC</label></div>
     <div class="swcon"><label for="swcon-${id}">Site contact</label><input id="swcon-${id}" data-swcon="${id}" value="${esc(x.contactName||'')}" placeholder="Type to search their contacts" autocomplete="off" enterkeyhint="search">${x.contactPhone?`<a class="btn small" href="tel:${esc(String(x.contactPhone).replace(/[^\d+]/g,''))}">📞 ${esc(fmtPhone(x.contactPhone))}</a>`:''}</div>
     <div class="swnewcon" data-swnewcon="${id}" hidden></div>
-    <div class="swline">${x.rep?repChip(x.rep):''}<span>Next <b class="${od?'over':''}">${esc(x.nextFollow?rel(x.nextFollow):'not set')}</b></span></div>
-    ${bg?`<div class="gapline">⚠ Missing: <b>${esc(gaps(x).join(', '))}</b></div>`:''}${x.check?`<div class="chkline${bg?' red':''}">⚠ ${esc(x.check)}</div>`:''}
-    <div class="swline swtagl">${(x.tags||[]).map(t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}">${esc(t)}<button type="button" data-swtagrm="${esc(t)}" aria-label="Remove tag ${esc(t)}">×</button></span>`).join('')}<select class="pill pillsel swtagsel" data-swtagadd="${id}" aria-label="Add a tag to ${esc(x.company||'this customer')}"><option value="">+ Tag</option>${TAGL().filter(t=>!(x.tags||[]).includes(t)).map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}<option value="__newtag">+ New tag…</option></select></div>
     <div class="swcacts"><button type="button" class="small" data-swfull="${id}">✏️ Edit customer’s info</button><span class="sp"></span><button type="button" class="small danger" data-swdel="${id}">Remove from site</button></div>
   </div>`}
 function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();return}
