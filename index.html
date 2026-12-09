@@ -1741,6 +1741,16 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .swc.gc{background:#fff}
 .swsite{border-top:1px solid #d9d6cc}
 @media(max-width:640px){.swsec{padding:12px}}
+/* condensed Site details boxes */
+#swBox .swgrid.swdet{grid-template-columns:repeat(12,minmax(0,1fr));gap:0 10px}
+#swBox .swdet>.h{grid-column:span 6}#swBox .swdet>.q{grid-column:span 3}#swBox .swdet>.full{grid-column:1/-1}
+#swBox .swdet label.l{font-size:12px!important;margin:7px 0 2px}
+#swBox .swdet>.h>input,#swBox .swdet>.q>input,#swBox .swdet>.h>select,#swBox .swdet .swpin input{height:30px;padding:3px 10px;font-size:13.5px;border-radius:10px}
+#swBox .swdet .swpin{gap:6px}#swBox .swdet .swpin button,#swBox .swdet .swpinb button{padding:3px 9px;font-size:12px;min-height:0}
+#swBox .swdet .swpinb{margin-top:4px;gap:5px}
+#swBox .swdet select[data-swmore]{height:28px;padding:2px 10px;font-size:13px;margin-top:6px!important}
+#swBox .swdet .swmsg:empty{display:none}
+@media(max-width:640px){#swBox .swgrid.swdet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}#swBox .swdet>.h,#swBox .swdet>.full{grid-column:1/-1}#swBox .swdet>.q{grid-column:span 1}}
 /* missing info: red highlight */
 .gapb{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#c62828;color:#fff;white-space:nowrap;line-height:1.5}
 .scard.gap,details.cust.gap{border:2px solid #e0574f!important;background:#fff4f3}
@@ -3496,16 +3506,16 @@ function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();
     <label class="attntog swattn"><input type="checkbox" data-swattn="1" ${siteAttnOn(m)?'checked':''}> 🚩 Site needs attention <span class="muted">${siteAttnOn(m)&&siteAttnSince(m)?'(flagged '+esc(fmt(siteAttnSince(m)))+')':'(shows on Today and flags the pin on the map)'}</span></label>
     <div class="swacts"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">🚗 Directions</a><a class="btn small" href="${esc(gSat(lead))}" target="_blank" rel="noopener">🛰 Satellite</a>${pinS?'<button type="button" class="small" data-swmap="1">Show on map</button>':''}<label class="btn small" style="gap:6px"><input type="checkbox" data-swroute="1" ${m.some(x=>S.route.has(x.id))?'checked':''} style="width:16px;height:16px;margin:0"> In today’s route</label></div>
     <section class="swsec"><h3>Site details</h3><div class="swhint">Shared by every customer on this site. Changes save as you go.</div>
-      <div class="swgrid">
-        <div class="full"><label class="l" for="sw-address">Address</label><input id="sw-address" data-sf="address" value="${sv('address')}" placeholder="Street, town" autocomplete="off"></div>
-        <div class="full"><label class="l" for="sw-siteName">Site name <span class="muted">(optional)</span></label><input id="sw-siteName" data-sf="siteName" value="${sv('siteName')}" placeholder="e.g. Georgetown South, Phase 2" autocomplete="off"></div>
-        <div class="full">${swScHtml(m)}</div>
-        <div class="full"><label class="l" for="sw-pin">Map pin</label><div class="swpin"><input id="sw-pin" data-sf="pin" value="${pinS?esc(pinS.lat+', '+pinS.lng):''}" placeholder="Paste lat, lng or a Google Maps link" autocomplete="off"><button type="button" class="small" data-swloc="1">📍 I’m here</button></div>
+      <div class="swgrid swdet">
+        <div class="h"><label class="l" for="sw-address">Address</label><input id="sw-address" data-sf="address" value="${sv('address')}" placeholder="Street, town" autocomplete="off"></div>
+        <div class="h"><label class="l" for="sw-siteName">Site name <span class="muted">(optional)</span></label><input id="sw-siteName" data-sf="siteName" value="${sv('siteName')}" placeholder="e.g. Georgetown South, Phase 2" autocomplete="off"></div>
+        <div class="h">${swScHtml(m)}</div>
+        <div class="h"><label class="l" for="sw-pin">Map pin</label><div class="swpin"><input id="sw-pin" data-sf="pin" value="${pinS?esc(pinS.lat+', '+pinS.lng):''}" placeholder="Paste lat, lng or a Google Maps link" autocomplete="off"><button type="button" class="small" data-swloc="1">📍 I’m here</button></div>
           <div class="swpinb"><button type="button" class="small" data-swpick="1">Pick on map</button><button type="button" class="small" data-swgeo="1">Pin from address</button><button type="button" class="small" data-swrev="1">Address from pin</button></div><div class="swmsg${S.sw.msg&&S.sw.msg.warn?' warn':''}" id="swGeoMsg" aria-live="polite">${esc(S.sw.msg?S.sw.msg.t:'')}</div></div>
-        <div class="c3"><label class="l" for="sw-siteAcct">Site account #</label><input id="sw-siteAcct" data-sf="siteAcct" value="${sv('siteAcct')}" placeholder="e.g. 104522" autocomplete="off"></div>
-        <div class="c3"><label class="l" for="sw-budget">Project budget</label><input id="sw-budget" data-sf="budget" value="${sv('budget')}" inputmode="decimal" placeholder="e.g. 2.5M" autocomplete="off"><div class="swmsg" id="swBudTxt">${siteVal(m,'budget')?esc(budgetTxt(siteVal(m,'budget'))):''}</div></div>
-        <div class="m1"><label class="l" for="sw-startDate">Start date</label><input id="sw-startDate" data-sf="startDate" type="date" value="${sv('startDate')}"></div>
-        <div class="m1"><label class="l" for="sw-endDate">End date</label><input id="sw-endDate" data-sf="endDate" type="date" value="${sv('endDate')}"></div>
+        <div class="q"><label class="l" for="sw-siteAcct">Site account #</label><input id="sw-siteAcct" data-sf="siteAcct" value="${sv('siteAcct')}" placeholder="e.g. 104522" autocomplete="off"></div>
+        <div class="q"><label class="l" for="sw-budget">Project budget</label><input id="sw-budget" data-sf="budget" value="${sv('budget')}" inputmode="decimal" placeholder="e.g. 2.5M" autocomplete="off"><div class="swmsg" id="swBudTxt">${siteVal(m,'budget')?esc(budgetTxt(siteVal(m,'budget'))):''}</div></div>
+        <div class="q"><label class="l" for="sw-startDate">Start date</label><input id="sw-startDate" data-sf="startDate" type="date" value="${sv('startDate')}"></div>
+        <div class="q"><label class="l" for="sw-endDate">End date</label><input id="sw-endDate" data-sf="endDate" type="date" value="${sv('endDate')}"></div>
         <div class="full"><label class="l" for="sw-siteNotes">Site notes</label><textarea id="sw-siteNotes" data-sf="siteNotes" placeholder="Anything about the whole site: gate code, phases, parking, who runs it">${sv('siteNotes')}</textarea></div>
       </div></section>
     <section class="swsec"><div class="swsech"><h3>Customers on site (${m.length})</h3>${ad?'':'<button type="button" class="small primary" data-swadd="1">+ Add a customer</button>'}</div>
