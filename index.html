@@ -1858,6 +1858,11 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .swvcon select{height:32px;padding:3px 10px;font-size:13.5px}
 .swvlist{margin-top:6px}
 @media(max-width:640px){#swBox .swtabs{display:grid;grid-template-columns:1fr 1fr;gap:0}#swBox .swtabs button{padding:7px 4px}}
+
+/* contact role manager */
+.rmrow{flex-wrap:nowrap}.rmrow .rmname{flex:1 1 auto;min-width:0;height:34px;padding:4px 10px}.rmrow .muted{flex:0 0 auto;font-size:12.5px}.rmrow button{flex:0 0 auto}
+#roleMgr{z-index:3200}
+.crow[hidden]{display:none}
 </style>
 
 <datalist id="tagList"></datalist><datalist id="rentList"><option>Unknown</option><option>Stephensons</option><option>United Rentals</option><option>Sunbelt</option><option>Cooper</option><option>Battlefield</option><option>Herc</option><option>RS Bulk Propane</option><option>Super Saver</option><option>Owns equipment</option></datalist>
@@ -1977,7 +1982,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 
   <!-- CUSTOMERS -->
   <section class="wrap" data-v="customers" hidden>
-    <div class="filters"><input id="cq" type="search" placeholder="Search customers, contacts, sites" aria-label="Search customers"><select id="cRep" aria-label="Rep"></select><select id="cTag" aria-label="Tag"></select><select id="cPhase" aria-label="Relationship phase"></select><button type="button" id="tagMgrBtn" style="flex:0 0 auto">🏷 Manage tags</button><select id="cSort" aria-label="Sort"><option value="name">A to Z</option><option value="next">Next follow-up</option><option value="last">Most recent touch</option><option value="phase">Relationship phase</option></select></div>
+    <div class="filters"><input id="cq" type="search" placeholder="Search customers, contacts, sites" aria-label="Search customers"><select id="cRep" aria-label="Rep"></select><select id="cTag" aria-label="Tag"></select><select id="cPhase" aria-label="Relationship phase"></select><button type="button" id="tagMgrBtn" style="flex:0 0 auto">🏷 Manage tags</button><button type="button" id="roleMgrBtn" style="flex:0 0 auto">👷 Contact roles</button><select id="cSort" aria-label="Sort"><option value="name">A to Z</option><option value="next">Next follow-up</option><option value="last">Most recent touch</option><option value="phase">Relationship phase</option></select></div>
     <div class="card pad" id="tagMgr" hidden style="margin-bottom:14px"></div>
     <div class="custadd"><button type="button" class="primary" id="addCustBtn">+ Add customer</button></div>
     <div id="custs"></div>
@@ -2185,7 +2190,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <label class="l">Subcontractors <span class="muted">(optional)</span></label><div id="q-subs"></div><button type="button" class="small" id="qSubAdd" style="margin-top:6px">+ Add another subcontractor</button>
     <label class="l" for="q-con">Site contact <span class="muted">(optional)</span></label><select id="q-con"></select>
     <div class="swnewcon" id="q-newcon" hidden><div class="hint" style="margin:0 0 6px">New site contact. Only the name is needed.</div>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><input id="q-cn" autocomplete="off" placeholder="Name" style="flex:1 1 150px;width:auto"><input id="q-cr" autocomplete="off" placeholder="Role, e.g. Site super" style="flex:1 1 140px;width:auto"><input id="q-cp" type="tel" autocomplete="off" placeholder="Phone" style="flex:1 1 140px;width:auto"><input id="q-ce" type="email" autocomplete="off" placeholder="Email" style="flex:1 1 180px;width:auto"></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><input id="q-cn" autocomplete="off" placeholder="Name" style="flex:1 1 150px;width:auto"><select id="q-cr" class="crsel" data-def="1" aria-label="Role" style="flex:1 1 140px;width:auto"></select><input id="q-cp" type="tel" autocomplete="off" placeholder="Phone" style="flex:1 1 140px;width:auto"><input id="q-ce" type="email" autocomplete="off" placeholder="Email" style="flex:1 1 180px;width:auto"></div>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="muted" style="font-size:13px">Works for</span><select id="q-cco" style="flex:1 1 180px;width:auto"></select><input id="q-coco" autocomplete="off" placeholder="Company name" hidden style="flex:1 1 180px;width:auto"></div></div>
     <div id="q-more"></div><button type="button" class="small" id="qMoreAdd" style="margin-top:6px">+ Add another site contact</button>
     <label class="l" for="q-note">Quick note <span class="muted">(optional)</span></label><div class="withmic"><input id="q-note" autocomplete="off" placeholder="e.g. Foundation going in, 2 excavators"><button type="button" class="mic" data-mic="q-note" aria-label="Say a note" hidden>🎤</button></div>
@@ -2195,6 +2200,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <div class="formacts"><button class="primary" type="submit" id="qsSave">Save</button><button type="button" id="qsMore">Save + add another</button><span style="flex:1"></span><button type="button" id="qsCancel">Close</button></div>
   </form>
 </div>
+<div class="stmgr" id="roleMgr" hidden role="dialog" aria-modal="true" aria-labelledby="rmHd"><div class="stmbox" id="roleMgrBox"></div></div>
 <div class="stmgr" id="statMgr" hidden role="dialog" aria-modal="true" aria-labelledby="stmHd"><div class="stmbox" id="statMgrBox"></div></div>
 <div class="drawer" id="ncDrawer" hidden>
   <form id="ncEd" novalidate>
@@ -2204,7 +2210,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <div id="n-dup" class="hint" hidden></div>
     <div class="sect">Contact</div>
     <div class="half"><label class="l" for="n-cn">Name</label><input id="n-cn" autocomplete="off"></div>
-    <div class="half"><label class="l" for="n-cr">Role</label><input id="n-cr" autocomplete="off" placeholder="e.g. Site super, PM, Owner"></div>
+    <div class="half"><label class="l" for="n-cr">Role</label><select id="n-cr" class="crsel" data-def="1"></select></div>
     <div class="half"><label class="l" for="n-cp">Phone</label><input id="n-cp" type="tel" autocomplete="off"></div>
     <div class="half"><label class="l" for="n-ce">Email</label><input id="n-ce" type="email" autocomplete="off"></div>
     <div class="sect">Account</div>
@@ -2526,7 +2532,7 @@ const ctagBox=c=>`<div class="cddh">Customer tags<button type="button" class="sm
 async function saveCTags(w,fn){if(!S.db)return;const k=w.dataset.ctags,old=S.custs.find(x=>x.id===k)||{},tags=fn([...(old.tags||[])]);const doc={...old,name:old.name||w.dataset.cname,tags};delete doc.id;
   try{await S.db.collection('customers').doc(k).set(doc);toast('Tags saved')}catch{toast('Couldn’t save tags. Try again.')}}
 const TKINDS=['Visit','Call','Email','Text','Meeting','Other'];
-const contactRow=(p={},siteId,site)=>`<div class="crow"${siteId?` data-site="${esc(siteId)}"`:''}>${siteId?`<div class="sitelbl">Site contact · ${esc(site||'')}</div>`:''}<input name="cn" value="${esc(p.name||'')}" placeholder="Name" aria-label="Name"><input name="cr" value="${esc(siteId?'Site contact':p.role||'')}" placeholder="Role" aria-label="Role" ${siteId?'disabled':''}><input name="cp" type="tel" value="${esc(fmtPhone(p.phone||''))}" placeholder="Phone" aria-label="Phone"><input name="ce" type="email" value="${esc(p.email||'')}" placeholder="Email" aria-label="Email">${siteId?'<span></span>':'<button type="button" class="ghost" data-crm="1" aria-label="Remove contact">✕</button>'}</div>`;
+const contactRow=(p={},siteId,site)=>`<div class="crow"${siteId?` data-site="${esc(siteId)}"`:''}>${siteId?`<div class="sitelbl">Site contact · ${esc(site||'')}</div>`:''}<input name="cn" value="${esc(p.name||'')}" placeholder="Name" aria-label="Name">${crSel('name="cr" aria-label="Role"',(siteId||p.name||p.phone||p.email)?(p.role||''):null)}<input name="cp" type="tel" value="${esc(fmtPhone(p.phone||''))}" placeholder="Phone" aria-label="Phone"><input name="ce" type="email" value="${esc(p.email||'')}" placeholder="Email" aria-label="Email">${siteId?'<button type="button" class="ghost" data-crm="site" aria-label="Remove this site contact" title="Remove this site contact">✕</button>':'<button type="button" class="ghost" data-crm="1" aria-label="Remove contact">✕</button>'}</div>`;
 async function saveTagLib(list){if(!S.db)return;try{await S.db.collection('settings').doc('tags').set({list,updatedAt:new Date().toISOString()})}catch{toast('Couldn’t save the tag list')}}
 function drawTagMgr(){const box=$('#tagMgr');if(box.hidden)return;const cs=customers();const n=t=>cs.filter(c=>c.ctags.includes(t)).length+S.stops.filter(s=>(s.tags||[]).includes(t)).length;
   box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Your tags</h2><button type="button" class="small ghost" id="tagMgrClose">Done</button></div>
@@ -2573,7 +2579,7 @@ function rCust(){drawTagMgr();
   if(!S.loaded){$('#custs').innerHTML='<div class="card empty"><b>Loading…</b></div>';return}
   if(!list.length){$('#custs').innerHTML='<div class="card empty"><b>No customers to show</b>Customers appear as you add stops.</div>';return}
   const card=c=>{const d=c.doc,od=c.next&&c.next<today(),cur=[],past=[],seen=new Set();
-    c.sites.forEach(s=>{if(s.contactName&&!seen.has(s.contactName)){seen.add(s.contactName);cur.push({name:s.contactName,phone:s.contactPhone,email:s.contactEmail,site:s.address||s.company||'',siteId:s.id})}(s.pastContacts||[]).forEach(p=>past.push(p))});
+    c.sites.forEach(s=>{if(s.contactName&&!seen.has(s.contactName)){seen.add(s.contactName);cur.push({name:s.contactName,phone:s.contactPhone,email:s.contactEmail,role:s.contactRoleFor===s.contactName?(s.contactRole||''):((c.doc?.contacts||[]).find(x=>cacNorm(x.name)===cacNorm(s.contactName))?.role||(cacNorm(s.siteCon)===cacNorm(s.contactName)?s.siteConRole||'':'')),site:s.address||s.company||'',siteId:s.id})}(s.pastContacts||[]).forEach(p=>past.push(p))});
     const ini=c.name.split(/\s+/).filter(w=>/[a-z0-9]/i.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
     const gS=c.sites.filter(bigGap),ctab=S.cTab.get(c.key)||'touch';
     return `<details class="card cust${gS.length?' gap':''}" data-ckey="${esc(c.key)}" ${S.openC.has(c.key)?'open':''}><summary>
@@ -2653,7 +2659,7 @@ $('#custs').addEventListener('click',async e=>{const T=e.target;
   const ta=T.closest('[data-ctagadd]');if(ta){const t=ta.dataset.ctagadd;saveCTags(ta.closest('[data-ctags]'),a=>a.includes(t)?a:[...a,t]);return}
   const tr=T.closest('[data-ctagrm]');if(tr){const t=tr.dataset.ctagrm;saveCTags(tr.closest('[data-ctags]'),a=>a.filter(x=>x!==t));return}
   if(T.closest('[data-addcontact]')){const f=T.closest('form');f.querySelector('.contacts').insertAdjacentHTML('beforeend',contactRow());f.querySelector('.nocont')?.remove();f.dataset.dirty='1';f.querySelector('.contacts .crow:last-child [name=cn]').focus();return}
-  const rm=T.closest('[data-crm]');if(rm){const f=rm.closest('form');rm.closest('.crow').remove();f.dataset.dirty='1';return}
+  const rm=T.closest('[data-crm]');if(rm){const f=rm.closest('form'),row=rm.closest('.crow');if(rm.dataset.crm==='site'){row.querySelectorAll('[name=cn],[name=cp],[name=ce]').forEach(i=>i.value='');row.hidden=true;f.dataset.dirty='1';toast('Site contact removed. Press Save changes to keep it.');return}row.remove();f.dataset.dirty='1';return}
   const sd=T.closest('[data-sdel]');if(sd&&S.db){if(!sd.dataset.armed){sd.dataset.armed='1';sd.textContent='Tap again to remove';return}
     const s=S.stops.find(x=>x.id===sd.dataset.sdel);if(!s)return;const hist=[...(s.history||[])],hi=+sd.dataset.hi,date=sd.dataset.date;if(hi>=0)hist.splice(hi,1);
     const u={history:hist,updatedAt:new Date().toISOString()};if(date&&s.lastTouch===date&&!hist.some(h=>h.date===date))u.lastTouch=hist.map(h=>h.date).filter(Boolean).sort().pop()||'';
@@ -2677,6 +2683,7 @@ $('#custs').addEventListener('submit',async e=>{e.preventDefault();if(!S.db)retu
         const r=rows.find(x=>x.siteId===s.id);if(r&&(r.name!==(s.contactName||'')||r.phone!==(s.contactPhone||'')||r.email!==(s.contactEmail||''))){
           if(s.contactName&&r.name!==s.contactName)u.pastContacts=[...(s.pastContacts||[]),{name:s.contactName,phone:s.contactPhone||'',email:s.contactEmail||'',until:today()}];
           Object.assign(u,{contactName:r.name,contactPhone:r.phone,contactEmail:r.email})}
+        if(r){const want=r.name?r.role:'',had=s.contactRoleFor===s.contactName?(s.contactRole||''):null;if(want!==had||(r.name||'')!==(s.contactRoleFor||'')){u.contactRole=want;u.contactRoleFor=r.name||''}}
         if(Object.keys(u).length){u.updatedAt=new Date().toISOString();await S.db.collection('stops').doc(s.id).update(u)}}
       delete f.dataset.dirty;toast('Saved')}catch{toast('Couldn’t save. Try again.')}}
   if(f.dataset.ctouch){const k=f.dataset.ctouch,date=f.elements.date.value;if(!date){toast('Pick a date');return}
@@ -2704,11 +2711,11 @@ function tpBy(){const m=myProf(),n=(m&&m.name||'').trim(),em=window.__cloud?.myE
 function tpConSel(c,cur){const L=conList({company:c.name}),cn=cacNorm(cur||''),isNew=cur==='__new',has=!cur||isNew||L.some(x=>cacNorm(x.name)===cn);
   return `<select name="contact" class="tpcon"><option value="">No one picked</option>${L.map(x=>`<option value="${esc(x.name)}" ${!isNew&&cn&&cacNorm(x.name)===cn?'selected':''}>${esc(x.name)}${x.role?' · '+esc(x.role):''}</option>`).join('')}${has?'':`<option value="${esc(cur)}" selected>${esc(cur)}</option>`}<option value="__new" ${isNew?'selected':''}>+ New contact…</option></select>`}
 function tpNewBox(c,d){d=d||{};return `<div class="swnewcon tpnew" ${d.ncn!==undefined?'':'hidden'}><div class="hint" style="margin:0 0 6px">New contact for ${esc(c.name)}. Only the name is needed. It’s saved to their contacts.</div>
-  <div class="row" style="gap:8px;flex-wrap:wrap"><input name="ncn" autocomplete="off" placeholder="Name" value="${esc(d.ncn||'')}" style="flex:1 1 150px;width:auto"><input name="ncr" autocomplete="off" placeholder="Role, e.g. Site super" value="${esc(d.ncr||'')}" style="flex:1 1 140px;width:auto"><input name="ncp" type="tel" autocomplete="off" placeholder="Phone" value="${esc(d.ncp||'')}" style="flex:1 1 140px;width:auto"><input name="nce" type="email" autocomplete="off" placeholder="Email" value="${esc(d.nce||'')}" style="flex:1 1 180px;width:auto"></div></div>`}
+  <div class="row" style="gap:8px;flex-wrap:wrap"><input name="ncn" autocomplete="off" placeholder="Name" value="${esc(d.ncn||'')}" style="flex:1 1 150px;width:auto">${crSel('name="ncr" aria-label="Role" style="flex:1 1 140px;width:auto"',d.ncr??null)}<input name="ncp" type="tel" autocomplete="off" placeholder="Phone" value="${esc(d.ncp||'')}" style="flex:1 1 140px;width:auto"><input name="nce" type="email" autocomplete="off" placeholder="Email" value="${esc(d.nce||'')}" style="flex:1 1 180px;width:auto"></div></div>`}
 function tpConRead(f){const v=f.querySelector('[name=contact]').value;if(v!=='__new')return {contact:v.trim()};
   const g=n=>(f.querySelector(`[name=${n}]`)?.value||'').trim(),name=g('ncn');if(!name){toast('Type the new contact’s name');f.querySelector('[name=ncn]')?.focus();return null}
   return {contact:name,neu:{name,role:g('ncr'),phone:g('ncp')?fmtPhone(g('ncp')):'',email:g('nce')}}}
-function tpConClear(f){const s=f.querySelector('select.tpcon');if(s)s.value='';const b=f.querySelector('.tpnew');if(b){b.hidden=true;b.querySelectorAll('input').forEach(i=>i.value='')}}
+function tpConClear(f){const s=f.querySelector('select.tpcon');if(s)s.value='';const b=f.querySelector('.tpnew');if(b){b.hidden=true;b.querySelectorAll('input').forEach(i=>i.value='');b.querySelectorAll('select.crsel').forEach(i=>i.value=RLL()[0]||'')}}
 async function tpSaveCon(c,neu){const k=c.key,old=S.custs.find(x=>x.id===k)||{};if((old.contacts||[]).some(x=>cacNorm(x.name)===cacNorm(neu.name)))return {...old,id:k};
   const doc={...old,name:old.name||c.name,contacts:[...(old.contacts||[]),{name:neu.name,role:neu.role||'',phone:neu.phone||'',email:neu.email||''}]};delete doc.id;await S.db.collection('customers').doc(k).set(doc);return {...doc,id:k}}
 /* ---------- edit logged touch points ---------- */
@@ -2736,7 +2743,7 @@ $('#custs').addEventListener('click',async e=>{const T=e.target;
     S.tpEdit=null;toast('Touch point updated');render()}catch{toast('Couldn’t save that. Try again.');sv.disabled=false;sv.textContent='Save changes'}},true);
 
 /* ---------- new customer ---------- */
-function openNewCust(){['#n-name','#n-cn','#n-cr','#n-cp','#n-ce','#n-first','#n-notes'].forEach(x=>$(x).value='');$('#n-dup').hidden=true;$('#ncMsg').hidden=true;$('#n-log').checked=true;
+function openNewCust(){['#n-name','#n-cn','#n-cp','#n-ce','#n-first','#n-notes'].forEach(x=>$(x).value='');$('#n-cr').value=RLL()[0]||'';$('#n-dup').hidden=true;$('#ncMsg').hidden=true;$('#n-log').checked=true;
   assignOpts($('#n-rep'),'<option value="">No rep yet</option>','');$('#n-phase').innerHTML=PHASES.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');$('#n-phase').value='first';
   $('#n-every').innerHTML='<option value="">No set schedule</option>'+Object.entries(EVL).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   $('#ncDrawer').hidden=false;setTimeout(()=>$('#n-name').focus(),40)}
@@ -2802,7 +2809,7 @@ function qMoreFill(r){const sel=r.querySelector('.qm-sel'),L=S.qCon||[],cos=qCos
 function qMoreRow(){const r=document.createElement('div');r.className='qmore';r.style.marginTop='8px';
   r.innerHTML=`<div class="row" style="gap:6px;flex-wrap:nowrap"><select class="qm-sel" style="flex:1;min-width:0" aria-label="Another site contact"></select><button type="button" class="small ghost" data-qmorex="1" aria-label="Remove this site contact">✕</button></div>
     <div class="swnewcon qm-new" hidden><div class="hint" style="margin:0 0 6px">New site contact. Only the name is needed.</div>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><input class="qm-n" autocomplete="off" placeholder="Name" style="flex:1 1 150px;width:auto"><input class="qm-r" autocomplete="off" placeholder="Role, e.g. Site super" style="flex:1 1 140px;width:auto"><input class="qm-p" type="tel" autocomplete="off" placeholder="Phone" style="flex:1 1 140px;width:auto"><input class="qm-e" type="email" autocomplete="off" placeholder="Email" style="flex:1 1 180px;width:auto"></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><input class="qm-n" autocomplete="off" placeholder="Name" style="flex:1 1 150px;width:auto">${crSel('class="qm-r" aria-label="Role" style="flex:1 1 140px;width:auto"',null)}<input class="qm-p" type="tel" autocomplete="off" placeholder="Phone" style="flex:1 1 140px;width:auto"><input class="qm-e" type="email" autocomplete="off" placeholder="Email" style="flex:1 1 180px;width:auto"></div>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="muted" style="font-size:13px">Company</span><select class="qm-co" style="flex:1 1 180px;width:auto" aria-label="Company this contact works for"></select></div></div>`;
   $('#q-more').appendChild(r);qMoreFill(r);return r}
 $('#qMoreAdd').onclick=()=>qMoreRow().querySelector('.qm-sel').focus();
@@ -2816,7 +2823,7 @@ function qMorePicked(){const out=[];for(const r of document.querySelectorAll('#q
     let co=r.querySelector('.qm-co').value;const ex=co&&customers().find(c=>c.key===ckey(co));if(ex)co=ex.name;
     out.push({name:n,role:g('.qm-r'),phone:g('.qm-p')?fmtPhone(g('.qm-p')):'',email:g('.qm-e'),co,neu:true})}
   return out}
-function qConReset(){['#q-cn','#q-cr','#q-cp','#q-ce','#q-coco'].forEach(x=>$(x).value='');$('#q-newcon').hidden=true;$('#q-con').innerHTML='';$('#q-cco').innerHTML='';delete $('#q-cco').dataset.touched;$('#q-more').innerHTML='';qConFill()}
+function qConReset(){['#q-cn','#q-cp','#q-ce','#q-coco'].forEach(x=>$(x).value='');$('#q-cr').value=RLL()[0]||'';$('#q-newcon').hidden=true;$('#q-con').innerHTML='';$('#q-cco').innerHTML='';delete $('#q-cco').dataset.touched;$('#q-more').innerHTML='';qConFill()}
 let qConT=0;['#q-company','#q-subs'].forEach(x=>{$(x).addEventListener('input',()=>{clearTimeout(qConT);qConT=setTimeout(qConFill,250)});$(x).addEventListener('change',()=>{clearTimeout(qConT);qConT=setTimeout(qConFill,50)})});
 $('#q-subs').addEventListener('click',()=>setTimeout(qConFill,50));
 $('#q-con').addEventListener('change',()=>{const n=$('#q-con').value==='__new';$('#q-newcon').hidden=!n;if(n)setTimeout(()=>$('#q-cn').focus(),30)});
@@ -2911,6 +2918,46 @@ $('#statMgr').addEventListener('click',async e=>{const T=e.target;if(T===$('#sta
     try{if(to&&PHASE[to]){const v=PHASE[to][1],now=new Date().toISOString();for(const st of S.stops.filter(y=>y.sitePhase===x.name)){const u={sitePhase:to,updatedAt:now};const keep=v==='Active'&&st.status==='Touchpoint';if(!keep&&(st.status||'Active')!==v){u.status=v;u.history=[...(st.history||[]),{date:today(),kind:`Status: ${STL[st.status||'Active']} → ${STL[v]}`,note:''}]}await S.db.collection('stops').doc(st.id).update(u)}}
       S.stmDel=null;await saveSiteStats((S.siteStats||[]).filter(y=>y.name!==x.name));drawStatMgr();toast('Status “'+x.name+'” deleted'+(to?', sites moved to '+to:''))}catch{go.disabled=false;say('Couldn’t finish that. Try again.')}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#statMgr').hidden){e.stopPropagation();closeStatMgr()}},true);
+
+/* ---------- contact roles: dropdown + editable list ---------- */
+const ROLES_DEF=['Site Super','Project Manager','Foreman','Owner','Labourer','Estimator','Purchasing','Safety','Site Coordinator','Office / Admin'];
+const RLL=()=>Array.isArray(S.roleLib)?S.roleLib:ROLES_DEF;
+const rlNorm=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
+function roleOpts(cur){const L=RLL();if(cur==null)cur=L[0]||'';cur=String(cur||'').trim();const hit=L.find(r=>rlNorm(r)===rlNorm(cur));
+  return `<option value="" hidden ${cur?'':'selected'}></option>`+L.map(r=>`<option ${r===hit?'selected':''}>${esc(r)}</option>`).join('')+(cur&&!hit?`<option selected>${esc(cur)}</option>`:'')+'<option value="__redit">✏️ Edit roles…</option>'}
+function crSel(attrs,cur){return `<select class="crsel" data-v="${S.rlVer||0}" ${attrs}>${roleOpts(cur)}</select>`}
+function fillCrSels(){document.querySelectorAll('select.crsel').forEach(x=>{if(+x.dataset.v===(S.rlVer||0)&&x.options.length)return;const v0=x.value.startsWith('__')?'':x.value,v=v0||(x.dataset.def&&!x.options.length?null:v0);x.innerHTML=roleOpts(v);x.value=v==null?(RLL()[0]||''):(RLL().find(r=>rlNorm(r)===rlNorm(v))||v);x.dataset.v=S.rlVer||0})}
+document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('select.crsel');if(t)fillCrSels()},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(!(t.matches&&t.matches('select.crsel')))return;fillCrSels();if(!t.value.startsWith('__'))t.dataset.prev=t.value});
+document.addEventListener('change',e=>{const t=e.target;if(!(t.matches&&t.matches('select.crsel')))return;
+  if(!t.value.startsWith('__')){t.dataset.prev=t.value;return}
+  const mode=t.value==='__rnew'?'add':'edit';t.value=t.dataset.prev||'';e.stopImmediatePropagation();openRoleMgr(t,mode)},true);
+async function saveRoleLib(list){S.roleLib=list;S.rlVer=(S.rlVer||0)+1;fillCrSels();if(!S.db)return;try{await S.db.collection('settings').doc('roles').set({list,updatedAt:new Date().toISOString()})}catch{toast('Couldn’t save the role list')}}
+function openRoleMgr(from,mode){S.rmFrom=from||null;S.rmMode=mode||'edit';S.rmDel=null;$('#roleMgr').hidden=false;drawRoleMgr();setTimeout(()=>(mode==='add'?$('#rmAdd'):$('#roleMgrBox [data-rmx]'))?.focus(),40)}
+function closeRoleMgr(){$('#roleMgr').hidden=true;S.rmDel=null;const f=S.rmFrom;S.rmFrom=null;if(f&&f.isConnected)f.focus()}
+const roleUse=r=>{const n=rlNorm(r);let k=0;S.custs.forEach(c=>(c.contacts||[]).forEach(x=>{if(rlNorm(x.role)===n)k++}));return k};
+function drawRoleMgr(){const box=$('#roleMgrBox');if(!box||$('#roleMgr').hidden)return;const L=RLL(),add=$('#rmAdd')?$('#rmAdd').value:'';
+  box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 id="rmHd" style="margin:0">Contact roles</h2><button type="button" class="ghost small" data-rmx="1" aria-label="Close">✕</button></div>
+  <p class="hint" style="margin:6px 0 10px">These fill the Role dropdown everywhere you add a contact. Edit a name and press Enter to rename it (contacts with that role get the new name). Deleting only takes it off this list. Contacts who have it keep it.</p>
+  ${L.map((r,i)=>{const n=roleUse(r),d=S.rmDel===r;return `<div class="stmrow rmrow"><input class="rmname" data-rmi="${i}" value="${esc(r)}" aria-label="Role name" autocomplete="off"><span class="muted">${n?n+' contact'+(n===1?'':'s'):''}</span><button type="button" class="small ${d?'danger':''}" data-rmdel="${i}">${d?'Tap again to delete':'Delete'}</button></div>`}).join('')||'<div class="muted">No roles yet.</div>'}
+  <form id="rmAddF" class="row" style="margin-top:12px;flex-wrap:nowrap;gap:8px"><input id="rmAdd" placeholder="New role, e.g. Mechanical lead" aria-label="New role" autocomplete="off" value="${esc(add)}"><button type="submit" class="primary small">Add</button></form>
+  ${!Array.isArray(S.roleLib)?'':'<div style="margin-top:10px"><button type="button" class="small ghost" data-rmreset="1">Put back the starting roles</button></div>'}`}
+async function renameRole(i,v){const L=[...RLL()],old=L[i];v=String(v||'').trim().replace(/\s+/g,' ');if(old==null||!v||v===old){drawRoleMgr();return}
+  if(L.some((r,j)=>j!==i&&rlNorm(r)===rlNorm(v))){toast('That role is already on the list');drawRoleMgr();return}
+  L[i]=v;await saveRoleLib(L);const n=rlNorm(old),now=new Date().toISOString();let k=0;
+  try{for(const c of S.custs){if(!(c.contacts||[]).some(x=>rlNorm(x.role)===n))continue;const doc={...c,contacts:c.contacts.map(x=>rlNorm(x.role)===n?{...x,role:v}:x)};delete doc.id;await S.db.collection('customers').doc(c.id).set(doc);k++}
+    for(const s0 of S.stops){const u={};if(rlNorm(s0.siteConRole)===n&&s0.siteConRole)u.siteConRole=v;if(Array.isArray(s0.siteMore)&&s0.siteMore.some(x=>rlNorm(x.role)===n&&x.role))u.siteMore=s0.siteMore.map(x=>rlNorm(x.role)===n&&x.role?{...x,role:v}:x);if(Object.keys(u).length)await S.db.collection('stops').doc(s0.id).update({...u,updatedAt:now})}
+    toast('Renamed to “'+v+'”'+(k?' on '+k+' customer'+(k===1?'':'s'):''))}catch{toast('Renamed on the list, but couldn’t update every contact. Try again.')}drawRoleMgr()}
+$('#roleMgrBtn').onclick=()=>openRoleMgr($('#roleMgrBtn'),'edit');
+$('#roleMgr').addEventListener('click',async e=>{const T=e.target;if(T.id==='roleMgr'||T.closest('[data-rmx]')){closeRoleMgr();return}
+  const d=T.closest('[data-rmdel]');if(d){const L=RLL(),r=L[+d.dataset.rmdel];if(S.rmDel!==r){S.rmDel=r;drawRoleMgr();return}S.rmDel=null;await saveRoleLib(L.filter(x=>x!==r));toast('“'+r+'” taken off the list');drawRoleMgr();return}
+  if(T.closest('[data-rmreset]')){await saveRoleLib([...ROLES_DEF,...RLL().filter(r=>!ROLES_DEF.some(x=>rlNorm(x)===rlNorm(r)))]);toast('Starting roles are back');drawRoleMgr()}});
+$('#roleMgr').addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.matches('.rmname')){e.preventDefault();t.blur()}if(e.key==='Escape'){e.stopPropagation();closeRoleMgr()}});
+$('#roleMgr').addEventListener('change',e=>{const t=e.target;if(t.matches('.rmname'))renameRole(+t.dataset.rmi,t.value)});
+$('#roleMgr').addEventListener('submit',async e=>{e.preventDefault();const v=$('#rmAdd').value.trim().replace(/\s+/g,' ');if(!v)return;const L=RLL(),ex=L.find(r=>rlNorm(r)===rlNorm(v));
+  if(!ex)await saveRoleLib([...L,v]);const f=S.rmFrom;$('#rmAdd').value='';
+  if(f&&f.isConnected&&f.matches('select.crsel')&&S.rmMode==='add'){fillCrSels();f.value=ex||v;f.dataset.prev=f.value;f.dispatchEvent(new Event('input',{bubbles:true}));closeRoleMgr();toast(ex?'“'+ex+'” picked':'“'+v+'” added and picked');return}
+  toast(ex?'That role is already on the list':'“'+v+'” added');drawRoleMgr();setTimeout(()=>$('#rmAdd')?.focus(),30)});
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('select.ptsel')&&t.value!=='__ptnew')t.dataset.prev=t.value});
 document.addEventListener('change',e=>{const t=e.target;if(!(t.matches&&t.matches('select.ptsel')))return;
   if(t.value!=='__ptnew'){t.dataset.prev=t.value;return}
@@ -3915,7 +3962,7 @@ async function swSetContact(id,con){const s=swFind(id);if(!s||!S.db)return false
 async function swConPick(id,con,neu){const s=swFind(id);if(!s)return;const box=document.querySelector(`[data-swnewcon="${CSS.escape(id)}"]`);
   if(!neu){if(await swSetContact(id,con)){toast(con.name+' is the site contact');setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}return}
   box.hidden=false;box.innerHTML=`<div class="hint" style="margin:0 0 6px">New contact for <b>${esc(s.company||'this customer')}</b>. Phone and email are optional.</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><input name="ncn" value="${esc(con.name)}" placeholder="Name" style="flex:1 1 150px;width:auto"><input name="ncr" placeholder="Role, e.g. Site super" style="flex:1 1 140px;width:auto"><input name="ncp" type="tel" placeholder="Phone" style="flex:1 1 140px;width:auto"><input name="nce" type="email" placeholder="Email" style="flex:1 1 180px;width:auto"></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><input name="ncn" value="${esc(con.name)}" placeholder="Name" style="flex:1 1 150px;width:auto">${crSel('name="ncr" aria-label="Role" style="flex:1 1 140px;width:auto"',null)}<input name="ncp" type="tel" placeholder="Phone" style="flex:1 1 140px;width:auto"><input name="nce" type="email" placeholder="Email" style="flex:1 1 180px;width:auto"></div>
     <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="small primary" data-swncsave="${esc(id)}">Save contact</button><button type="button" class="small" data-swncx="${esc(id)}">Cancel</button></div>`;
   setTimeout(()=>box.querySelector('[name=ncp]').focus(),30)}
 $('#swBox').addEventListener('click',async e=>{const sv=e.target.closest('[data-swncsave]'),cx=e.target.closest('[data-swncx]');
@@ -3949,7 +3996,7 @@ async function swScSet(con){const m=swMembers();if(!m.length||!S.db)return false
   const st=con.name&&con.co&&m.find(x=>ckey(x.company)===ckey(con.co));if(st&&!String(st.contactName||'').trim())await swSetContact(st.id,con);return true}
 function swScForm(mode){const m=swMembers(),b=$('#swScNew');if(!b)return;S.sw.scMode=mode||'main';b.hidden=false;
   b.innerHTML=`<div class="hint" style="margin:0 0 6px">New site contact. Only the name is needed.</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><input name="n" placeholder="Name" style="flex:1 1 150px;width:auto"><input name="r" placeholder="Role, e.g. Site super" style="flex:1 1 140px;width:auto"><input name="p" type="tel" placeholder="Phone" style="flex:1 1 140px;width:auto"><input name="e" type="email" placeholder="Email" style="flex:1 1 180px;width:auto"></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><input name="n" placeholder="Name" style="flex:1 1 150px;width:auto">${crSel('name="r" aria-label="Role" style="flex:1 1 140px;width:auto"',null)}<input name="p" type="tel" placeholder="Phone" style="flex:1 1 140px;width:auto"><input name="e" type="email" placeholder="Email" style="flex:1 1 180px;width:auto"></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="muted" style="font-size:13px">Works for</span><select name="co" style="flex:1 1 180px;width:auto">${coOptsHtml('',m.map(x=>x.company))}<option value="__other">Another company…</option><option value="">Not sure</option></select><input name="oco" placeholder="Company name" hidden style="flex:1 1 180px;width:auto"></div>
     <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="small primary" data-swscsave="1">Save site contact</button><button type="button" class="small" data-swscx="1">Cancel</button></div>`;
   setTimeout(()=>b.querySelector('[name=n]').focus(),30)}
@@ -4111,7 +4158,7 @@ const timer=null;
   db.collection('stops').onSnapshot(snap=>{clearTimeout(timer);S.loaded=true;S.stops=snap.docs.map(d=>({id:d.id,...d.data()}));render();autoAddrSoon()},err=>{clearTimeout(timer);fail('Error: '+(err?.code||'unknown'))});
   db.collection('reps').onSnapshot(snap=>{S.reps=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.name);render()},()=>{});
   db.collection('customers').onSnapshot(snap=>{S.custs=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
-  db.collection('settings').onSnapshot(snap=>{{const me=snap.docs.find(x=>x.id==='me');if(swMine()){S.me=me?me.data():null;try{localStorage.setItem('stopInTracker.me',JSON.stringify(S.me||{}))}catch{}}drawWelcome()}const d=snap.docs.find(x=>x.id==='tags');const v=d?d.data():null;S.tagLib=v&&Array.isArray(v.list)?v.list:null;const ptd=snap.docs.find(x=>x.id==='projtypes');const ptv=ptd?ptd.data():null;S.ptLib=ptv&&Array.isArray(ptv.list)?ptv.list:null;const ssd=snap.docs.find(x=>x.id==='sitestatuses');const ssv=ssd?ssd.data():null;S.siteStats=ssv&&Array.isArray(ssv.list)?ssv.list:[];applySiteStats(S.siteStats);const sp=snap.docs.find(x=>x.id==='suppliers');const sv=sp?sp.data():null;S.supLib=sv&&Array.isArray(sv.list)?sv.list:null;rebuildComps();render()},()=>{});
+  db.collection('settings').onSnapshot(snap=>{{const me=snap.docs.find(x=>x.id==='me');if(swMine()){S.me=me?me.data():null;try{localStorage.setItem('stopInTracker.me',JSON.stringify(S.me||{}))}catch{}}drawWelcome()}const d=snap.docs.find(x=>x.id==='tags');const v=d?d.data():null;S.tagLib=v&&Array.isArray(v.list)?v.list:null;const ptd=snap.docs.find(x=>x.id==='projtypes');const ptv=ptd?ptd.data():null;S.ptLib=ptv&&Array.isArray(ptv.list)?ptv.list:null;{const rd=snap.docs.find(x=>x.id==='roles'),rv=rd?rd.data():null;S.roleLib=rv&&Array.isArray(rv.list)?rv.list:null;S.rlVer=(S.rlVer||0)+1;setTimeout(()=>{fillCrSels();drawRoleMgr()},0)}const ssd=snap.docs.find(x=>x.id==='sitestatuses');const ssv=ssd?ssd.data():null;S.siteStats=ssv&&Array.isArray(ssv.list)?ssv.list:[];applySiteStats(S.siteStats);const sp=snap.docs.find(x=>x.id==='suppliers');const sv=sp?sp.data():null;S.supLib=sv&&Array.isArray(sv.list)?sv.list:null;rebuildComps();render()},()=>{});
   db.collection('deals').onSnapshot(snap=>{S.deals=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection('followups').onSnapshot(snap=>{S.fups=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection('mappins').onSnapshot(snap=>{S.mpins=snap.docs.map(d=>({id:d.id,...d.data()}));drawDrops()},()=>{});
@@ -4570,6 +4617,9 @@ html.glass.gdark .cacbox button.on,html.glass.gdark .cacbox button:hover{backgro
 html.glass.gdark .pincount{background:#1b2129!important;color:#fff!important;border-color:#fff!important}
 html.glass.gdark .railfoot{color:rgba(255,255,255,.62)!important}
 html.glass.gdark .ev .chip.ov{color:#ffa29a!important}
+
+/* solid pop-up boxes (site statuses, contact roles) */
+html.glass.gdark .stmbox{background:linear-gradient(170deg,rgba(34,42,54,.97),rgba(20,26,34,.98))!important;color:var(--ink);border:1px solid rgba(255,255,255,.12)}
 /* ===== Light glass theme: same shapes, depth and motion as dark, on a bright frosted ground ===== */
 :root.glass.glight:is([data-theme],:not([data-theme])){color-scheme:light;
 --bg:#eef1f5;--card:rgba(255,255,255,.72);--soft:rgba(255,255,255,.55);--line:rgba(22,30,42,.10);--border:rgba(22,30,42,.22);
@@ -4685,6 +4735,9 @@ html.glass .mbrand{position:relative}
 @media(min-width:861px){.mbrand .gtoggle{display:none}}
 html.glass.gswitching *{transition:background-color .35s ease,color .35s ease,border-color .35s ease!important}
 @media (prefers-reduced-motion:reduce){html.glass *,html.glass *::before{animation:none!important;transition:none!important}}
+
+/* solid pop-up boxes (site statuses, contact roles) */
+html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98),rgba(238,241,245,.98))!important}
 </style><script>/* Dark glass theme: font, dark versions of colours set inline by scripts, and (laptop only) 3D tilt + sheen. */
 (function(){
   var root=document.documentElement,KEY='stopin.glassMode',mode='dark';
@@ -4738,7 +4791,7 @@ html.glass.gswitching *{transition:background-color .35s ease,color .35s ease,bo
   document.addEventListener('pointerleave',function(){if(cur){reset(cur);cur=null}},true);
   document.addEventListener('pointerdown',function(){if(cur){reset(cur);cur=null}},true);
 })();
-</script><script>window.__BUILD__="20261209030331";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261209031427";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
