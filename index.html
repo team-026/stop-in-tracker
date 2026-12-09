@@ -3524,7 +3524,7 @@ $('#mapSearch').addEventListener('blur',()=>setTimeout(()=>{$('#mapSearchRes').h
 // list and popup actions
 document.addEventListener('click',async e=>{const T=e.target;
   const c=T.closest('[data-dcenter],[data-dzoom]');if(c){const p=S.mpins.find(x=>x.id===(c.dataset.dcenter||c.dataset.dzoom));if(p){if(c.dataset.dcenter)$('#map').scrollIntoView({behavior:'smooth',block:'center'});map.setView([+p.lat,+p.lng],16)}return}
-  const st=T.closest('[data-dsite]');if(st){const p=S.mpins.find(x=>x.id===st.dataset.dsite);if(!p)return;map.closePopup();openEd(null);$('#f-pin').value=(+p.lat).toFixed(6)+', '+(+p.lng).toFixed(6);if(p.found){$('#f-address').value=p.found;$('#f-address').dataset.auto='1'}if(p.note||p.title)$('#f-notes').value=[p.title,p.note].filter(Boolean).join(': ');setFind();$('#f-status').value='Upcoming';geoSay('Pin copied from your dropped pin.');if(!p.found)edFillAddr();return}
+  const st=T.closest('[data-dsite]');if(st){const p=S.mpins.find(x=>x.id===st.dataset.dsite);if(!p)return;map.closePopup();openQuick();$('#q-pin').value=(+p.lat).toFixed(6)+', '+(+p.lng).toFixed(6);$('#q-pin').dataset.auto='';if(p.found){$('#q-address').value=p.found;$('#q-address').dataset.auto='1'}if(p.note||p.title)$('#q-note').value=[p.title,p.note].filter(Boolean).join(': ');$('#qLocMsg').textContent='Pin copied from your dropped pin. Pick a site status and tap Save. Everything else is optional.';if(!p.found)qFillAddr();setTimeout(()=>$('#q-phase').focus(),60);return}
   const d=T.closest('[data-ddel]');if(d&&S.db){if(!d.dataset.armed){d.dataset.armed='1';d.textContent='Tap again';setTimeout(()=>{if(d.isConnected){delete d.dataset.armed;d.textContent='Delete'}},4000);return}
     try{if(d.closest('.leaflet-popup'))map.closePopup();await S.db.collection('mappins').doc(d.dataset.ddel).delete();toast('Pin deleted')}catch{toast('Couldn’t delete the pin')}}});
 document.addEventListener('change',async e=>{const t=e.target.closest('[data-dtitle],[data-dnote]');if(!t||!S.db)return;const id=t.dataset.dtitle||t.dataset.dnote;
@@ -4814,7 +4814,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261209164321";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261209172927";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
