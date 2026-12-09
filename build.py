@@ -15,4 +15,12 @@ assert 'rel="manifest"' in s
 t="const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude account and try again in a moment.')},10000);"
 assert s.count(t)==1; s=s.replace(t,"const timer=null;")
 assert '__SEED__' not in s and 'Branthaven' not in s and 'stephensons.ca' not in s, 'client data leaked'
-open('index.html','w').write(s);print(len(s))
+# glass theme (light/dark switch) + auto-update of open copies
+import time
+bid=time.strftime('%Y%m%d%H%M%S',time.gmtime())
+css=open('theme/glass-all.css').read();gjs=open('theme/glass.js').read();up=open('update_shim.js').read()
+assert '</style' not in css and '</script' not in gjs+up
+k=s.rindex('</body>')
+s=s[:k]+'<style id="glassTheme">'+css+'</style><script>'+gjs+'</script><script>window.__BUILD__="'+bid+'";</script><script>'+up+'</script>'+s[k:]
+open('version.json','w').write(json.dumps({'v':bid})+'\n')
+open('index.html','w').write(s);print(len(s),bid)

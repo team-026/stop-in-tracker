@@ -4042,4 +4042,652 @@ const timer=null;
 </script>
 
 <div id="printArea" aria-hidden="true"></div>
-</body></html>
+<style id="glassTheme">/* auto dark map of hard-coded light colours */
+:where(html.glass) .leaflet-control-layers{border-radius:10px!important;font:500 13px 'Plus Jakarta Sans',Inter,system-ui,sans-serif}
+:where(html.glass) .swc.swmini{border-radius:10px}
+:where(html.glass.gdark) .leaflet-container{background:rgba(255,255,255,0.083)}
+:where(html.glass.gdark) .leaflet-container a{color:#71cef4}
+:where(html.glass.gdark) .leaflet-zoom-box{background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .leaflet-bar a{background-color:rgba(255,255,255,0.104);border-bottom:1px solid rgba(255,255,255,.14)}
+:where(html.glass.gdark) .leaflet-bar a:hover,:where(html.glass.gdark) .leaflet-bar a:focus{background-color:rgba(255,255,255,0.167)}
+:where(html.glass.gdark) .leaflet-bar a.leaflet-disabled{background-color:rgba(255,255,255,0.097)}
+:where(html.glass.gdark) .leaflet-control-layers{background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .leaflet-control-layers-expanded{color:#e0e4e8;background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .leaflet-control-layers-separator{border-top:1px solid rgba(255,255,255,.14)}
+:where(html.glass.gdark) .leaflet-container .leaflet-control-attribution{background:rgba(255,255,255,0.104);background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .leaflet-control-attribution,:where(html.glass.gdark) .leaflet-control-scale-line{color:#e0e4e8}
+:where(html.glass.gdark) .leaflet-control-scale-line{background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .leaflet-touch .leaflet-control-layers,:where(html.glass.gdark) .leaflet-touch .leaflet-bar{border:2px solid rgba(255,255,255,.3)}
+:where(html.glass) .leaflet-popup-content-wrapper{border-radius:10px}
+:where(html.glass.gdark) .leaflet-popup-content-wrapper,:where(html.glass.gdark) .leaflet-popup-tip{background:rgba(255,255,255,0.104);color:#e0e4e8}
+:where(html.glass.gdark) .leaflet-container a.leaflet-popup-close-button{color:#c4cbd2}
+:where(html.glass.gdark) .leaflet-container a.leaflet-popup-close-button:hover,:where(html.glass.gdark) .leaflet-container a.leaflet-popup-close-button:focus{color:#d0d6dc}
+:where(html.glass.gdark) .leaflet-div-icon{background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .leaflet-tooltip{background-color:rgba(27,34,44,.97);border:1px solid rgba(255,255,255,.14);color:#e8ebed}
+:where(html.glass.gdark) .leaflet-tooltip-top:before{border-top-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) .leaflet-tooltip-bottom:before{border-bottom-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) .leaflet-tooltip-left:before{border-left-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) .leaflet-tooltip-right:before{border-right-color:rgba(255,255,255,.14)}
+:where(html.glass) body{font:15px/1.5 'Plus Jakarta Sans',Inter,system-ui,sans-serif}
+:where(html.glass.gdark) .brand i{color:#d6dce4}
+:where(html.glass) .nav{font:500 14.5px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .nav .badge{border-radius:10px}
+:where(html.glass) .card{border-radius:10px}
+:where(html.glass) .tag{border-radius:10px}
+:where(html.glass) .flag{border-radius:10px}
+:where(html.glass) .pill{border-radius:10px}
+:where(html.glass) #map{border-radius:10px}
+:where(html.glass) .leaflet-container{font:13px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .gcb{border-radius:10px}
+:where(html.glass) .subb{border-radius:10px}
+:where(html.glass) .pincount{font:700 11px 'Plus Jakarta Sans',Inter,sans-serif;border-radius:10px}
+:where(html.glass.gdark) .pincount{border:2px solid rgba(255,255,255,.14)}
+:where(html.glass) .av{border-radius:8px}
+:where(html.glass) .site{border-radius:8px}
+:where(html.glass) .col{border-radius:10px}
+:where(html.glass) .deal{border-radius:8px}
+:where(html.glass) #digest{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .calcard{border-radius:12px}
+:where(html.glass) .seg{border-radius:10px}
+:where(html.glass.gdark) .seg{background:rgba(255,255,255,0.089)}
+:where(html.glass) .seg button{border-radius:10px}
+:where(html.glass) .cday{border-radius:10px}
+:where(html.glass.gdark) .cday{background:rgba(255,255,255,0.096)}
+:where(html.glass.gdark) .cday:hover{background:rgba(255,255,255,0.161)}
+:where(html.glass.gdark) .cday.wknd{background:rgba(255,255,255,0.093)}
+:where(html.glass.gdark) .cday.sel{background:rgba(255,255,255,0.104);border-color:rgba(255,255,255,.3)}
+:where(html.glass.gdark) .cday.drop{background:rgba(232,136,48,0.20)}
+:where(html.glass) .cpill{border-radius:10px}
+:where(html.glass.gdark) .cpill{background:var(--tc,rgba(255,255,255,0.083));color:var(--tk,#e8ebed)}
+:where(html.glass) .agenda{border-radius:12px}
+:where(html.glass) .ev{border-radius:12px}
+:where(html.glass.gdark) .ev{background:rgba(255,255,255,0.096)}
+:where(html.glass.gdark) .ev:hover{background:rgba(255,255,255,0.174)}
+:where(html.glass.gdark) .ev.proj{border:1.5px dashed rgba(255,255,255,.14)}
+:where(html.glass) .ev .chip{border-radius:10px}
+:where(html.glass.gdark) .ev .chip{background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .ev .chip.ov{background:rgba(232,62,48,0.20);color:#ee7f77}
+:where(html.glass) .typeseg button{border-radius:10px}
+:where(html.glass) .donebox{border-radius:12px}
+:where(html.glass.gdark) .donebox{background:rgba(88,192,114,0.20)}
+@media (max-width:640px){:where(html.glass) .cday{border-radius:10px}}
+:where(html.glass.gdark) .tasks .tick{border:2px solid rgba(255,255,255,.3)}
+:where(html.glass) .tl2 li.tpedit{border-radius:10px}
+:where(html.glass.gdark) .tl2 li.tpedit{background:rgba(255,255,255,0.104);border:1.5px solid rgba(255,255,255,.3)}
+:where(html.glass) .tpby{border-radius:10px}
+:where(html.glass.gdark) .tpby{color:#d7dce1;background:rgba(255,255,255,0.091)}
+@media (max-width:860px){:where(html.glass) .fab{border-radius:10px}}
+:where(html.glass) .qsdone{border-radius:10px}
+:where(html.glass.gdark) .qsdone{background:rgba(88,192,114,0.20);color:#9fe8b7}
+:where(html.glass) .acbox{border-radius:10px}
+:where(html.glass.gdark) .acbox{background:rgba(27,34,44,.97)}
+:where(html.glass.gdark) .acbox button:hover,:where(html.glass.gdark) .acbox button:focus{background:rgba(255,255,255,0.165)}
+:where(html.glass.gdark) .dpin{border:3px solid rgba(255,255,255,.14)}
+:where(html.glass.gdark) .tdue.over{color:#ed8078}
+:where(html.glass.gdark) .donehead{color:var(--muted,#c3cad2)}
+:where(html.glass) .supchip{border-radius:10px}
+:where(html.glass.gdark) .supchip{background:rgba(255,255,255,0.089)}
+:where(html.glass.gdark) .supchip button[data-armed]{background:rgba(232,62,48,0.20);color:#ee7f77}
+:where(html.glass) .btthumbs figure{border-radius:10px}
+:where(html.glass.gdark) .btthumbs figure{border:1px solid var(--line,rgba(255,255,255,.14))}
+:where(html.glass) .btthumbs figcaption{border-radius:10px}
+:where(html.glass) .bti{border-radius:10px}
+:where(html.glass.gdark) .bti{border:1.5px solid var(--line,rgba(255,255,255,.14))}
+:where(html.glass.gdark) .bti.hasbad{border-color:rgba(207,109,109,0.50)}
+:where(html.glass.gdark) .bti .bnum{color:var(--muted,#c3cad2)}
+:where(html.glass) .bfl{border-radius:10px}
+:where(html.glass.gdark) .bfl{background:rgba(255,255,255,0.089);color:#d9dee2}
+:where(html.glass.gdark) .bfl.bad{background:rgba(232,62,48,0.20);color:#ee7f77}
+:where(html.glass.gdark) .bfl.good{background:rgba(88,192,114,0.20);color:#9fe8b7}
+:where(html.glass.gdark) .bgrid label{color:var(--muted,#c3cad2)}
+:where(html.glass.gdark) .bgrid .unc{background:rgba(232,171,48,0.20)}
+:where(html.glass.gdark) .btfoot{border-top:1px solid var(--line,rgba(255,255,255,.14))}
+:where(html.glass) .sugg button{border-radius:10px}
+:where(html.glass) #tray{border-radius:10px}
+:where(html.glass) .logbox{border-radius:10px}
+:where(html.glass) .tl2 li{border-radius:8px}
+:where(html.glass),:where(html.glass)[data-theme=light],:where(html.glass)[data-theme=dark]{--r:12px}
+:where(html.glass) .rail{border-radius:12px}
+:where(html.glass) .brand{font:600 17px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .brand i{font:700 13px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .nav{font:500 14.5px 'Plus Jakarta Sans',Inter,sans-serif;border-radius:10px}
+:where(html.glass.gdark) .nav[aria-current=page]{background:rgba(255,255,255,0.104)}
+:where(html.glass) .railfoot{font:400 12px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass.gdark) .top{background:rgba(255,255,255,0.095)}
+:where(html.glass) .top h1{font:500 32px/1.1 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .top .sub{font:400 22px/1.15 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) h2{font:500 19px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass.gdark) .primary:hover{border-color:rgba(255,255,255,.3)}
+:where(html.glass.gdark) .danger{border-color:rgba(216,114,100,0.50)}
+:where(html.glass.gdark) button:focus-visible,:where(html.glass.gdark) .btn:focus-visible,:where(html.glass.gdark) summary:focus-visible{outline:3px solid rgba(231,106,85,0.50)}
+:where(html.glass) label.l,:where(html.glass) .sect,:where(html.glass) th,:where(html.glass) .prof h4,:where(html.glass) .sitecalls label,:where(html.glass) .kpi span,:where(html.glass) .colhead span:last-child,:where(html.glass) .crow .sitelbl{font-family:'Plus Jakarta Sans',Inter,sans-serif!important}
+:where(html.glass) .grouphead{font:500 15px 'Plus Jakarta Sans',Inter,sans-serif!important}
+:where(html.glass.gdark) tr.click:hover td{background:rgba(255,255,255,0.169)}
+:where(html.glass.gdark) .card{border:1px solid rgba(255,255,255,.3)}
+:where(html.glass) .kpi b{font:500 36px/1.05 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .pill{border-radius:10px;font:500 12px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .gcb{border-radius:10px}
+:where(html.glass) .todo .co,:where(html.glass) .mapcard>div>div:first-child{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .cust>summary .nm{font:500 18px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .site,:where(html.glass) .tl2 li{border-radius:10px}
+:where(html.glass.gdark) .site,:where(html.glass.gdark) .tl2 li{background:rgba(255,255,255,0.100)}
+:where(html.glass) .phase{font:500 12px 'Plus Jakarta Sans',Inter,sans-serif;border-radius:10px}
+:where(html.glass.gdark) .phase:focus-visible{outline:3px solid rgba(231,106,85,0.50)}
+:where(html.glass) .stmbox{border-radius:12px}
+:where(html.glass.gdark) .stmbox{background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .stmrow{border-top:1px solid rgba(255,255,255,.14)}
+:where(html.glass) .stmdel{border-radius:10px}
+:where(html.glass.gdark) .stmdel{background:rgba(201,93,80,0.20)}
+:where(html.glass) #phaseMenu{border-radius:12px}
+:where(html.glass.gdark) #phaseMenu{background:rgba(27,34,44,.97)}
+:where(html.glass) #phaseMenu button{border-radius:10px;font:500 14px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass.gdark) tr.grp select{background:rgba(255,255,255,0.104);border-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) tr.stk td{background:rgba(211,124,69,0.20)!important;border-color:rgba(207,144,110,0.50)!important}
+:where(html.glass.gdark) tr.stk.click:hover td{background:rgba(212,119,69,0.20)!important}
+@media (max-width:640px){:where(html.glass) tr.grp{border-radius:10px 10px 0 0}:where(html.glass.gdark) tr.stk{background:rgba(211,124,69,0.20)}}
+:where(html.glass) .deal{border-radius:10px}
+:where(html.glass.gdark) .deal{background:rgba(255,255,255,0.104)}
+:where(html.glass) .deal .val{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .bar .tr{border-radius:10px}
+:where(html.glass) .bar i{border-radius:10px}
+:where(html.glass.gdark) .bar i{background:linear-gradient(90deg,rgba(232,74,48,0.20),#e43b29)!important}
+:where(html.glass) .leaflet-popup-content-wrapper{border-radius:12px}
+:where(html.glass) .leaflet-bar{border-radius:10px!important}
+:where(html.glass.gdark) .leaflet-bar a{background:rgba(255,255,255,0.104)!important}
+:where(html.glass) .leaflet-control-attribution{border-radius:8px 0 0 0}
+:where(html.glass.gdark) .leaflet-control-attribution{background:rgba(255,255,255,0.104)!important}
+:where(html.glass) .pincount{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass.gdark) .pincount{border-color:rgba(255,255,255,.14)}
+:where(html.glass) .drawer form{border-radius:12px 0 0 12px}
+:where(html.glass.gdark) .drawer form{background:rgba(255,255,255,0.104)}
+:where(html.glass) .drawer h2{font:500 26px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass.gdark) .formacts{background:rgba(255,255,255,0.104)!important}
+:where(html.glass) #tray,:where(html.glass) #pickBanner,:where(html.glass) #toast{border-radius:10px}
+:where(html.glass.gdark) #tray button{border-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) #tray a.btn,:where(html.glass.gdark) #tray .primary{background:rgba(255,255,255,0.104);border-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) .ql button{background:rgba(255,255,255,0.104)}
+:where(html.glass) #digest{border-radius:10px;font-family:'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .check{border-radius:10px}
+:where(html.glass) .empty b{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .tagbox{border-radius:10px}
+:where(html.glass.gdark) .tagbox{background:rgba(255,255,255,0.104)}
+:where(html.glass) .inl{border-radius:8px}
+:where(html.glass.gdark) .inl:hover,:where(html.glass.gdark) .inl:focus{background:rgba(255,255,255,0.174)}
+@media (max-width:860px){:where(html.glass) .rail{border-radius:12px}:where(html.glass) .nav{border-radius:12px}:where(html.glass.gdark) .nav[aria-current=page]{background:rgba(255,255,255,0.104)}}
+:where(html.glass) .cpill{border-radius:8px}
+:where(html.glass) .scard{border-radius:var(--r,12px)}
+:where(html.glass.gdark) .scard:focus-visible{outline:3px solid rgba(231,106,85,0.50)}
+:where(html.glass) .scard h3{font:600 17px/1.3 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .cchip{border-radius:10px}
+:where(html.glass) .swbox{border-radius:12px}
+:where(html.glass) .swhead h2{font:500 26px/1.15 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .swsec>h3,:where(html.glass) .swsech h3{font:600 17px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass.gdark) .swmsg.warn{color:#ed8078}
+:where(html.glass) .swc{border-radius:12px}
+:where(html.glass) .swcname{font:600 19px/1.25 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .swcname small{font:500 12.5px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .gctog{border-radius:10px}
+:where(html.glass) .pillsel{font:600 12.5px 'Plus Jakarta Sans',Inter,sans-serif!important;border-radius:10px!important}
+:where(html.glass) .swadd{border-radius:12px}
+:where(html.glass) .brand2 .appname{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .welcome{font:500 16px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .expmenu{border-radius:10px}
+:where(html.glass.gdark) .expmenu{background:rgba(27,34,44,.97)}
+:where(html.glass) .exphead{font:700 11.5px 'Plus Jakarta Sans',Inter,sans-serif}
+@media print{:where(html.glass) body.printing #printArea{font:10.5px/1.35 'Plus Jakarta Sans',Inter,Arial,sans-serif}:where(html.glass.gdark) body.printing #printArea{color:#f6f7f8}:where(html.glass.gdark) body.printing{background:rgba(255,255,255,0.104)!important}:where(html.glass.gdark) #printArea .prhead{border-bottom:2px solid rgba(255,255,255,.3)}:where(html.glass.gdark) #printArea .prsub{color:#d9dee2}:where(html.glass.gdark) #printArea .prbrand{color:#f47187}:where(html.glass.gdark) #printArea th{background:rgba(255,255,255,0.093)!important}:where(html.glass.gdark) #printArea td{border-bottom:1px solid rgba(255,255,255,.14)}}
+:where(html.glass) .cshare{border-radius:10px}
+:where(html.glass.gdark) .cshare{background:rgba(48,94,232,0.20)}
+:where(html.glass) .shopt{border-radius:10px}
+:where(html.glass.gdark) .shopt{background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .shopt:has(input:checked){border-color:rgba(255,255,255,.3);background:rgba(255,255,255,0.092)}
+:where(html.glass.gdark) .shpill{background:rgba(48,112,232,0.20)!important;color:#7897ed!important}
+:where(html.glass) .closedb{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif;border-radius:10px}
+:where(html.glass.gdark) .closedb.won{background:rgba(88,192,114,0.20);color:#9fe8b7}
+:where(html.glass.gdark) .closedb.lost{background:rgba(232,62,48,0.20);color:#ee7f77}
+:where(html.glass) .brand2 .welcome{font:600 21px/1.25 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .tku{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif;border-radius:10px}
+:where(html.glass.gdark) .tku.over{background:rgba(232,62,48,0.20);color:#ee7f77;border-color:rgba(229,101,87,0.50)}
+:where(html.glass.gdark) .tku.soon{background:rgba(232,140,48,0.20);color:#f5b77f;border-color:rgba(231,157,85,0.50)}
+:where(html.glass.gdark) .tku.week{background:rgba(232,202,48,0.20);color:#f7e59c;border-color:rgba(229,203,87,0.50)}
+:where(html.glass.gdark) .tku.later{background:rgba(88,192,114,0.20);color:#9fe8b7;border-color:rgba(122,194,141,0.50)}
+:where(html.glass.gdark) .tku.none{background:rgba(255,255,255,0.089);color:#d1d7dd;border-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) .tku.fin{background:rgba(255,255,255,0.090);color:#cad1d7;border-color:rgba(255,255,255,.14)}
+:where(html.glass) .tkgh span{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif;border-radius:10px}
+:where(html.glass.gdark) .tkgh span{background:rgba(255,255,255,0.089)}
+:where(html.glass.gdark) .tkgh.over{color:#ee7f77}
+:where(html.glass.gdark) .tkgh.soon{color:#f5b77f}
+:where(html.glass.gdark) .tkgh.week{color:#f7e59c}
+:where(html.glass.gdark) .tkgh.later{color:#9fe8b7}
+:where(html.glass) .tkcard{border-radius:10px}
+:where(html.glass.gdark) .tkcard{background:rgba(255,255,255,0.104);border-left:6px solid rgba(255,255,255,.14)}
+:where(html.glass.gdark) .tkcard.over{background:rgba(232,71,48,0.20);color:var(--ink,#ebedf0)}
+:where(html.glass.gdark) .tkcard .tkdesc,:where(html.glass.gdark) .tkcard .tkt{color:var(--ink,#ebedf0)}
+:where(html.glass.gdark) .tkcard.none{border-left-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) .tkcard.fin{border-left-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) .tkcard .tick{border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .tkdates b{color:var(--ink,#ebedf0)}
+:where(html.glass) .tkdow span{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .tkday{border-radius:8px}
+:where(html.glass.gdark) .tkday{background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .tkday.out{background:rgba(255,255,255,0.097)}
+:where(html.glass.gdark) .tkday.now{border:2px solid rgba(255,255,255,.3)}
+:where(html.glass) .tkdn{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .tkpill{font:600 11.5px/1.25 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass.gdark) .tkpill.over{background:rgba(232,62,48,0.20);color:#ee7f77}
+:where(html.glass.gdark) .tkpill.soon{background:rgba(232,140,48,0.20);color:#f5b77f}
+:where(html.glass.gdark) .tkpill.week{background:rgba(232,202,48,0.20);color:#f7e59c}
+:where(html.glass.gdark) .tkpill.later{background:rgba(88,192,114,0.20);color:#9fe8b7}
+:where(html.glass.gdark) .tkpill.fin{background:rgba(255,255,255,0.093);color:#c3cad2;border-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) .tkag{color:var(--ink,#ebedf0)}
+:where(html.glass) .tkag{border-radius:10px}
+:where(html.glass.gdark) .tkag{background:rgba(255,255,255,0.104);border-left:5px solid rgba(255,255,255,.14)}
+:where(html.glass.gdark) .tkag.fin{border-left-color:rgba(255,255,255,.14)}
+:where(html.glass) .tkagd{font:600 12.5px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .attnb{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif;border-radius:10px}
+:where(html.glass.gdark) .attnb{background:rgba(232,62,48,0.20);color:#ee7f77}
+:where(html.glass) .attntog{border-radius:10px}
+:where(html.glass.gdark) .attntog{background:rgba(232,77,48,0.20);border:1px solid rgba(224,108,93,0.50)}
+:where(html.glass.gdark) .scard.attn{border-color:rgba(224,108,93,0.50)}
+:where(html.glass) .attnkind{font:600 10.5px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass.gdark) .attnkind{color:#ee7f77}
+:where(html.glass) .swmini .swcon input{border-radius:10px}
+:where(html.glass) .swnewcon{border-radius:10px}
+:where(html.glass.gdark) .swnewcon{background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .swtagsel{background-color:rgba(255,255,255,0.104)!important}
+:where(html.glass) .cacbox{border-radius:10px}
+:where(html.glass.gdark) .cacbox{background:rgba(27,34,44,.97);border:1px solid rgba(255,255,255,.14)}
+:where(html.glass) .cacbox button{border-radius:8px;font:600 15px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .cacbox button small{font:400 12.5px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .cacbox button.neu{border-radius:0 0 8px 8px}
+:where(html.glass) .cachead{font:500 12px 'Plus Jakarta Sans',Inter,sans-serif}
+@media (max-width:860px){:where(html.glass) .mbrand{border-radius:12px}}
+:where(html.glass.gdark) .card,:where(html.glass.gdark) .scard,:where(html.glass.gdark) details.cust{border:1px solid rgba(255,255,255,.14)!important}
+:where(html.glass.gdark) label.l,:where(html.glass.gdark) .sitecalls label,:where(html.glass.gdark) .kpi span,:where(html.glass.gdark) th{color:#d6dbe0!important}
+:where(html.glass.gdark) .hint,:where(html.glass.gdark) .muted,:where(html.glass.gdark) .swhint{color:#d0d6dc}
+:where(html.glass.gdark) .prof .site,:where(html.glass.gdark) .tl2 li{background:rgba(255,255,255,0.100);border-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) .todo,:where(html.glass.gdark) .mapcard{border-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) .drawer form{background:rgba(255,255,255,0.094)}
+:where(html.glass) .drawer .sect{border-radius:8px}
+:where(html.glass.gdark) .drawer .sect{background:rgba(255,255,255,0.085)}
+:where(html.glass.gdark) .swbox{background:rgba(255,255,255,0.093)}
+:where(html.glass.gdark) .swhead{background:rgba(255,255,255,0.093);border-bottom-color:rgba(255,255,255,.14)}
+:where(html.glass) .swsec{border-radius:12px}
+:where(html.glass.gdark) .swsec{background:rgba(255,255,255,0.104);border:1px solid rgba(255,255,255,.14)}
+:where(html.glass) .swsec>h3,:where(html.glass) .swsech h3{border-radius:8px}
+:where(html.glass.gdark) .swc{background:rgba(255,255,255,0.100);border-color:rgba(255,255,255,.14)}
+:where(html.glass.gdark) .swc.gc{background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .swsite{border-top:1px solid rgba(255,255,255,.14)}
+:where(html.glass) #swBox .swdet>.h>input,:where(html.glass) #swBox .swdet>.q>input,:where(html.glass) #swBox .swdet>.h>select,:where(html.glass) #swBox .swdet>.q>select,:where(html.glass) #swBox .swdet .swpin input{border-radius:8px}
+:where(html.glass) .gapb{border-radius:10px}
+:where(html.glass.gdark) .scard.gap,:where(html.glass.gdark) details.cust.gap{background:rgba(232,64,48,0.20)}
+:where(html.glass.gdark) .cchip.gap{background:rgba(232,62,48,0.20);color:#ee7f77}
+:where(html.glass.gdark) .cchip.gap:hover{background:rgba(232,64,48,0.20);color:#e38282}
+:where(html.glass) .cchip .gapn{border-radius:10px}
+:where(html.glass.gdark) .swc.gap{background:rgba(232,64,48,0.20)}
+:where(html.glass) .gapline{border-radius:8px}
+:where(html.glass.gdark) .gapline{background:rgba(232,62,48,0.20);color:#ee7f77}
+:where(html.glass) .chkline{border-radius:8px}
+:where(html.glass.gdark) .chkline{background:var(--warn,rgba(232,173,48,0.20));color:var(--warnInk,#f5cc7f)}
+:where(html.glass.gdark) .chkline.red{background:rgba(232,62,48,0.20);color:#ee7f77}
+:where(html.glass) .ctabs button{font:600 13.5px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .ctabs .n{border-radius:10px}
+:where(html.glass) .prof.one input:not([type=checkbox]):not([type=radio]),:where(html.glass) .prof.one select{border-radius:8px}
+:where(html.glass) .prof.one textarea{border-radius:8px}
+:where(html.glass) .prof.one .logbox{border-radius:10px}
+:where(html.glass) .prof.one .tl2 li{border-radius:10px}
+:where(html.glass) .prof.one .site{border-radius:10px}
+:where(html.glass) .cbar .attntog{border-radius:10px}
+:where(html.glass.gdark) .cbar .attntog{background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .cbar .attntog:has(input:checked){background:rgba(232,77,48,0.20);border-color:rgba(224,108,93,0.50);color:#ee7f77}
+:where(html.glass) .cdd>summary{border-radius:10px}
+:where(html.glass.gdark) .cdd>summary{background:rgba(255,255,255,0.104)}
+:where(html.glass.gdark) .cdd[open]>summary{border-color:rgba(255,255,255,.3)}
+:where(html.glass) .cddp{border-radius:10px}
+:where(html.glass.gdark) .cddp{background:rgba(27,34,44,.97)}
+/* ===== Dark glass theme (Dec 2026): dark ground, frosted panels, less rounding, lift + glow on hover, 3D tilt, motion ===== */
+:root.glass.gdark:is([data-theme],:not([data-theme])){color-scheme:dark;
+--bg:#18202a;--card:rgba(255,255,255,.09);--soft:rgba(255,255,255,.065);--line:rgba(255,255,255,.13);--border:rgba(255,255,255,.26);
+--ink:#f6f8fa;--muted:#c3ccd6;--rail:rgba(255,255,255,.06);--railInk:rgba(238,242,246,.72);
+--acc:#ff5a3c;--acc2:#ff7a5e;--accSoft:rgba(255,90,60,.16);--accInk:#ff9078;
+--good:#62d48e;--goodSoft:rgba(98,212,142,.15);--bad:#ff8d84;--badSoft:rgba(255,112,102,.16);
+--warn:rgba(255,196,77,.14);--warnInk:#ffd27a;--blue:#86b4ff;--blueSoft:rgba(134,180,255,.15);
+--sea:#0d1620;--land:#1b232d;--lake:#132536;--r:12px;
+--glass:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.07) 62%);
+--glassHi:linear-gradient(155deg,rgba(255,255,255,.17),rgba(255,255,255,.07) 62%);
+--edge:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.25);
+--shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 28px rgba(0,0,0,.32);
+--lift:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(255,130,100,.28),0 18px 40px rgba(0,0,0,.48),0 0 30px rgba(255,90,60,.16);
+--spring:cubic-bezier(.2,.9,.25,1.25)}
+html.glass.gdark body{background:#18202a;color:var(--ink);font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif;font-feature-settings:'tnum' 0}
+html.glass.gdark body *{letter-spacing:0!important}
+html.glass.gdark h1,html.glass.gdark h2,html.glass.gdark h3,html.glass.gdark .top h1{letter-spacing:-.012em!important;font-weight:600!important}
+html.glass.gdark .kpi b{font-weight:600!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums}
+html.glass.gdark body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+background:radial-gradient(60vw 50vh at 8% 0%,rgba(255,90,60,.17),transparent 70%),radial-gradient(55vw 55vh at 100% 25%,rgba(70,120,255,.17),transparent 70%),radial-gradient(60vw 45vh at 55% 105%,rgba(40,190,170,.11),transparent 70%),linear-gradient(170deg,#1c2430,#161d27 60%,#1b2330)}
+html.glass.gdark ::selection{background:rgba(255,110,85,.55);color:#fff}
+
+/* glass surfaces */
+html.glass.gdark .card,html.glass.gdark .scard,html.glass.gdark details.cust,html.glass.gdark .kpi,html.glass.gdark .swsec,html.glass.gdark .mapcard{
+background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,var(--spec,0)) 0,transparent 42%),var(--glass)!important;
+border:1px solid rgba(255,255,255,.12)!important;box-shadow:var(--shadow)!important;border-radius:12px!important}
+html.glass.gdark .scard,html.glass.gdark .kpi,html.glass.gdark details.cust,html.glass.gdark .swc,html.glass.gdark .todo,html.glass.gdark .mapcard,html.glass.gdark .card{
+transition:transform .28s var(--spring),box-shadow .25s ease,border-color .25s ease,background-color .25s ease}
+@media (hover:hover) and (pointer:fine){
+ html.glass.gdark .card,html.glass.gdark .kpi,html.glass.gdark .swsec{backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%)}
+ html.glass.gdark .scard:hover,html.glass.gdark .kpi:hover,html.glass.gdark details.cust:not([open]):hover,html.glass.gdark .mapcard:hover,html.glass.gdark .swc:hover{
+  border-color:rgba(255,140,110,.5)!important;box-shadow:var(--lift)!important;background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,var(--spec,.1)) 0,transparent 42%),var(--glassHi)!important;transform:translateY(-3px);position:relative;z-index:2}
+ html.glass.gdark .card:hover{border-color:rgba(255,255,255,.2)!important}
+ html.glass.gdark .todo:hover{background:rgba(255,255,255,.06);transform:translateX(4px);box-shadow:inset 3px 0 0 var(--acc)}
+}
+html.glass.gdark .kpi{position:relative;overflow:hidden}
+html.glass.gdark .kpi b{text-shadow:0 2px 14px rgba(0,0,0,.35)}
+html.glass.gdark .kpis>.kpi:first-child{background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,var(--spec,0)) 0,transparent 42%),var(--orb)!important;border-color:rgba(255,150,120,.45)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 30px rgba(228,59,41,.35)!important}
+html.glass.gdark .kpis>.kpi:first-child span,html.glass.gdark .kpis>.kpi:first-child b{color:#fff!important}
+html.glass.gdark .swc{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:10px!important}
+html.glass.gdark .swc.gc{background:rgba(255,255,255,.085)!important}
+html.glass.gdark .grouphead,html.glass.gdark .prof h4,html.glass.gdark .swsec>h3,html.glass.gdark .swsech h3{background:rgba(255,255,255,.06)!important;color:var(--ink);border-radius:8px}
+html.glass.gdark .todo{border-top-color:rgba(255,255,255,.08)!important}
+
+/* buttons: glass chips that lift and press */
+:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)){background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.16);color:var(--ink);border-radius:9px;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.22);transition:transform .2s var(--spring),box-shadow .2s ease,background .2s ease,border-color .2s ease}
+:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):hover{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.09));border-color:rgba(255,255,255,.32);transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 20px rgba(0,0,0,.38)}
+:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):active{transform:translateY(0) scale(.95);transition-duration:.08s}
+html.glass.gdark .primary,html.glass.gdark button.primary,html.glass.gdark .btn.primary{background:linear-gradient(180deg,#f2583c,#c93420)!important;border-color:rgba(255,170,150,.55)!important;color:#fff!important;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(226,64,43,.38)!important}
+html.glass.gdark .primary:hover{background:linear-gradient(180deg,#ff6748,#d83c25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 26px rgba(226,64,43,.55),0 0 24px rgba(255,110,85,.35)!important}
+html.glass.gdark button.danger,html.glass.gdark .danger{color:#ff8f86}
+html.glass.gdark .pill,html.glass.gdark .tag,html.glass.gdark .badge{border-radius:6px}
+html.glass.gdark .nav .badge{border-radius:7px}
+html.glass.gdark .nav .badge:not(.n){background:#d3361f!important;color:#fff!important}
+html.glass.gdark .gcb{background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28);border-radius:5px!important}
+html.glass.gdark .swc.gc{border-color:rgba(255,255,255,.35)!important}
+html.glass.gdark .ctabs button[aria-selected=true]{color:#fff;border-bottom-color:var(--acc2)}
+html.glass.gdark .ctabs button:hover{color:#fff}
+
+/* fields */
+html.glass.gdark input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.glass.gdark select,html.glass.gdark textarea{background-color:rgba(5,9,14,.38)!important;border:1px solid rgba(255,255,255,.17)!important;color:var(--ink)!important;border-radius:8px;transition:border-color .2s,box-shadow .2s,background-color .2s}
+html.glass.gdark input:hover,html.glass.gdark select:hover,html.glass.gdark textarea:hover{border-color:rgba(255,255,255,.3)!important}
+html.glass.gdark input:focus,html.glass.gdark select:focus,html.glass.gdark textarea:focus{outline:none;border-color:var(--acc2)!important;box-shadow:0 0 0 3px rgba(255,110,85,.25)!important;background-color:rgba(5,9,14,.55)!important}
+html.glass.gdark input::placeholder,html.glass.gdark textarea::placeholder{color:#9aa5b2!important}
+html.glass.gdark option,html.glass.gdark optgroup{background:#1b222b;color:#eef2f6}
+html.glass.gdark input[type=checkbox],html.glass.gdark input[type=radio]{accent-color:var(--acc)}
+html.glass.gdark select{background-image:none}
+
+/* rail (laptop) + bottom tab bar (phone) */
+html.glass.gdark .rail{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035))!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:16px!important;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 20px 50px rgba(0,0,0,.45)!important;backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%)}
+html.glass.gdark .nav{border-radius:9px!important;background:none;border:1px solid transparent;box-shadow:none;transition:transform .22s var(--spring),background .2s,color .2s,border-color .2s}
+html.glass.gdark .nav:hover{background:rgba(255,255,255,.10)!important;color:#fff;transform:translateX(4px);box-shadow:none}
+html.glass.gdark .nav:active{transform:scale(.96)}
+html.glass.gdark .nav[aria-current=page]{background:linear-gradient(90deg,rgba(255,90,60,.34),rgba(255,90,60,.10))!important;color:#fff!important;border-color:rgba(255,140,110,.45);box-shadow:0 6px 18px rgba(226,64,43,.25),inset 0 1px 0 rgba(255,255,255,.18)!important}
+html.glass.gdark .nav[aria-current=page] svg{color:#ff9a82}
+html.glass.gdark .nav[aria-current=page] .badge.n{background:rgba(255,255,255,.16);color:#fff}
+@media (max-width:900px){
+ html.glass.gdark .rail{background:rgba(22,28,37,.80)!important;border-radius:14px!important}
+ html.glass.gdark .nav:hover{transform:none}
+ html.glass.gdark .nav[aria-current=page]{background:linear-gradient(180deg,rgba(255,90,60,.42),rgba(255,90,60,.16))!important}
+}
+html.glass.gdark .mbrand{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035))!important;border:1px solid rgba(255,255,255,.12);border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.35)}
+
+/* header bar */
+html.glass.gdark .top .expwrap{flex:none}
+html.glass.gdark .top{background:rgba(14,19,26,.58)!important;backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.07)!important}
+html.glass.gdark .top h1{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.4)}
+html.glass.gdark .top .sub{color:#b7c1cc!important}
+
+/* windows and drawers */
+html.glass.gdark .drawer,html.glass.gdark .sitewin{background:rgba(4,7,11,.55)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+html.glass.gdark .drawer>form,html.glass.gdark .drawer>div,html.glass.gdark .swbox,html.glass.gdark .drawer form{background:linear-gradient(170deg,rgba(34,42,54,.94),rgba(20,26,34,.96))!important;color:var(--ink);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 30px 80px rgba(0,0,0,.6)!important}
+html.glass.gdark .swbox{border-radius:14px!important}
+html.glass.gdark .swhead{background:rgba(26,33,43,.92)!important;border-bottom-color:rgba(255,255,255,.1)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html.glass.gdark .drawer .sect{background:rgba(255,255,255,.07)!important;border-radius:8px!important;color:var(--ink)}
+html.glass.gdark .drawer:not([hidden])>*{animation:glDrawer .38s var(--spring)}
+html.glass.gdark .sitewin:not([hidden])>.swbox{animation:glPop .36s var(--spring)}
+html.glass.gdark .drawer:not([hidden]),html.glass.gdark .sitewin:not([hidden]){animation:glFade .25s ease}
+@keyframes glDrawer{from{opacity:0;transform:translateX(40px) scale(.985)}}
+@keyframes glPop{from{opacity:0;transform:translateY(18px) scale(.96)}}
+@keyframes glFade{from{opacity:0}}
+
+/* view switch + cards arriving */
+html.glass.gdark main>section.wrap:not([hidden]){animation:glView .42s cubic-bezier(.2,.8,.2,1)}
+@keyframes glView{from{opacity:0;transform:translateY(12px)}}
+html.glass.gdark details[open]>:not(summary){animation:glOpen .3s ease}
+@keyframes glOpen{from{opacity:0;transform:translateY(-6px)}}
+
+/* map + popups */
+html.glass.gdark .leaflet-container{background:#0d1620}
+html.glass.gdark .leaflet-tile-pane{filter:brightness(.93) saturate(.95)}
+html.glass.gdark .leaflet-popup-content-wrapper,html.glass.gdark .leaflet-popup-tip{background:rgba(24,31,41,.94)!important;color:var(--ink)!important;border:1px solid rgba(255,255,255,.14);box-shadow:0 16px 40px rgba(0,0,0,.5)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html.glass.gdark .leaflet-popup-content-wrapper{border-radius:10px!important}
+html.glass.gdark .leaflet-control-layers,html.glass.gdark .leaflet-bar a,html.glass.gdark .leaflet-bar button,html.glass.gdark .leaflet-control-attribution{background:rgba(24,31,41,.88)!important;color:var(--ink)!important;border-color:rgba(255,255,255,.14)!important}
+html.glass.gdark .leaflet-control-attribution a{color:#9cc4ff}
+html.glass.gdark .leaflet-bar{border-radius:8px!important;overflow:hidden;border:1px solid rgba(255,255,255,.14)!important}
+html.glass.gdark .leaflet-tooltip{background:rgba(24,31,41,.94)!important;color:var(--ink)!important}
+
+/* links, tables, misc */
+html.glass.gdark th{background:rgba(255,255,255,.05)}
+html.glass.gdark tr:hover>td{background:rgba(255,255,255,.04)}
+html.glass.gdark hr{border-color:rgba(255,255,255,.1)}
+html.glass.gdark .toast,html.glass.gdark #toast{background:rgba(30,38,49,.94)!important;color:#fff!important;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:10px!important}
+html.glass.gdark #tray{background:rgba(24,31,41,.92)!important;color:var(--ink);border:1px solid rgba(255,255,255,.14);border-radius:12px!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html.glass.gdark #localBar,html.glass.gdark #acctBar{background:rgba(8,11,15,.85)!important;color:#dfe5ec!important;border-bottom:1px solid rgba(255,255,255,.08);backdrop-filter:blur(12px)}
+html.glass.gdark #localBar button,html.glass.gdark #localBar label,html.glass.gdark #acctBar button,html.glass.gdark #acctBar label{background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:8px!important}
+/* inline-styled notices */
+html.glass.gdark [style*="background:#fde3e1"]{background:rgba(255,107,97,.16)!important;color:#ffaaa3!important}
+html.glass.gdark [style*="color:#9b1c13"],html.glass.gdark [style*="color:#b42318"]{color:#ff9d94!important}
+html.glass.gdark [style*="color:#17602f"]{color:#7ee2a4!important}
+html.glass.gdark [style*="background:#e8f0ff"]{background:rgba(134,180,255,.14)!important}
+html.glass.gdark [style*="background:#fbf0d9"]:not(.phase){background:rgba(255,196,77,.13)!important;border-color:rgba(255,196,77,.35)!important}
+html.glass.gdark [style*="background:var(--bg,#f4f3ee)"]{background:rgba(255,255,255,.05)!important}
+html.glass.gdark [style*="border-top:2px solid #ecebe5"]{border-top-color:rgba(255,255,255,.12)!important}
+html.glass.gdark [style*="background:#fff4e0"]{background:rgba(255,196,77,.13)!important;border-color:rgba(255,196,77,.35)!important;color:var(--ink)!important}
+
+@media (prefers-reduced-motion:reduce){html.glass.gdark *,html.glass.gdark *::before{animation:none!important;transition:none!important}}
+/* pop-up menus and lists: solid dark glass so nothing shows through */
+html.glass.gdark .cacbox,html.glass.gdark [role=menu],html.glass.gdark [role=listbox]{background:rgba(27,34,44,.97)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:10px!important;box-shadow:0 18px 44px rgba(0,0,0,.55)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+html.glass.gdark .cacbox button.on,html.glass.gdark .cacbox button:hover{background:rgba(255,110,85,.18)!important}
+html.glass.gdark .pincount{background:#1b2129!important;color:#fff!important;border-color:#fff!important}
+html.glass.gdark .railfoot{color:rgba(255,255,255,.62)!important}
+html.glass.gdark .ev .chip.ov{color:#ffa29a!important}
+/* ===== Light glass theme: same shapes, depth and motion as dark, on a bright frosted ground ===== */
+:root.glass.glight:is([data-theme],:not([data-theme])){color-scheme:light;
+--bg:#eef1f5;--card:rgba(255,255,255,.72);--soft:rgba(255,255,255,.55);--line:rgba(22,30,42,.10);--border:rgba(22,30,42,.22);
+--ink:#141a22;--muted:#4c5664;--r:12px;
+--acc:#e43b29;--acc2:#f0583c;--accSoft:rgba(228,59,41,.10);--accInk:#b92a1a;
+--glass:linear-gradient(155deg,rgba(255,255,255,.86),rgba(255,255,255,.58) 62%);
+--glassHi:linear-gradient(155deg,rgba(255,255,255,.97),rgba(255,255,255,.75) 62%);
+--shadow:inset 0 1px 0 #fff,0 1px 2px rgba(22,30,42,.06),0 10px 26px rgba(22,30,42,.09);
+--lift:inset 0 1px 0 #fff,0 0 0 1px rgba(228,59,41,.30),0 18px 40px rgba(22,30,42,.18),0 0 26px rgba(240,88,60,.16);
+--spring:cubic-bezier(.2,.9,.25,1.25)}
+html.glass body{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif}
+html.glass body *{letter-spacing:0!important}
+html.glass h1,html.glass h2,html.glass h3,html.glass .top h1{letter-spacing:-.012em!important;font-weight:600!important}
+html.glass .kpi b{font-weight:600!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums}
+html.glass .top .expwrap{flex:none}
+html.glass.glight body{background:#eef1f5;color:var(--ink)}
+html.glass.glight body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+background:radial-gradient(60vw 50vh at 8% 0%,rgba(255,120,80,.20),transparent 70%),radial-gradient(55vw 55vh at 100% 25%,rgba(90,140,255,.18),transparent 70%),radial-gradient(60vw 45vh at 55% 105%,rgba(40,190,170,.13),transparent 70%),linear-gradient(170deg,#f3f5f8,#e8ecf1 60%,#eef1f5)}
+
+/* glass surfaces */
+html.glass.glight .card,html.glass.glight .scard,html.glass.glight details.cust,html.glass.glight .kpi,html.glass.glight .swsec,html.glass.glight .mapcard{
+background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(var(--spec,0)*6)) 0,transparent 42%),var(--glass)!important;
+border:1px solid rgba(255,255,255,.95)!important;box-shadow:var(--shadow),0 0 0 1px rgba(22,30,42,.06)!important;border-radius:12px!important}
+html.glass.glight .scard,html.glass.glight .kpi,html.glass.glight details.cust,html.glass.glight .swc,html.glass.glight .todo,html.glass.glight .mapcard,html.glass.glight .card{
+transition:transform .28s var(--spring),box-shadow .25s ease,border-color .25s ease,background-color .25s ease}
+@media (hover:hover) and (pointer:fine){
+ html.glass.glight .card,html.glass.glight .kpi,html.glass.glight .swsec{backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%)}
+ html.glass.glight .scard:hover,html.glass.glight .kpi:hover,html.glass.glight details.cust:not([open]):hover,html.glass.glight .mapcard:hover,html.glass.glight .swc:hover{
+  box-shadow:var(--lift)!important;background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,1) 0,transparent 45%),var(--glassHi)!important;transform:translateY(-3px);position:relative;z-index:2}
+ html.glass.glight .todo:hover{background:rgba(255,255,255,.6);transform:translateX(4px);box-shadow:inset 3px 0 0 var(--acc)}
+}
+html.glass.glight .kpi{position:relative;overflow:hidden}
+html.glass.glight .kpis>.kpi:first-child{background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,var(--spec,0)) 0,transparent 42%),var(--orb)!important;border-color:rgba(255,190,170,.8)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 12px 30px rgba(228,59,41,.28)!important}
+html.glass.glight .kpis>.kpi:first-child span,html.glass.glight .kpis>.kpi:first-child b{color:#fff!important}
+html.glass.glight .swc{background:rgba(255,255,255,.6)!important;border:1px solid rgba(22,30,42,.10)!important;border-radius:10px!important}
+html.glass.glight .swc.gc{background:rgba(255,255,255,.9)!important;border-color:rgba(22,30,42,.35)!important}
+html.glass.glight .grouphead,html.glass.glight .prof h4,html.glass.glight .swsec>h3,html.glass.glight .swsech h3{background:rgba(22,30,42,.045)!important;border-radius:8px}
+html.glass.glight .todo{border-top-color:rgba(22,30,42,.07)!important}
+
+/* buttons */
+:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)){background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.68));border:1px solid rgba(22,30,42,.13);color:var(--ink);border-radius:9px;
+box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(22,30,42,.08);transition:transform .2s var(--spring),box-shadow .2s ease,background .2s ease,border-color .2s ease}
+:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):hover{background:#fff;border-color:rgba(22,30,42,.24);transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(22,30,42,.14)}
+:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):active{transform:translateY(0) scale(.95);transition-duration:.08s}
+html.glass.glight .primary,html.glass.glight button.primary,html.glass.glight .btn.primary{background:linear-gradient(180deg,#f2583c,#c93420)!important;border-color:rgba(190,50,30,.6)!important;color:#fff!important;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px rgba(226,64,43,.30)!important}
+html.glass.glight .primary:hover{background:linear-gradient(180deg,#ff6748,#d83c25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 24px rgba(226,64,43,.42)!important}
+html.glass.glight .pill,html.glass.glight .tag,html.glass.glight .badge{border-radius:6px}
+html.glass.glight .nav .badge{border-radius:7px}
+html.glass.glight .gcb{border-radius:5px!important}
+html.glass.glight .ctabs button[aria-selected=true]{border-bottom-color:var(--acc)}
+
+/* fields */
+html.glass.glight input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.glass.glight select,html.glass.glight textarea{background-color:rgba(255,255,255,.82)!important;border:1px solid rgba(22,30,42,.17)!important;color:var(--ink)!important;border-radius:8px;transition:border-color .2s,box-shadow .2s,background-color .2s}
+html.glass.glight input:hover,html.glass.glight select:hover,html.glass.glight textarea:hover{border-color:rgba(22,30,42,.3)!important}
+html.glass.glight input:focus,html.glass.glight select:focus,html.glass.glight textarea:focus{outline:none;border-color:var(--acc2)!important;box-shadow:0 0 0 3px rgba(240,88,60,.2)!important;background-color:#fff!important}
+html.glass.glight input::placeholder,html.glass.glight textarea::placeholder{color:#6b7583!important}
+html.glass.glight input[type=checkbox],html.glass.glight input[type=radio]{accent-color:var(--acc)}
+
+/* rail + phone tab bar + brand: dark glass in both modes (the logo is white) */
+html.glass.glight .rail{background:linear-gradient(180deg,rgba(28,36,48,.92),rgba(20,26,35,.88))!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:16px!important;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 20px 50px rgba(22,30,42,.28)!important;backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%)}
+html.glass.glight .nav{border-radius:9px!important;background:none;border:1px solid transparent;box-shadow:none;color:rgba(238,242,246,.8);transition:transform .22s var(--spring),background .2s,color .2s,border-color .2s}
+html.glass.glight .nav:hover{background:rgba(255,255,255,.10)!important;color:#fff;transform:translateX(4px);box-shadow:none}
+html.glass.glight .nav:active{transform:scale(.96)}
+html.glass.glight .nav[aria-current=page]{background:linear-gradient(90deg,rgba(255,90,60,.40),rgba(255,90,60,.14))!important;color:#fff!important;border-color:rgba(255,140,110,.5);box-shadow:0 6px 18px rgba(226,64,43,.3),inset 0 1px 0 rgba(255,255,255,.18)!important}
+html.glass.glight .nav[aria-current=page] svg{color:#ff9a82}
+html.glass.glight .nav .badge.n{background:rgba(255,255,255,.14);color:rgba(255,255,255,.85)}
+html.glass.glight .nav[aria-current=page] .badge.n{background:rgba(255,255,255,.2);color:#fff}
+html.glass.glight .nav .badge:not(.n){background:#d3361f!important;color:#fff!important}
+html.glass.glight .railfoot{color:rgba(255,255,255,.6)!important}
+@media (max-width:900px){html.glass.glight .rail{border-radius:14px!important}html.glass.glight .nav:hover{transform:none}}
+html.glass.glight .mbrand{background:linear-gradient(180deg,rgba(28,36,48,.94),rgba(20,26,35,.9))!important;border:1px solid rgba(255,255,255,.12);border-radius:14px!important;box-shadow:0 10px 30px rgba(22,30,42,.22)}
+
+/* header */
+html.glass.glight .top{background:rgba(243,245,248,.62)!important;backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);border-bottom:1px solid rgba(22,30,42,.07)!important}
+html.glass.glight .top .sub{color:#5a6472!important}
+
+/* windows */
+html.glass.glight .drawer,html.glass.glight .sitewin{background:rgba(20,26,35,.32)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+html.glass.glight .drawer>form,html.glass.glight .drawer>div,html.glass.glight .swbox,html.glass.glight .drawer form{background:linear-gradient(170deg,rgba(250,251,253,.97),rgba(238,241,245,.97))!important;border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 30px 80px rgba(22,30,42,.3)!important}
+html.glass.glight .swbox{border-radius:14px!important}
+html.glass.glight .swhead{background:rgba(246,248,250,.92)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html.glass.glight .drawer .sect{background:rgba(22,30,42,.06)!important;border-radius:8px!important}
+html.glass.glight .swsec{background:rgba(255,255,255,.75)!important}
+html.glass.glight .drawer:not([hidden])>*{animation:glDrawer .38s var(--spring)}
+html.glass.glight .sitewin:not([hidden])>.swbox{animation:glPop .36s var(--spring)}
+html.glass.glight .drawer:not([hidden]),html.glass.glight .sitewin:not([hidden]){animation:glFade .25s ease}
+html.glass.glight main>section.wrap:not([hidden]){animation:glView .42s cubic-bezier(.2,.8,.2,1)}
+html.glass.glight details[open]>:not(summary){animation:glOpen .3s ease}
+html.glass.glight .cacbox,html.glass.glight [role=menu],html.glass.glight [role=listbox]{background:rgba(255,255,255,.97)!important;border:1px solid rgba(22,30,42,.12)!important;border-radius:10px!important;box-shadow:0 18px 44px rgba(22,30,42,.2)!important}
+html.glass.glight .leaflet-popup-content-wrapper{border-radius:10px!important}
+html.glass.glight #localBar,html.glass.glight #acctBar{background:rgba(20,26,35,.9)!important}
+html.glass.glight #localBar button,html.glass.glight #localBar label,html.glass.glight #acctBar button,html.glass.glight #acctBar label{border-radius:8px!important}
+
+/* Light / Dark switch in the header */
+.gtoggle{position:absolute;top:12px;right:max(16px,env(safe-area-inset-right,0px));display:inline-flex;padding:3px;gap:2px;border-radius:10px;z-index:5;
+background:rgba(22,30,42,.08);border:1px solid rgba(22,30,42,.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.gtoggle button{all:unset;cursor:pointer;font:600 12.5px 'Plus Jakarta Sans',Inter,system-ui,sans-serif;padding:5px 10px;border-radius:7px;color:#4c5664;display:inline-flex;align-items:center;gap:5px;transition:background .25s,color .25s,transform .2s var(--spring,ease)}
+.gtoggle button:hover{color:#141a22;transform:translateY(-1px)}
+.gtoggle button[aria-pressed=true]{background:#fff;color:#141a22;box-shadow:0 2px 8px rgba(22,30,42,.15)}
+html.gdark .gtoggle{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
+html.gdark .gtoggle button{color:#c3ccd6}
+html.gdark .gtoggle button:hover{color:#fff}
+html.gdark .gtoggle button[aria-pressed=true]{background:rgba(255,255,255,.18);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 2px 10px rgba(0,0,0,.3)}
+html:not(.glass) .gtoggle{display:none}
+html.glass .mbrand{position:relative}
+.mbrand .gtoggle{top:8px;right:8px;padding:2px;background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.16)!important}
+.mbrand .gtoggle button{padding:4px 8px;font-size:14px;color:#c3ccd6!important}
+.mbrand .gtoggle button span{display:none}
+.mbrand .gtoggle button[aria-pressed=true]{background:rgba(255,255,255,.2)!important;color:#fff!important;box-shadow:none!important}
+@media(max-width:860px){.top .gtoggle{display:none}}
+@media(min-width:861px){.mbrand .gtoggle{display:none}}
+html.glass.gswitching *{transition:background-color .35s ease,color .35s ease,border-color .35s ease!important}
+@media (prefers-reduced-motion:reduce){html.glass *,html.glass *::before{animation:none!important;transition:none!important}}
+</style><script>/* Dark glass theme: font, dark versions of colours set inline by scripts, and (laptop only) 3D tilt + sheen. */
+(function(){
+  var root=document.documentElement,KEY='stopin.glassMode',mode='dark';
+  try{mode=localStorage.getItem(KEY)==='light'?'light':'dark'}catch(e){}
+  root.classList.add('glass',mode==='light'?'glight':'gdark');
+  function isDark(){return root.classList.contains('glass')&&root.classList.contains('gdark')}
+  function setMode(m){if(m===mode)return;mode=m;try{localStorage.setItem(KEY,m)}catch(e){}
+    root.classList.add('gswitching');root.classList.toggle('gdark',m==='dark');root.classList.toggle('glight',m==='light');
+    setTimeout(function(){root.classList.remove('gswitching')},450);paint()}
+  function paint(){var a=document.querySelectorAll('.gtoggle');for(var i=0;i<a.length;i++){var b=a[i].querySelectorAll('button');b[0].setAttribute('aria-pressed',mode==='light');b[1].setAttribute('aria-pressed',mode==='dark')}}
+  function mk(){var tg=document.createElement('div');tg.className='gtoggle';tg.setAttribute('role','group');tg.setAttribute('aria-label','Light or dark mode');
+    tg.innerHTML='<button type="button" data-m="light" title="Light mode" aria-label="Light mode">☀︎<span> Light</span></button><button type="button" data-m="dark" title="Dark mode" aria-label="Dark mode">☾<span> Dark</span></button>';
+    tg.addEventListener('click',function(e){var b=e.target.closest('button');if(b)setMode(b.getAttribute('data-m'))});return tg}
+  function addToggle(){['.top','.mbrand'].forEach(function(q){var el=document.querySelector(q);if(el&&!el.querySelector('.gtoggle'))el.appendChild(mk())});paint()}
+  try{var fl=document.createElement('link');fl.rel='stylesheet';fl.href='https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';document.head.appendChild(fl)}catch(e){}
+
+  /* inline colours: light backgrounds -> tinted glass, dark text -> light text (originals kept, restored when the theme is off) */
+  function hls(r,g,b){r/=255;g/=255;b/=255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0;if(mx!==mn){var d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6}return[h,l,s]}
+  function hsl(h,l,s,a){return 'hsla('+Math.round(h*360)+','+Math.round(s*100)+'%,'+Math.round(l*100)+'%,'+(a==null?1:a)+')'}
+  function parse(t){var m;if((m=/^#([0-9a-f]{3,8})$/i.exec(t))){var x=m[1];if(x.length<5)x=x.replace(/./g,'$&$&');return[parseInt(x.substr(0,2),16),parseInt(x.substr(2,2),16),parseInt(x.substr(4,2),16),x.length===8?parseInt(x.substr(6,2),16)/255:1]}
+    if((m=/^rgba?\(([^)]*)\)$/i.exec(t))){var p=m[1].split(/[ ,\/]+/).filter(Boolean).map(parseFloat);return[p[0],p[1],p[2],p.length>3?p[3]:1]}
+    if(t==='white')return[255,255,255,1];if(t==='black')return[0,0,0,1];return null}
+  var TOK=/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\bwhite\b|\bblack\b/gi;
+  function map(val,role){return val.replace(TOK,function(t){var c=parse(t);if(!c||c[3]<.5)return t;var q=hls(c[0],c[1],c[2]),h=q[0],l=q[1],s=q[2],neutral=s<.18||(l>.9&&s<.35);
+    if(role==='bg'){if(l<=.6)return t;return neutral?'#232c38':hsl(h,.22,Math.min(s,.7),.9)}
+    if(role==='fg'){if(l>=.55)return t;return neutral?hsl(.58,.97-l*.38,.14):hsl(h,Math.max(.74,1-l),Math.min(s,.9))}
+    if(role==='bd'){if(l>.6)return neutral?'rgba(255,255,255,.18)':hsl(h,.6,Math.min(s,.7),.55);return t}return t})}
+  function fix(el){var st=el.getAttribute('style');if(!st||el.__glSet===st)return;
+    if(!/(color|background|border|--t[ck])[^;]*(#|rgb|white|black)/i.test(st)){return}
+    el.__glOrig=st;var out=st.replace(/(^|;)\s*(background(?:-color)?|color|border(?:-[a-z]+)?|--tc|--tk)\s*:([^;]*)/gi,function(all,sep,prop,v){var p=prop.toLowerCase();var role=(p.indexOf('background')===0||p==='--tc')?'bg':(p==='color'||p==='--tk')?'fg':(/radius|width|style/.test(p)?null:'bd');if(!role||/url\(/.test(v))return all;return sep+prop+':'+map(v,role)});
+    if(out!==st){el.__glSet=out;el.setAttribute('style',out)}else el.__glSet=st}
+  function restore(el){if(el.__glOrig!=null&&el.getAttribute('style')===el.__glSet){el.__glSet=el.__glOrig;el.setAttribute('style',el.__glOrig)}}
+  function sweep(n){if(!isDark())return;if(n.nodeType!==1)return;if(n.hasAttribute('style'))fix(n);var a=n.querySelectorAll('[style]');for(var i=0;i<a.length;i++)fix(a[i])}
+  var mo=new MutationObserver(function(ms){if(!isDark())return;for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes')fix(m.target);else for(var j=0;j<m.addedNodes.length;j++)sweep(m.addedNodes[j])}});
+  function start(){addToggle();setInterval(addToggle,2000);sweep(document.body);mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['style']})}
+  if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+  new MutationObserver(function(){if(isDark())sweep(document.body);else{var a=document.querySelectorAll('[style]');for(var i=0;i<a.length;i++)restore(a[i])}}).observe(root,{attributes:true,attributeFilter:['class']});
+
+  if(!matchMedia('(hover:hover) and (pointer:fine)').matches||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  var SEL='.scard,.kpi,.swc,.mapcard,details.cust:not([open])',cur=null,raf=0,ev=null;
+  function reset(el){el.style.transform='';el.style.removeProperty('--spec')}
+  function frame(){raf=0;if(!cur||!ev)return;var r=cur.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width,y=(ev.clientY-r.top)/r.height;
+    var k=r.width>520?1.5:5;
+    cur.style.setProperty('--mx',(x*100).toFixed(1)+'%');cur.style.setProperty('--my',(y*100).toFixed(1)+'%');cur.style.setProperty('--spec','.13');
+    cur.style.transform='perspective(900px) rotateX('+((.5-y)*k).toFixed(2)+'deg) rotateY('+((x-.5)*k).toFixed(2)+'deg) translateY(-3px)'}
+  document.addEventListener('pointermove',function(e){
+    if(!root.classList.contains('glass'))return;
+    var t=e.target.closest&&e.target.closest(SEL);
+    if(t!==cur){if(cur)reset(cur);cur=t}
+    if(!cur)return;ev=e;if(!raf)raf=requestAnimationFrame(frame)},{passive:true});
+  document.addEventListener('pointerleave',function(){if(cur){reset(cur);cur=null}},true);
+  document.addEventListener('pointerdown',function(){if(cur){reset(cur);cur=null}},true);
+})();
+</script><script>window.__BUILD__="20261209023317";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+   reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
+   it waits for a safe moment, or the person can tap "Refresh now". */
+(function(){
+  var cur=window.__BUILD__;if(!cur||!/^https?:/.test(location.protocol))return;
+  var pending=false,last=0,bar=null;
+  function busy(){
+    if(document.querySelector('.drawer:not([hidden]),.sitewin:not([hidden]),#authWrap:not([hidden])'))return true;
+    var a=document.activeElement;if(a&&a!==document.body&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;
+    var t=document.querySelectorAll('textarea');for(var i=0;i<t.length;i++)if(t[i].value.trim()&&t[i].getClientRects().length)return true;
+    var f=document.querySelectorAll('body>div[style*="position:fixed"]');for(var j=0;j<f.length;j++)if(f[j].getClientRects().length&&f[j].querySelector('form,input,textarea'))return true;
+    return false}
+  function showBar(){if(bar)return;bar=document.createElement('div');bar.id='updBar';
+    bar.setAttribute('style','position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:6000;display:flex;gap:10px;align-items:center;padding:8px 10px 8px 14px;border-radius:12px;background:rgba(24,31,41,.94);color:#fff;font:600 13.5px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.16)');
+    bar.innerHTML='<span>✨ A new version is ready</span>';var b=document.createElement('button');b.type='button';b.textContent='Refresh now';
+    b.setAttribute('style','all:unset;cursor:pointer;background:#e2402b;color:#fff;padding:5px 11px;border-radius:8px;font:600 13px system-ui,sans-serif');
+    b.onclick=function(){location.reload()};bar.appendChild(b);document.body.appendChild(bar)}
+  var want=null;
+  function go(){/* guard against a reload loop if the server still hands out the old page for a few minutes */
+    try{var g=JSON.parse(sessionStorage.getItem('stopin.updTry')||'null');if(g&&g.v===want&&Date.now()-g.t<300000){showBar();return}
+      sessionStorage.setItem('stopin.updTry',JSON.stringify({v:want,t:Date.now()}))}catch(e){}
+    location.reload()}
+  function apply(){if(pending&&!busy())go();else if(pending&&!document.hidden)showBar()}
+  function check(force){var now=Date.now();if(!force&&now-last<30000)return;last=now;
+    fetch('version.json?t='+now,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.v&&j.v!==cur){pending=true;want=j.v;apply()}}).catch(function(){})}
+  setInterval(function(){if(!document.hidden)check()},120000);
+  setInterval(function(){if(pending)apply()},15000);
+  document.addEventListener('visibilitychange',function(){if(document.hidden){if(pending&&!busy())go()}else check(true)});
+  window.addEventListener('focus',function(){check()});
+  window.addEventListener('online',function(){check(true)});
+  setTimeout(function(){check(true)},20000);
+})();
+</script></body></html>
