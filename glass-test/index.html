@@ -3965,7 +3965,7 @@ const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude a
 :where(html.glass) .cdd[open]>summary{border-color:rgba(255,255,255,.3)}
 :where(html.glass) .cddp{background:rgba(27,34,44,.97);border-radius:10px}
 /* ===== Dark glass theme (Dec 2026): dark ground, frosted panels, less rounding, lift + glow on hover, 3D tilt, motion ===== */
-html.glass{color-scheme:dark;
+:root.glass:is([data-theme],:not([data-theme])){color-scheme:dark;
 --bg:#18202a;--card:rgba(255,255,255,.09);--soft:rgba(255,255,255,.065);--line:rgba(255,255,255,.13);--border:rgba(255,255,255,.26);
 --ink:#f6f8fa;--muted:#c3ccd6;--rail:rgba(255,255,255,.06);--railInk:rgba(238,242,246,.72);
 --acc:#ff5a3c;--acc2:#ff7a5e;--accSoft:rgba(255,90,60,.16);--accInk:#ff9078;
