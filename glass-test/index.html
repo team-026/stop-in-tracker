@@ -3707,7 +3707,7 @@ const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude a
 
 <div id="printArea" aria-hidden="true"></div>
 <style id="glassTheme">/* auto dark map of hard-coded light colours */
-:where(html.glass) .leaflet-control-layers{border-radius:10px!important}
+:where(html.glass) .leaflet-control-layers{border-radius:10px!important;font:500 13px 'Plus Jakarta Sans',Inter,system-ui,sans-serif}
 :where(html.glass) .swc.swmini{border-radius:10px}
 :where(html.glass) .leaflet-container{background:rgba(255,255,255,0.083)}
 :where(html.glass) .leaflet-container a{color:#71cef4}
@@ -3716,36 +3716,40 @@ const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude a
 :where(html.glass) .leaflet-bar a:hover,:where(html.glass) .leaflet-bar a:focus{background-color:rgba(255,255,255,0.167)}
 :where(html.glass) .leaflet-bar a.leaflet-disabled{background-color:rgba(255,255,255,0.097)}
 :where(html.glass) .leaflet-control-layers{background:rgba(255,255,255,0.104)}
-:where(html.glass) .leaflet-control-layers-expanded{color:#d1d6db;background:rgba(255,255,255,0.104)}
+:where(html.glass) .leaflet-control-layers-expanded{color:#e0e4e8;background:rgba(255,255,255,0.104)}
 :where(html.glass) .leaflet-control-layers-separator{border-top:1px solid rgba(255,255,255,.14)}
 :where(html.glass) .leaflet-container .leaflet-control-attribution{background:rgba(255,255,255,0.104);background:rgba(255,255,255,0.104)}
-:where(html.glass) .leaflet-control-attribution,:where(html.glass) .leaflet-control-scale-line{color:#d1d6db}
+:where(html.glass) .leaflet-control-attribution,:where(html.glass) .leaflet-control-scale-line{color:#e0e4e8}
 :where(html.glass) .leaflet-control-scale-line{background:rgba(255,255,255,0.104)}
 :where(html.glass) .leaflet-touch .leaflet-control-layers,:where(html.glass) .leaflet-touch .leaflet-bar{border:2px solid rgba(255,255,255,.3)}
 :where(html.glass) .leaflet-popup-content-wrapper{border-radius:10px}
-:where(html.glass) .leaflet-popup-content-wrapper,:where(html.glass) .leaflet-popup-tip{background:rgba(255,255,255,0.104);color:#d1d6db}
-:where(html.glass) .leaflet-container a.leaflet-popup-close-button{color:#a9b2bb}
-:where(html.glass) .leaflet-container a.leaflet-popup-close-button:hover,:where(html.glass) .leaflet-container a.leaflet-popup-close-button:focus{color:#bbc2c9}
+:where(html.glass) .leaflet-popup-content-wrapper,:where(html.glass) .leaflet-popup-tip{background:rgba(255,255,255,0.104);color:#e0e4e8}
+:where(html.glass) .leaflet-container a.leaflet-popup-close-button{color:#c4cbd2}
+:where(html.glass) .leaflet-container a.leaflet-popup-close-button:hover,:where(html.glass) .leaflet-container a.leaflet-popup-close-button:focus{color:#d0d6dc}
 :where(html.glass) .leaflet-div-icon{background:rgba(255,255,255,0.104)}
-:where(html.glass) .leaflet-tooltip{background-color:rgba(27,34,44,.97);border:1px solid rgba(255,255,255,.14);color:#dce0e3}
+:where(html.glass) .leaflet-tooltip{background-color:rgba(27,34,44,.97);border:1px solid rgba(255,255,255,.14);color:#e8ebed}
 :where(html.glass) .leaflet-tooltip-top:before{border-top-color:rgba(255,255,255,.14)}
 :where(html.glass) .leaflet-tooltip-bottom:before{border-bottom-color:rgba(255,255,255,.14)}
 :where(html.glass) .leaflet-tooltip-left:before{border-left-color:rgba(255,255,255,.14)}
 :where(html.glass) .leaflet-tooltip-right:before{border-right-color:rgba(255,255,255,.14)}
+:where(html.glass) body{font:15px/1.5 'Plus Jakarta Sans',Inter,system-ui,sans-serif}
 :where(html.glass) .brand i{color:#d6dce4}
+:where(html.glass) .nav{font:500 14.5px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .nav .badge{border-radius:10px}
 :where(html.glass) .card{border-radius:10px}
 :where(html.glass) .tag{border-radius:10px}
 :where(html.glass) .flag{border-radius:10px}
 :where(html.glass) .pill{border-radius:10px}
 :where(html.glass) #map{border-radius:10px}
+:where(html.glass) .leaflet-container{font:13px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .gcb{border-radius:10px}
 :where(html.glass) .subb{border-radius:10px}
-:where(html.glass) .pincount{border-radius:10px;border:2px solid rgba(255,255,255,.14)}
+:where(html.glass) .pincount{font:700 11px 'Plus Jakarta Sans',Inter,sans-serif;border-radius:10px;border:2px solid rgba(255,255,255,.14)}
 :where(html.glass) .av{border-radius:8px}
 :where(html.glass) .site{border-radius:8px}
 :where(html.glass) .col{border-radius:10px}
 :where(html.glass) .deal{border-radius:8px}
+:where(html.glass) #digest{font-family:'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .calcard{border-radius:12px}
 :where(html.glass) .seg{background:rgba(255,255,255,0.089);border-radius:10px}
 :where(html.glass) .seg button{border-radius:10px}
@@ -3754,7 +3758,7 @@ const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude a
 :where(html.glass) .cday.wknd{background:rgba(255,255,255,0.093)}
 :where(html.glass) .cday.sel{background:rgba(255,255,255,0.104);border-color:rgba(255,255,255,.3)}
 :where(html.glass) .cday.drop{background:rgba(232,136,48,0.20)}
-:where(html.glass) .cpill{border-radius:10px;background:var(--tc,rgba(255,255,255,0.083));color:var(--tk,#dce0e3)}
+:where(html.glass) .cpill{border-radius:10px;background:var(--tc,rgba(255,255,255,0.083));color:var(--tk,#e8ebed)}
 :where(html.glass) .agenda{border-radius:12px}
 :where(html.glass) .ev{border-radius:12px;background:rgba(255,255,255,0.096)}
 :where(html.glass) .ev:hover{background:rgba(255,255,255,0.174)}
@@ -3766,25 +3770,25 @@ const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude a
 @media (max-width:640px){:where(html.glass) .cday{border-radius:10px}}
 :where(html.glass) .tasks .tick{border:2px solid rgba(255,255,255,.3)}
 :where(html.glass) .tl2 li.tpedit{background:rgba(255,255,255,0.104);border:1.5px solid rgba(255,255,255,.3);border-radius:10px}
-:where(html.glass) .tpby{color:#c5cbd1;background:rgba(255,255,255,0.091);border-radius:10px}
+:where(html.glass) .tpby{color:#d7dce1;background:rgba(255,255,255,0.091);border-radius:10px}
 @media (max-width:860px){:where(html.glass) .fab{border-radius:10px}}
 :where(html.glass) .qsdone{border-radius:10px;background:rgba(88,192,114,0.20);color:#9fe8b7}
 :where(html.glass) .acbox{background:rgba(27,34,44,.97);border-radius:10px}
 :where(html.glass) .acbox button:hover,:where(html.glass) .acbox button:focus{background:rgba(255,255,255,0.165)}
 :where(html.glass) .dpin{border:3px solid rgba(255,255,255,.14)}
 :where(html.glass) .tdue.over{color:#ed8078}
-:where(html.glass) .donehead{color:var(--muted,#a7b1ba)}
+:where(html.glass) .donehead{color:var(--muted,#c3cad2)}
 :where(html.glass) .supchip{border-radius:10px;background:rgba(255,255,255,0.089)}
 :where(html.glass) .supchip button[data-armed]{background:rgba(232,62,48,0.20);color:#ee7f77}
 :where(html.glass) .btthumbs figure{border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.14))}
 :where(html.glass) .btthumbs figcaption{border-radius:10px}
 :where(html.glass) .bti{border:1.5px solid var(--line,rgba(255,255,255,.14));border-radius:10px}
 :where(html.glass) .bti.hasbad{border-color:rgba(207,109,109,0.50)}
-:where(html.glass) .bti .bnum{color:var(--muted,#a7b1ba)}
-:where(html.glass) .bfl{border-radius:10px;background:rgba(255,255,255,0.089);color:#c7cdd3}
+:where(html.glass) .bti .bnum{color:var(--muted,#c3cad2)}
+:where(html.glass) .bfl{border-radius:10px;background:rgba(255,255,255,0.089);color:#d9dee2}
 :where(html.glass) .bfl.bad{background:rgba(232,62,48,0.20);color:#ee7f77}
 :where(html.glass) .bfl.good{background:rgba(88,192,114,0.20);color:#9fe8b7}
-:where(html.glass) .bgrid label{color:var(--muted,#a7b1ba)}
+:where(html.glass) .bgrid label{color:var(--muted,#c3cad2)}
 :where(html.glass) .bgrid .unc{background:rgba(232,171,48,0.20)}
 :where(html.glass) .btfoot{border-top:1px solid var(--line,rgba(255,255,255,.14))}
 :where(html.glass) .sugg button{border-radius:10px}
@@ -3793,44 +3797,58 @@ const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude a
 :where(html.glass) .tl2 li{border-radius:8px}
 :where(html.glass),:where(html.glass)[data-theme=light],:where(html.glass)[data-theme=dark]{--r:12px}
 :where(html.glass) .rail{border-radius:12px}
-:where(html.glass) .nav{border-radius:10px}
+:where(html.glass) .brand{font:600 17px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .brand i{font:700 13px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .nav{font:500 14.5px 'Plus Jakarta Sans',Inter,sans-serif;border-radius:10px}
 :where(html.glass) .nav[aria-current=page]{background:rgba(255,255,255,0.104)}
+:where(html.glass) .railfoot{font:400 12px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .top{background:rgba(255,255,255,0.095)}
+:where(html.glass) .top h1{font:500 32px/1.1 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .top .sub{font:400 22px/1.15 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) h2{font:500 19px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .primary:hover{border-color:rgba(255,255,255,.3)}
 :where(html.glass) .danger{border-color:rgba(216,114,100,0.50)}
 :where(html.glass) button:focus-visible,:where(html.glass) .btn:focus-visible,:where(html.glass) summary:focus-visible{outline:3px solid rgba(231,106,85,0.50)}
+:where(html.glass) label.l,:where(html.glass) .sect,:where(html.glass) th,:where(html.glass) .prof h4,:where(html.glass) .sitecalls label,:where(html.glass) .kpi span,:where(html.glass) .colhead span:last-child,:where(html.glass) .crow .sitelbl{font-family:'Plus Jakarta Sans',Inter,sans-serif!important}
+:where(html.glass) .grouphead{font:500 15px 'Plus Jakarta Sans',Inter,sans-serif!important}
 :where(html.glass) tr.click:hover td{background:rgba(255,255,255,0.169)}
 :where(html.glass) .card{border:1px solid rgba(255,255,255,.3)}
-:where(html.glass) .pill{border-radius:10px}
+:where(html.glass) .kpi b{font:500 36px/1.05 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .pill{border-radius:10px;font:500 12px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .gcb{border-radius:10px}
+:where(html.glass) .todo .co,:where(html.glass) .mapcard>div>div:first-child{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .cust>summary .nm{font:500 18px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .site,:where(html.glass) .tl2 li{background:rgba(255,255,255,0.100);border-radius:10px}
-:where(html.glass) .phase{border-radius:10px}
+:where(html.glass) .phase{font:500 12px 'Plus Jakarta Sans',Inter,sans-serif;border-radius:10px}
 :where(html.glass) .phase:focus-visible{outline:3px solid rgba(231,106,85,0.50)}
 :where(html.glass) .stmbox{background:rgba(255,255,255,0.104);border-radius:12px}
 :where(html.glass) .stmrow{border-top:1px solid rgba(255,255,255,.14)}
 :where(html.glass) .stmdel{background:rgba(201,93,80,0.20);border-radius:10px}
 :where(html.glass) #phaseMenu{background:rgba(27,34,44,.97);border-radius:12px}
-:where(html.glass) #phaseMenu button{border-radius:10px}
+:where(html.glass) #phaseMenu button{border-radius:10px;font:500 14px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) tr.grp select{background:rgba(255,255,255,0.104);border-color:rgba(255,255,255,.14)}
 :where(html.glass) tr.stk td{background:rgba(211,124,69,0.20)!important;border-color:rgba(207,144,110,0.50)!important}
 :where(html.glass) tr.stk.click:hover td{background:rgba(212,119,69,0.20)!important}
 @media (max-width:640px){:where(html.glass) tr.grp{border-radius:10px 10px 0 0}:where(html.glass) tr.stk{background:rgba(211,124,69,0.20)}}
 :where(html.glass) .deal{background:rgba(255,255,255,0.104);border-radius:10px}
+:where(html.glass) .deal .val{font-family:'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .bar .tr{border-radius:10px}
 :where(html.glass) .bar i{background:linear-gradient(90deg,rgba(232,74,48,0.20),#e43b29)!important;border-radius:10px}
 :where(html.glass) .leaflet-popup-content-wrapper{border-radius:12px}
 :where(html.glass) .leaflet-bar{border-radius:10px!important}
 :where(html.glass) .leaflet-bar a{background:rgba(255,255,255,0.104)!important}
 :where(html.glass) .leaflet-control-attribution{background:rgba(255,255,255,0.104)!important;border-radius:8px 0 0 0}
-:where(html.glass) .pincount{border-color:rgba(255,255,255,.14)}
+:where(html.glass) .pincount{border-color:rgba(255,255,255,.14);font-family:'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .drawer form{background:rgba(255,255,255,0.104);border-radius:12px 0 0 12px}
+:where(html.glass) .drawer h2{font:500 26px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .formacts{background:rgba(255,255,255,0.104)!important}
 :where(html.glass) #tray,:where(html.glass) #pickBanner,:where(html.glass) #toast{border-radius:10px}
 :where(html.glass) #tray button{border-color:rgba(255,255,255,.14)}
 :where(html.glass) #tray a.btn,:where(html.glass) #tray .primary{background:rgba(255,255,255,0.104);border-color:rgba(255,255,255,.14)}
 :where(html.glass) .ql button{background:rgba(255,255,255,0.104)}
-:where(html.glass) #digest{border-radius:10px}
+:where(html.glass) #digest{border-radius:10px;font-family:'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .check{border-radius:10px}
+:where(html.glass) .empty b{font-family:'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .tagbox{border-radius:10px;background:rgba(255,255,255,0.104)}
 :where(html.glass) .inl{border-radius:8px}
 :where(html.glass) .inl:hover,:where(html.glass) .inl:focus{background:rgba(255,255,255,0.174)}
@@ -3838,66 +3856,81 @@ const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude a
 :where(html.glass) .cpill{border-radius:8px}
 :where(html.glass) .scard{border-radius:var(--r,12px)}
 :where(html.glass) .scard:focus-visible{outline:3px solid rgba(231,106,85,0.50)}
+:where(html.glass) .scard h3{font:600 17px/1.3 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .cchip{border-radius:10px}
 :where(html.glass) .swbox{border-radius:12px}
+:where(html.glass) .swhead h2{font:500 26px/1.15 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .swsec>h3,:where(html.glass) .swsech h3{font:600 17px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .swmsg.warn{color:#ed8078}
 :where(html.glass) .swc{border-radius:12px}
+:where(html.glass) .swcname{font:600 19px/1.25 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .swcname small{font:500 12.5px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .gctog{border-radius:10px}
-:where(html.glass) .pillsel{border-radius:10px!important}
+:where(html.glass) .pillsel{font:600 12.5px 'Plus Jakarta Sans',Inter,sans-serif!important;border-radius:10px!important}
 :where(html.glass) .swadd{border-radius:12px}
+:where(html.glass) .brand2 .appname{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .welcome{font:500 16px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .expmenu{background:rgba(27,34,44,.97);border-radius:10px}
-@media print{:where(html.glass) body.printing #printArea{color:#f1f2f4}:where(html.glass) body.printing{background:rgba(255,255,255,0.104)!important}:where(html.glass) #printArea .prhead{border-bottom:2px solid rgba(255,255,255,.3)}:where(html.glass) #printArea .prsub{color:#c7cdd3}:where(html.glass) #printArea .prbrand{color:#f47187}:where(html.glass) #printArea th{background:rgba(255,255,255,0.093)!important}:where(html.glass) #printArea td{border-bottom:1px solid rgba(255,255,255,.14)}}
+:where(html.glass) .exphead{font:700 11.5px 'Plus Jakarta Sans',Inter,sans-serif}
+@media print{:where(html.glass) body.printing #printArea{font:10.5px/1.35 'Plus Jakarta Sans',Inter,Arial,sans-serif;color:#f6f7f8}:where(html.glass) body.printing{background:rgba(255,255,255,0.104)!important}:where(html.glass) #printArea .prhead{border-bottom:2px solid rgba(255,255,255,.3)}:where(html.glass) #printArea .prsub{color:#d9dee2}:where(html.glass) #printArea .prbrand{color:#f47187}:where(html.glass) #printArea th{background:rgba(255,255,255,0.093)!important}:where(html.glass) #printArea td{border-bottom:1px solid rgba(255,255,255,.14)}}
 :where(html.glass) .cshare{border-radius:10px;background:rgba(48,94,232,0.20)}
 :where(html.glass) .shopt{border-radius:10px;background:rgba(255,255,255,0.104)}
 :where(html.glass) .shopt:has(input:checked){border-color:rgba(255,255,255,.3);background:rgba(255,255,255,0.092)}
 :where(html.glass) .shpill{background:rgba(48,112,232,0.20)!important;color:#7897ed!important}
-:where(html.glass) .closedb{border-radius:10px}
+:where(html.glass) .closedb{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif;border-radius:10px}
 :where(html.glass) .closedb.won{background:rgba(88,192,114,0.20);color:#9fe8b7}
 :where(html.glass) .closedb.lost{background:rgba(232,62,48,0.20);color:#ee7f77}
-:where(html.glass) .tku{border-radius:10px}
+:where(html.glass) .brand2 .welcome{font:600 21px/1.25 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .tku{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif;border-radius:10px}
 :where(html.glass) .tku.over{background:rgba(232,62,48,0.20);color:#ee7f77;border-color:rgba(229,101,87,0.50)}
 :where(html.glass) .tku.soon{background:rgba(232,140,48,0.20);color:#f5b77f;border-color:rgba(231,157,85,0.50)}
 :where(html.glass) .tku.week{background:rgba(232,202,48,0.20);color:#f7e59c;border-color:rgba(229,203,87,0.50)}
 :where(html.glass) .tku.later{background:rgba(88,192,114,0.20);color:#9fe8b7;border-color:rgba(122,194,141,0.50)}
-:where(html.glass) .tku.none{background:rgba(255,255,255,0.089);color:#bcc4cb;border-color:rgba(255,255,255,.14)}
-:where(html.glass) .tku.fin{background:rgba(255,255,255,0.090);color:#b2bac2;border-color:rgba(255,255,255,.14)}
-:where(html.glass) .tkgh span{background:rgba(255,255,255,0.089);border-radius:10px}
+:where(html.glass) .tku.none{background:rgba(255,255,255,0.089);color:#d1d7dd;border-color:rgba(255,255,255,.14)}
+:where(html.glass) .tku.fin{background:rgba(255,255,255,0.090);color:#cad1d7;border-color:rgba(255,255,255,.14)}
+:where(html.glass) .tkgh span{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif;background:rgba(255,255,255,0.089);border-radius:10px}
 :where(html.glass) .tkgh.over{color:#ee7f77}
 :where(html.glass) .tkgh.soon{color:#f5b77f}
 :where(html.glass) .tkgh.week{color:#f7e59c}
 :where(html.glass) .tkgh.later{color:#9fe8b7}
 :where(html.glass) .tkcard{background:rgba(255,255,255,0.104);border-left:6px solid rgba(255,255,255,.14);border-radius:10px}
-:where(html.glass) .tkcard.over{background:rgba(232,71,48,0.20);color:var(--ink,#e0e4e7)}
-:where(html.glass) .tkcard .tkdesc,:where(html.glass) .tkcard .tkt{color:var(--ink,#e0e4e7)}
+:where(html.glass) .tkcard.over{background:rgba(232,71,48,0.20);color:var(--ink,#ebedf0)}
+:where(html.glass) .tkcard .tkdesc,:where(html.glass) .tkcard .tkt{color:var(--ink,#ebedf0)}
 :where(html.glass) .tkcard.none{border-left-color:rgba(255,255,255,.14)}
 :where(html.glass) .tkcard.fin{border-left-color:rgba(255,255,255,.14)}
 :where(html.glass) .tkcard .tick{border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,0.104)}
-:where(html.glass) .tkdates b{color:var(--ink,#e0e4e7)}
+:where(html.glass) .tkdates b{color:var(--ink,#ebedf0)}
+:where(html.glass) .tkdow span{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .tkday{background:rgba(255,255,255,0.104);border-radius:8px}
 :where(html.glass) .tkday.out{background:rgba(255,255,255,0.097)}
 :where(html.glass) .tkday.now{border:2px solid rgba(255,255,255,.3)}
+:where(html.glass) .tkdn{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .tkpill{font:600 11.5px/1.25 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .tkpill.over{background:rgba(232,62,48,0.20);color:#ee7f77}
 :where(html.glass) .tkpill.soon{background:rgba(232,140,48,0.20);color:#f5b77f}
 :where(html.glass) .tkpill.week{background:rgba(232,202,48,0.20);color:#f7e59c}
 :where(html.glass) .tkpill.later{background:rgba(88,192,114,0.20);color:#9fe8b7}
-:where(html.glass) .tkpill.fin{background:rgba(255,255,255,0.093);color:#a7b1ba;border-color:rgba(255,255,255,.14)}
-:where(html.glass) .tkag{color:var(--ink,#e0e4e7)}
+:where(html.glass) .tkpill.fin{background:rgba(255,255,255,0.093);color:#c3cad2;border-color:rgba(255,255,255,.14)}
+:where(html.glass) .tkag{color:var(--ink,#ebedf0)}
 :where(html.glass) .tkag{border-radius:10px;background:rgba(255,255,255,0.104);border-left:5px solid rgba(255,255,255,.14)}
 :where(html.glass) .tkag.fin{border-left-color:rgba(255,255,255,.14)}
-:where(html.glass) .attnb{background:rgba(232,62,48,0.20);color:#ee7f77;border-radius:10px}
+:where(html.glass) .tkagd{font:600 12.5px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .attnb{font:600 12px 'Plus Jakarta Sans',Inter,sans-serif;background:rgba(232,62,48,0.20);color:#ee7f77;border-radius:10px}
 :where(html.glass) .attntog{background:rgba(232,77,48,0.20);border:1px solid rgba(224,108,93,0.50);border-radius:10px}
 :where(html.glass) .scard.attn{border-color:rgba(224,108,93,0.50)}
-:where(html.glass) .attnkind{color:#ee7f77}
+:where(html.glass) .attnkind{font:600 10.5px 'Plus Jakarta Sans',Inter,sans-serif;color:#ee7f77}
 :where(html.glass) .swmini .swcon input{border-radius:10px}
 :where(html.glass) .swnewcon{border-radius:10px;background:rgba(255,255,255,0.104)}
 :where(html.glass) .swtagsel{background-color:rgba(255,255,255,0.104)!important}
 :where(html.glass) .cacbox{background:rgba(27,34,44,.97);border:1px solid rgba(255,255,255,.14);border-radius:10px}
-:where(html.glass) .cacbox button{border-radius:8px}
+:where(html.glass) .cacbox button{border-radius:8px;font:600 15px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .cacbox button small{font:400 12.5px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .cacbox button.neu{border-radius:0 0 8px 8px}
+:where(html.glass) .cachead{font:500 12px 'Plus Jakarta Sans',Inter,sans-serif}
 @media (max-width:860px){:where(html.glass) .mbrand{border-radius:12px}}
 :where(html.glass) .card,:where(html.glass) .scard,:where(html.glass) details.cust{border:1px solid rgba(255,255,255,.14)!important}
-:where(html.glass) label.l,:where(html.glass) .sitecalls label,:where(html.glass) .kpi span,:where(html.glass) th{color:#c2c9cf!important}
-:where(html.glass) .hint,:where(html.glass) .muted,:where(html.glass) .swhint{color:#bbc2c9}
+:where(html.glass) label.l,:where(html.glass) .sitecalls label,:where(html.glass) .kpi span,:where(html.glass) th{color:#d6dbe0!important}
+:where(html.glass) .hint,:where(html.glass) .muted,:where(html.glass) .swhint{color:#d0d6dc}
 :where(html.glass) .prof .site,:where(html.glass) .tl2 li{background:rgba(255,255,255,0.100);border-color:rgba(255,255,255,.14)}
 :where(html.glass) .todo,:where(html.glass) .mapcard{border-color:rgba(255,255,255,.14)}
 :where(html.glass) .drawer form{background:rgba(255,255,255,0.094)}
@@ -3919,6 +3952,7 @@ const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude a
 :where(html.glass) .gapline{background:rgba(232,62,48,0.20);color:#ee7f77;border-radius:8px}
 :where(html.glass) .chkline{background:var(--warn,rgba(232,173,48,0.20));color:var(--warnInk,#f5cc7f);border-radius:8px}
 :where(html.glass) .chkline.red{background:rgba(232,62,48,0.20);color:#ee7f77}
+:where(html.glass) .ctabs button{font:600 13.5px 'Plus Jakarta Sans',Inter,sans-serif}
 :where(html.glass) .ctabs .n{border-radius:10px}
 :where(html.glass) .prof.one input:not([type=checkbox]):not([type=radio]),:where(html.glass) .prof.one select{border-radius:8px}
 :where(html.glass) .prof.one textarea{border-radius:8px}
@@ -3932,21 +3966,24 @@ const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude a
 :where(html.glass) .cddp{background:rgba(27,34,44,.97);border-radius:10px}
 /* ===== Dark glass theme (Dec 2026): dark ground, frosted panels, less rounding, lift + glow on hover, 3D tilt, motion ===== */
 html.glass{color-scheme:dark;
---bg:#10151c;--card:rgba(255,255,255,.075);--soft:rgba(255,255,255,.055);--line:rgba(255,255,255,.11);--border:rgba(255,255,255,.24);
---ink:#eef2f6;--muted:#a9b3bf;--rail:rgba(255,255,255,.06);--railInk:rgba(238,242,246,.72);
+--bg:#18202a;--card:rgba(255,255,255,.09);--soft:rgba(255,255,255,.065);--line:rgba(255,255,255,.13);--border:rgba(255,255,255,.26);
+--ink:#f6f8fa;--muted:#c3ccd6;--rail:rgba(255,255,255,.06);--railInk:rgba(238,242,246,.72);
 --acc:#ff5a3c;--acc2:#ff7a5e;--accSoft:rgba(255,90,60,.16);--accInk:#ff9078;
---good:#62d48e;--goodSoft:rgba(98,212,142,.15);--bad:#ff7066;--badSoft:rgba(255,112,102,.16);
+--good:#62d48e;--goodSoft:rgba(98,212,142,.15);--bad:#ff8d84;--badSoft:rgba(255,112,102,.16);
 --warn:rgba(255,196,77,.14);--warnInk:#ffd27a;--blue:#86b4ff;--blueSoft:rgba(134,180,255,.15);
 --sea:#0d1620;--land:#1b232d;--lake:#132536;--r:12px;
---glass:linear-gradient(155deg,rgba(255,255,255,.115),rgba(255,255,255,.045) 62%);
+--glass:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.07) 62%);
 --glassHi:linear-gradient(155deg,rgba(255,255,255,.17),rgba(255,255,255,.07) 62%);
 --edge:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.25);
 --shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 28px rgba(0,0,0,.32);
 --lift:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(255,130,100,.28),0 18px 40px rgba(0,0,0,.48),0 0 30px rgba(255,90,60,.16);
 --spring:cubic-bezier(.2,.9,.25,1.25)}
-html.glass body{background:#10151c;color:var(--ink)}
+html.glass body{background:#18202a;color:var(--ink);font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif;font-feature-settings:'tnum' 0}
+html.glass body *{letter-spacing:0!important}
+html.glass h1,html.glass h2,html.glass h3,html.glass .top h1{letter-spacing:-.012em!important;font-weight:600!important}
+html.glass .kpi b{font-weight:600!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums}
 html.glass body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-background:radial-gradient(60vw 50vh at 8% 0%,rgba(255,90,60,.20),transparent 70%),radial-gradient(55vw 55vh at 100% 25%,rgba(70,120,255,.17),transparent 70%),radial-gradient(60vw 45vh at 55% 105%,rgba(40,190,170,.11),transparent 70%),linear-gradient(170deg,#121821,#0e1319 60%,#131a23)}
+background:radial-gradient(60vw 50vh at 8% 0%,rgba(255,90,60,.17),transparent 70%),radial-gradient(55vw 55vh at 100% 25%,rgba(70,120,255,.17),transparent 70%),radial-gradient(60vw 45vh at 55% 105%,rgba(40,190,170,.11),transparent 70%),linear-gradient(170deg,#1c2430,#161d27 60%,#1b2330)}
 html.glass ::selection{background:rgba(255,110,85,.55);color:#fff}
 
 /* glass surfaces */
@@ -3992,7 +4029,7 @@ html.glass .ctabs button:hover{color:#fff}
 html.glass input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.glass select,html.glass textarea{background-color:rgba(5,9,14,.38)!important;border:1px solid rgba(255,255,255,.17)!important;color:var(--ink)!important;border-radius:8px;transition:border-color .2s,box-shadow .2s,background-color .2s}
 html.glass input:hover,html.glass select:hover,html.glass textarea:hover{border-color:rgba(255,255,255,.3)!important}
 html.glass input:focus,html.glass select:focus,html.glass textarea:focus{outline:none;border-color:var(--acc2)!important;box-shadow:0 0 0 3px rgba(255,110,85,.25)!important;background-color:rgba(5,9,14,.55)!important}
-html.glass input::placeholder,html.glass textarea::placeholder{color:#8994a1!important}
+html.glass input::placeholder,html.glass textarea::placeholder{color:#9aa5b2!important}
 html.glass option,html.glass optgroup{background:#1b222b;color:#eef2f6}
 html.glass input[type=checkbox],html.glass input[type=radio]{accent-color:var(--acc)}
 html.glass select{background-image:none}
@@ -4017,7 +4054,7 @@ html.glass .mbrand{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(
 html.glass .top .expwrap{flex:none}
 html.glass .top{background:rgba(14,19,26,.58)!important;backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.07)!important}
 html.glass .top h1{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.4)}
-html.glass .top .sub{color:#8f9aa7!important}
+html.glass .top .sub{color:#b7c1cc!important}
 
 /* windows and drawers */
 html.glass .drawer,html.glass .sitewin{background:rgba(4,7,11,.55)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -4071,20 +4108,44 @@ html.glass [style*="background:#fff4e0"]{background:rgba(255,196,77,.13)!importa
 html.glass .cacbox,html.glass [role=menu],html.glass [role=listbox]{background:rgba(27,34,44,.97)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:10px!important;box-shadow:0 18px 44px rgba(0,0,0,.55)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 html.glass .cacbox button.on,html.glass .cacbox button:hover{background:rgba(255,110,85,.18)!important}
 html.glass .pincount{background:#1b2129!important;color:#fff!important;border-color:#fff!important}
-html.glass .railfoot{color:rgba(255,255,255,.55)!important}
+html.glass .railfoot{color:rgba(255,255,255,.62)!important}
 html.glass .ev .chip.ov{color:#ffa29a!important}
-</style><script>/* Dark glass theme: 3D tilt + light sheen that follows the pointer (laptop/desktop only). */
+</style><script>/* Dark glass theme: font, dark versions of colours set inline by scripts, and (laptop only) 3D tilt + sheen. */
 (function(){
-  document.documentElement.classList.add('glass');
+  var root=document.documentElement;root.classList.add('glass');
+  try{var fl=document.createElement('link');fl.rel='stylesheet';fl.href='https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';document.head.appendChild(fl)}catch(e){}
+
+  /* inline colours: light backgrounds -> tinted glass, dark text -> light text (originals kept, restored when the theme is off) */
+  function hls(r,g,b){r/=255;g/=255;b/=255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0;if(mx!==mn){var d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6}return[h,l,s]}
+  function hsl(h,l,s,a){return 'hsla('+Math.round(h*360)+','+Math.round(s*100)+'%,'+Math.round(l*100)+'%,'+(a==null?1:a)+')'}
+  function parse(t){var m;if((m=/^#([0-9a-f]{3,8})$/i.exec(t))){var x=m[1];if(x.length<5)x=x.replace(/./g,'$&$&');return[parseInt(x.substr(0,2),16),parseInt(x.substr(2,2),16),parseInt(x.substr(4,2),16),x.length===8?parseInt(x.substr(6,2),16)/255:1]}
+    if((m=/^rgba?\(([^)]*)\)$/i.exec(t))){var p=m[1].split(/[ ,\/]+/).filter(Boolean).map(parseFloat);return[p[0],p[1],p[2],p.length>3?p[3]:1]}
+    if(t==='white')return[255,255,255,1];if(t==='black')return[0,0,0,1];return null}
+  var TOK=/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\bwhite\b|\bblack\b/gi;
+  function map(val,role){return val.replace(TOK,function(t){var c=parse(t);if(!c||c[3]<.5)return t;var q=hls(c[0],c[1],c[2]),h=q[0],l=q[1],s=q[2],neutral=s<.18||(l>.9&&s<.35);
+    if(role==='bg'){if(l<=.6)return t;return neutral?'#232c38':hsl(h,.22,Math.min(s,.7),.9)}
+    if(role==='fg'){if(l>=.55)return t;return neutral?hsl(.58,.97-l*.38,.14):hsl(h,Math.max(.74,1-l),Math.min(s,.9))}
+    if(role==='bd'){if(l>.6)return neutral?'rgba(255,255,255,.18)':hsl(h,.6,Math.min(s,.7),.55);return t}return t})}
+  function fix(el){var st=el.getAttribute('style');if(!st||el.__glSet===st)return;
+    if(!/(color|background|border|--t[ck])[^;]*(#|rgb|white|black)/i.test(st)){return}
+    el.__glOrig=st;var out=st.replace(/(^|;)\s*(background(?:-color)?|color|border(?:-[a-z]+)?|--tc|--tk)\s*:([^;]*)/gi,function(all,sep,prop,v){var p=prop.toLowerCase();var role=(p.indexOf('background')===0||p==='--tc')?'bg':(p==='color'||p==='--tk')?'fg':(/radius|width|style/.test(p)?null:'bd');if(!role||/url\(/.test(v))return all;return sep+prop+':'+map(v,role)});
+    if(out!==st){el.__glSet=out;el.setAttribute('style',out)}else el.__glSet=st}
+  function restore(el){if(el.__glOrig!=null&&el.getAttribute('style')===el.__glSet){el.__glSet=el.__glOrig;el.setAttribute('style',el.__glOrig)}}
+  function sweep(n){if(!root.classList.contains('glass'))return;if(n.nodeType!==1)return;if(n.hasAttribute('style'))fix(n);var a=n.querySelectorAll('[style]');for(var i=0;i<a.length;i++)fix(a[i])}
+  var mo=new MutationObserver(function(ms){if(!root.classList.contains('glass'))return;for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes')fix(m.target);else for(var j=0;j<m.addedNodes.length;j++)sweep(m.addedNodes[j])}});
+  function start(){sweep(document.body);mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['style']})}
+  if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+  new MutationObserver(function(){if(root.classList.contains('glass'))sweep(document.body);else{var a=document.querySelectorAll('[style]');for(var i=0;i<a.length;i++)restore(a[i])}}).observe(root,{attributes:true,attributeFilter:['class']});
+
   if(!matchMedia('(hover:hover) and (pointer:fine)').matches||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   var SEL='.scard,.kpi,.swc,.mapcard,details.cust:not([open])',cur=null,raf=0,ev=null;
   function reset(el){el.style.transform='';el.style.removeProperty('--spec')}
   function frame(){raf=0;if(!cur||!ev)return;var r=cur.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width,y=(ev.clientY-r.top)/r.height;
-    var big=r.width>520,k=big?1.5:5;
+    var k=r.width>520?1.5:5;
     cur.style.setProperty('--mx',(x*100).toFixed(1)+'%');cur.style.setProperty('--my',(y*100).toFixed(1)+'%');cur.style.setProperty('--spec','.13');
     cur.style.transform='perspective(900px) rotateX('+((.5-y)*k).toFixed(2)+'deg) rotateY('+((x-.5)*k).toFixed(2)+'deg) translateY(-3px)'}
   document.addEventListener('pointermove',function(e){
-    if(!document.documentElement.classList.contains('glass'))return;
+    if(!root.classList.contains('glass'))return;
     var t=e.target.closest&&e.target.closest(SEL);
     if(t!==cur){if(cur)reset(cur);cur=t}
     if(!cur)return;ev=e;if(!raf)raf=requestAnimationFrame(frame)},{passive:true});

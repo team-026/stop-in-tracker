@@ -41,7 +41,7 @@ def map_color(c, role):
     if role == 'fg':
         if a < .5: return None
         if l < .5:
-            if neutral: return out(.58, .95 - l*.55, .12)
+            if neutral: return out(.58, .97 - l*.38, .14)
             return out(h, max(.7, 1-l), min(s, .85))
         return None
     if role == 'border':
@@ -100,6 +100,7 @@ def scope(sel):
     return ','.join(res)
 
 lines = []
+FONT = "'Plus Jakarta Sans',Inter"
 UNSET = set()
 SKIP = {'button,.btn','button:hover,.btn:hover','button','.btn','input,select,textarea','input:focus,select:focus,textarea:focus'}
 def walk(rules, indent=''):
@@ -118,6 +119,11 @@ def walk(rules, indent=''):
                 if d.lower_name.endswith('radius') or d.lower_name=='--r':
                     v = radius(tinycss2.serialize(d.value).strip())
                     if v: outd.append(f'{d.lower_name}:{v}' + ('!important' if d.important else ''))
+                    continue
+                if d.lower_name in ('font','font-family'):
+                    fv = tinycss2.serialize(d.value).strip()
+                    if re.search(r'\bInter\b', fv) and 'Jakarta' not in fv:
+                        outd.append(f'{d.lower_name}:' + re.sub(r'\bInter\b', FONT, fv, count=1) + ('!important' if d.important else ''))
                     continue
                 ro = role_of(d.lower_name)
                 if not ro: continue
