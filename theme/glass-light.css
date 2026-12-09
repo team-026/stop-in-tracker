@@ -1,0 +1,109 @@
+/* ===== Light glass theme: same shapes, depth and motion as dark, on a bright frosted ground ===== */
+:root.glass.glight:is([data-theme],:not([data-theme])){color-scheme:light;
+--bg:#eef1f5;--card:rgba(255,255,255,.72);--soft:rgba(255,255,255,.55);--line:rgba(22,30,42,.10);--border:rgba(22,30,42,.22);
+--ink:#141a22;--muted:#4c5664;--r:12px;
+--acc:#e43b29;--acc2:#f0583c;--accSoft:rgba(228,59,41,.10);--accInk:#b92a1a;
+--glass:linear-gradient(155deg,rgba(255,255,255,.86),rgba(255,255,255,.58) 62%);
+--glassHi:linear-gradient(155deg,rgba(255,255,255,.97),rgba(255,255,255,.75) 62%);
+--shadow:inset 0 1px 0 #fff,0 1px 2px rgba(22,30,42,.06),0 10px 26px rgba(22,30,42,.09);
+--lift:inset 0 1px 0 #fff,0 0 0 1px rgba(228,59,41,.30),0 18px 40px rgba(22,30,42,.18),0 0 26px rgba(240,88,60,.16);
+--spring:cubic-bezier(.2,.9,.25,1.25)}
+html.glass body{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif}
+html.glass body *{letter-spacing:0!important}
+html.glass h1,html.glass h2,html.glass h3,html.glass .top h1{letter-spacing:-.012em!important;font-weight:600!important}
+html.glass .kpi b{font-weight:600!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums}
+html.glass .top .expwrap{flex:none}
+html.glass.glight body{background:#eef1f5;color:var(--ink)}
+html.glass.glight body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+background:radial-gradient(60vw 50vh at 8% 0%,rgba(255,120,80,.20),transparent 70%),radial-gradient(55vw 55vh at 100% 25%,rgba(90,140,255,.18),transparent 70%),radial-gradient(60vw 45vh at 55% 105%,rgba(40,190,170,.13),transparent 70%),linear-gradient(170deg,#f3f5f8,#e8ecf1 60%,#eef1f5)}
+
+/* glass surfaces */
+html.glass.glight .card,html.glass.glight .scard,html.glass.glight details.cust,html.glass.glight .kpi,html.glass.glight .swsec,html.glass.glight .mapcard{
+background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(var(--spec,0)*6)) 0,transparent 42%),var(--glass)!important;
+border:1px solid rgba(255,255,255,.95)!important;box-shadow:var(--shadow),0 0 0 1px rgba(22,30,42,.06)!important;border-radius:12px!important}
+html.glass.glight .scard,html.glass.glight .kpi,html.glass.glight details.cust,html.glass.glight .swc,html.glass.glight .todo,html.glass.glight .mapcard,html.glass.glight .card{
+transition:transform .28s var(--spring),box-shadow .25s ease,border-color .25s ease,background-color .25s ease}
+@media (hover:hover) and (pointer:fine){
+ html.glass.glight .card,html.glass.glight .kpi,html.glass.glight .swsec{backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%)}
+ html.glass.glight .scard:hover,html.glass.glight .kpi:hover,html.glass.glight details.cust:not([open]):hover,html.glass.glight .mapcard:hover,html.glass.glight .swc:hover{
+  box-shadow:var(--lift)!important;background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,1) 0,transparent 45%),var(--glassHi)!important;transform:translateY(-3px);position:relative;z-index:2}
+ html.glass.glight .todo:hover{background:rgba(255,255,255,.6);transform:translateX(4px);box-shadow:inset 3px 0 0 var(--acc)}
+}
+html.glass.glight .kpi{position:relative;overflow:hidden}
+html.glass.glight .kpis>.kpi:first-child{background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,var(--spec,0)) 0,transparent 42%),var(--orb)!important;border-color:rgba(255,190,170,.8)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 12px 30px rgba(228,59,41,.28)!important}
+html.glass.glight .kpis>.kpi:first-child span,html.glass.glight .kpis>.kpi:first-child b{color:#fff!important}
+html.glass.glight .swc{background:rgba(255,255,255,.6)!important;border:1px solid rgba(22,30,42,.10)!important;border-radius:10px!important}
+html.glass.glight .swc.gc{background:rgba(255,255,255,.9)!important;border-color:rgba(22,30,42,.35)!important}
+html.glass.glight .grouphead,html.glass.glight .prof h4,html.glass.glight .swsec>h3,html.glass.glight .swsech h3{background:rgba(22,30,42,.045)!important;border-radius:8px}
+html.glass.glight .todo{border-top-color:rgba(22,30,42,.07)!important}
+
+/* buttons */
+:where(html.glass.glight) :is(button,.btn):not(:where(__UNSET__)){background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.68));border:1px solid rgba(22,30,42,.13);color:var(--ink);border-radius:9px;
+box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(22,30,42,.08);transition:transform .2s var(--spring),box-shadow .2s ease,background .2s ease,border-color .2s ease}
+:where(html.glass.glight) :is(button,.btn):not(:where(__UNSET__)):hover{background:#fff;border-color:rgba(22,30,42,.24);transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(22,30,42,.14)}
+:where(html.glass.glight) :is(button,.btn):not(:where(__UNSET__)):active{transform:translateY(0) scale(.95);transition-duration:.08s}
+html.glass.glight .primary,html.glass.glight button.primary,html.glass.glight .btn.primary{background:linear-gradient(180deg,#f2583c,#c93420)!important;border-color:rgba(190,50,30,.6)!important;color:#fff!important;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px rgba(226,64,43,.30)!important}
+html.glass.glight .primary:hover{background:linear-gradient(180deg,#ff6748,#d83c25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 24px rgba(226,64,43,.42)!important}
+html.glass.glight .pill,html.glass.glight .tag,html.glass.glight .badge{border-radius:6px}
+html.glass.glight .nav .badge{border-radius:7px}
+html.glass.glight .gcb{border-radius:5px!important}
+html.glass.glight .ctabs button[aria-selected=true]{border-bottom-color:var(--acc)}
+
+/* fields */
+html.glass.glight input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.glass.glight select,html.glass.glight textarea{background-color:rgba(255,255,255,.82)!important;border:1px solid rgba(22,30,42,.17)!important;color:var(--ink)!important;border-radius:8px;transition:border-color .2s,box-shadow .2s,background-color .2s}
+html.glass.glight input:hover,html.glass.glight select:hover,html.glass.glight textarea:hover{border-color:rgba(22,30,42,.3)!important}
+html.glass.glight input:focus,html.glass.glight select:focus,html.glass.glight textarea:focus{outline:none;border-color:var(--acc2)!important;box-shadow:0 0 0 3px rgba(240,88,60,.2)!important;background-color:#fff!important}
+html.glass.glight input::placeholder,html.glass.glight textarea::placeholder{color:#6b7583!important}
+html.glass.glight input[type=checkbox],html.glass.glight input[type=radio]{accent-color:var(--acc)}
+
+/* rail + phone tab bar + brand: dark glass in both modes (the logo is white) */
+html.glass.glight .rail{background:linear-gradient(180deg,rgba(28,36,48,.92),rgba(20,26,35,.88))!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:16px!important;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 20px 50px rgba(22,30,42,.28)!important;backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%)}
+html.glass.glight .nav{border-radius:9px!important;background:none;border:1px solid transparent;box-shadow:none;color:rgba(238,242,246,.8);transition:transform .22s var(--spring),background .2s,color .2s,border-color .2s}
+html.glass.glight .nav:hover{background:rgba(255,255,255,.10)!important;color:#fff;transform:translateX(4px);box-shadow:none}
+html.glass.glight .nav:active{transform:scale(.96)}
+html.glass.glight .nav[aria-current=page]{background:linear-gradient(90deg,rgba(255,90,60,.40),rgba(255,90,60,.14))!important;color:#fff!important;border-color:rgba(255,140,110,.5);box-shadow:0 6px 18px rgba(226,64,43,.3),inset 0 1px 0 rgba(255,255,255,.18)!important}
+html.glass.glight .nav[aria-current=page] svg{color:#ff9a82}
+html.glass.glight .nav .badge.n{background:rgba(255,255,255,.14);color:rgba(255,255,255,.85)}
+html.glass.glight .nav[aria-current=page] .badge.n{background:rgba(255,255,255,.2);color:#fff}
+html.glass.glight .nav .badge:not(.n){background:#d3361f!important;color:#fff!important}
+html.glass.glight .railfoot{color:rgba(255,255,255,.6)!important}
+@media (max-width:900px){html.glass.glight .rail{border-radius:14px!important}html.glass.glight .nav:hover{transform:none}}
+html.glass.glight .mbrand{background:linear-gradient(180deg,rgba(28,36,48,.94),rgba(20,26,35,.9))!important;border:1px solid rgba(255,255,255,.12);border-radius:14px!important;box-shadow:0 10px 30px rgba(22,30,42,.22)}
+
+/* header */
+html.glass.glight .top{background:rgba(243,245,248,.62)!important;backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);border-bottom:1px solid rgba(22,30,42,.07)!important}
+html.glass.glight .top .sub{color:#5a6472!important}
+
+/* windows */
+html.glass.glight .drawer,html.glass.glight .sitewin{background:rgba(20,26,35,.32)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+html.glass.glight .drawer>form,html.glass.glight .drawer>div,html.glass.glight .swbox,html.glass.glight .drawer form{background:linear-gradient(170deg,rgba(250,251,253,.97),rgba(238,241,245,.97))!important;border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 30px 80px rgba(22,30,42,.3)!important}
+html.glass.glight .swbox{border-radius:14px!important}
+html.glass.glight .swhead{background:rgba(246,248,250,.92)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html.glass.glight .drawer .sect{background:rgba(22,30,42,.06)!important;border-radius:8px!important}
+html.glass.glight .swsec{background:rgba(255,255,255,.75)!important}
+html.glass.glight .drawer:not([hidden])>*{animation:glDrawer .38s var(--spring)}
+html.glass.glight .sitewin:not([hidden])>.swbox{animation:glPop .36s var(--spring)}
+html.glass.glight .drawer:not([hidden]),html.glass.glight .sitewin:not([hidden]){animation:glFade .25s ease}
+html.glass.glight main>section.wrap:not([hidden]){animation:glView .42s cubic-bezier(.2,.8,.2,1)}
+html.glass.glight details[open]>:not(summary){animation:glOpen .3s ease}
+html.glass.glight .cacbox,html.glass.glight [role=menu],html.glass.glight [role=listbox]{background:rgba(255,255,255,.97)!important;border:1px solid rgba(22,30,42,.12)!important;border-radius:10px!important;box-shadow:0 18px 44px rgba(22,30,42,.2)!important}
+html.glass.glight .leaflet-popup-content-wrapper{border-radius:10px!important}
+html.glass.glight #localBar,html.glass.glight #acctBar{background:rgba(20,26,35,.9)!important}
+html.glass.glight #localBar button,html.glass.glight #localBar label,html.glass.glight #acctBar button,html.glass.glight #acctBar label{border-radius:8px!important}
+
+/* Light / Dark switch in the header */
+.gtoggle{position:absolute;top:12px;right:max(16px,env(safe-area-inset-right,0px));display:inline-flex;padding:3px;gap:2px;border-radius:10px;z-index:5;
+background:rgba(22,30,42,.08);border:1px solid rgba(22,30,42,.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.gtoggle button{all:unset;cursor:pointer;font:600 12.5px 'Plus Jakarta Sans',Inter,system-ui,sans-serif;padding:5px 10px;border-radius:7px;color:#4c5664;display:inline-flex;align-items:center;gap:5px;transition:background .25s,color .25s,transform .2s var(--spring,ease)}
+.gtoggle button:hover{color:#141a22;transform:translateY(-1px)}
+.gtoggle button[aria-pressed=true]{background:#fff;color:#141a22;box-shadow:0 2px 8px rgba(22,30,42,.15)}
+html.gdark .gtoggle{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
+html.gdark .gtoggle button{color:#c3ccd6}
+html.gdark .gtoggle button:hover{color:#fff}
+html.gdark .gtoggle button[aria-pressed=true]{background:rgba(255,255,255,.18);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 2px 10px rgba(0,0,0,.3)}
+html:not(.glass) .gtoggle{display:none}
+@media(max-width:900px){.gtoggle{top:10px}}
+html.glass.gswitching *{transition:background-color .35s ease,color .35s ease,border-color .35s ease!important}
+@media (prefers-reduced-motion:reduce){html.glass *,html.glass *::before{animation:none!important;transition:none!important}}

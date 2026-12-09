@@ -1,6 +1,19 @@
 /* Dark glass theme: font, dark versions of colours set inline by scripts, and (laptop only) 3D tilt + sheen. */
 (function(){
-  var root=document.documentElement;root.classList.add('glass');
+  var root=document.documentElement,KEY='stopin.glassMode',mode='dark';
+  try{mode=localStorage.getItem(KEY)==='light'?'light':'dark'}catch(e){}
+  root.classList.add('glass',mode==='light'?'glight':'gdark');
+  function isDark(){return root.classList.contains('glass')&&root.classList.contains('gdark')}
+  function setMode(m){if(m===mode)return;mode=m;try{localStorage.setItem(KEY,m)}catch(e){}
+    root.classList.add('gswitching');root.classList.toggle('gdark',m==='dark');root.classList.toggle('glight',m==='light');
+    setTimeout(function(){root.classList.remove('gswitching')},450);paint()}
+  var tg=null;
+  function paint(){if(!tg)return;var b=tg.querySelectorAll('button');b[0].setAttribute('aria-pressed',mode==='light');b[1].setAttribute('aria-pressed',mode==='dark')}
+  function addToggle(){var top=document.querySelector('.top');if(!top||top.querySelector('.gtoggle'))return;
+    tg=document.createElement('div');tg.className='gtoggle';tg.setAttribute('role','group');tg.setAttribute('aria-label','Light or dark mode');
+    tg.innerHTML='<button type="button" data-m="light">☀︎ Light</button><button type="button" data-m="dark">☾ Dark</button>';
+    tg.addEventListener('click',function(e){var b=e.target.closest('button');if(b)setMode(b.getAttribute('data-m'))});
+    top.appendChild(tg);paint()}
   try{var fl=document.createElement('link');fl.rel='stylesheet';fl.href='https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';document.head.appendChild(fl)}catch(e){}
 
   /* inline colours: light backgrounds -> tinted glass, dark text -> light text (originals kept, restored when the theme is off) */
@@ -19,11 +32,11 @@
     el.__glOrig=st;var out=st.replace(/(^|;)\s*(background(?:-color)?|color|border(?:-[a-z]+)?|--tc|--tk)\s*:([^;]*)/gi,function(all,sep,prop,v){var p=prop.toLowerCase();var role=(p.indexOf('background')===0||p==='--tc')?'bg':(p==='color'||p==='--tk')?'fg':(/radius|width|style/.test(p)?null:'bd');if(!role||/url\(/.test(v))return all;return sep+prop+':'+map(v,role)});
     if(out!==st){el.__glSet=out;el.setAttribute('style',out)}else el.__glSet=st}
   function restore(el){if(el.__glOrig!=null&&el.getAttribute('style')===el.__glSet){el.__glSet=el.__glOrig;el.setAttribute('style',el.__glOrig)}}
-  function sweep(n){if(!root.classList.contains('glass'))return;if(n.nodeType!==1)return;if(n.hasAttribute('style'))fix(n);var a=n.querySelectorAll('[style]');for(var i=0;i<a.length;i++)fix(a[i])}
-  var mo=new MutationObserver(function(ms){if(!root.classList.contains('glass'))return;for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes')fix(m.target);else for(var j=0;j<m.addedNodes.length;j++)sweep(m.addedNodes[j])}});
-  function start(){sweep(document.body);mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['style']})}
+  function sweep(n){if(!isDark())return;if(n.nodeType!==1)return;if(n.hasAttribute('style'))fix(n);var a=n.querySelectorAll('[style]');for(var i=0;i<a.length;i++)fix(a[i])}
+  var mo=new MutationObserver(function(ms){if(!isDark())return;for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes')fix(m.target);else for(var j=0;j<m.addedNodes.length;j++)sweep(m.addedNodes[j])}});
+  function start(){addToggle();setInterval(addToggle,2000);sweep(document.body);mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['style']})}
   if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
-  new MutationObserver(function(){if(root.classList.contains('glass'))sweep(document.body);else{var a=document.querySelectorAll('[style]');for(var i=0;i<a.length;i++)restore(a[i])}}).observe(root,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(function(){if(isDark())sweep(document.body);else{var a=document.querySelectorAll('[style]');for(var i=0;i<a.length;i++)restore(a[i])}}).observe(root,{attributes:true,attributeFilter:['class']});
 
   if(!matchMedia('(hover:hover) and (pointer:fine)').matches||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   var SEL='.scard,.kpi,.swc,.mapcard,details.cust:not([open])',cur=null,raf=0,ev=null;

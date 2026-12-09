@@ -81,7 +81,7 @@ def conv(val, role):
     v = TOK.sub(rep, val)
     return v if changed else None
 
-def scope(sel):
+def scope(sel, pre=':where(html.glass.gdark)'):
     parts, depth, cur = [], 0, ''
     for ch in sel:
         if ch in '([': depth += 1
@@ -93,9 +93,9 @@ def scope(sel):
     for p in parts:
         p = p.strip()
         if not p: continue
-        if p.startswith(':root'): p = ':where(html.glass)' + p[5:]
-        elif re.match(r'html\b', p): p = ':where(html.glass)' + p[4:]
-        else: p = ':where(html.glass) ' + p
+        if p.startswith(':root'): p = pre + p[5:]
+        elif re.match(r'html\b', p): p = pre + p[4:]
+        else: p = pre + ' ' + p
         res.append(p)
     return ','.join(res)
 
@@ -109,7 +109,7 @@ def walk(rules, indent=''):
             sel = tinycss2.serialize(r.prelude).strip()
             if ':root' in sel and sel.startswith(':root') and '[' not in sel and ' ' not in sel: pass
             decls = tinycss2.parse_declaration_list(r.content, skip_whitespace=True, skip_comments=True)
-            outd = []
+            outd = []; com = []
             raw = tinycss2.serialize(r.content)
             if re.search(r'(^|;|\{)\s*all\s*:\s*unset', raw): UNSET.add(sel)
             if sel.strip() in SKIP: continue
@@ -118,12 +118,12 @@ def walk(rules, indent=''):
                 if d.type != 'declaration': continue
                 if d.lower_name.endswith('radius') or d.lower_name=='--r':
                     v = radius(tinycss2.serialize(d.value).strip())
-                    if v: outd.append(f'{d.lower_name}:{v}' + ('!important' if d.important else ''))
+                    if v: com.append(f'{d.lower_name}:{v}' + ('!important' if d.important else ''))
                     continue
                 if d.lower_name in ('font','font-family'):
                     fv = tinycss2.serialize(d.value).strip()
                     if re.search(r'\bInter\b', fv) and 'Jakarta' not in fv:
-                        outd.append(f'{d.lower_name}:' + re.sub(r'\bInter\b', FONT, fv, count=1) + ('!important' if d.important else ''))
+                        com.append(f'{d.lower_name}:' + re.sub(r'\bInter\b', FONT, fv, count=1) + ('!important' if d.important else ''))
                     continue
                 ro = role_of(d.lower_name)
                 if not ro: continue
@@ -131,6 +131,7 @@ def walk(rules, indent=''):
                 if v and floating and ro == 'bg' and 'rgba(255,255,255,' in v: v = re.sub(r'rgba\(255,255,255,[\d.]+\)', 'rgba(27,34,44,.97)', v)
                 if v and ':hover' in sel and ro == 'bg': v = re.sub(r'rgba\(255,255,255,([\d.]+)\)', lambda m: f'rgba(255,255,255,{float(m.group(1))+.07:.3f})', v)
                 if v: outd.append(f'{d.lower_name}:{v}' + ('!important' if d.important else ''))
+            if com: lines.append(indent + scope(sel, ':where(html.glass)') + '{' + ';'.join(com) + '}')
             if outd: lines.append(indent + scope(sel) + '{' + ';'.join(outd) + '}')
         elif r.type == 'at-rule' and r.lower_at_keyword in ('media', 'supports') and r.content:
             n = len(lines)
