@@ -51,3 +51,5 @@
   document.addEventListener('pointerleave',function(){if(cur){reset(cur);cur=null}},true);
   document.addEventListener('pointerdown',function(){if(cur){reset(cur);cur=null}},true);
 })();
+/* open animation only when the person opens a section, not every time the app redraws it */
+(function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();

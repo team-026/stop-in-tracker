@@ -106,7 +106,7 @@ html.glass.gdark .drawer:not([hidden]),html.glass.gdark .sitewin:not([hidden]){a
 /* view switch + cards arriving */
 html.glass.gdark main>section.wrap:not([hidden]){animation:glView .42s cubic-bezier(.2,.8,.2,1)}
 @keyframes glView{from{opacity:0;transform:translateY(12px)}}
-html.glass.gdark details[open]>:not(summary){animation:glOpen .3s ease}
+html.glass.gdark details.glAnim[open]>:not(summary){animation:glOpen .3s ease}
 @keyframes glOpen{from{opacity:0;transform:translateY(-6px)}}
 
 /* map + popups */
