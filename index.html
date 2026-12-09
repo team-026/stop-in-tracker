@@ -2602,6 +2602,7 @@ function rCust(){drawTagMgr();
   if(S.tagFocus){const k=S.tagFocus;const i=document.querySelector(`#custs [data-ctags="${CSS.escape(k)}"] [data-ctagin]`);if(i&&i.closest('details.cdd')?.open)i.focus()}
 }
 $('#custs').addEventListener('click',e=>{const b=e.target.closest('[data-ctab]');if(!b)return;const p=b.closest('.prof'),k=b.closest('details.cust')?.dataset.ckey;p.dataset.tab=b.dataset.ctab;p.querySelectorAll('[data-ctab]').forEach(x=>x.setAttribute('aria-selected',x===b));if(k)S.cTab.set(k,b.dataset.ctab)});
+$('#custs').addEventListener('click',e=>{const sm=e.target.closest('summary');if(!sm||e.defaultPrevented)return;const d=sm.parentElement;if(d.tagName!=='DETAILS')return;const will=!d.open;if(d.dataset.ckey){will?S.openC.add(d.dataset.ckey):S.openC.delete(d.dataset.ckey)}else if(d.dataset.dd){will?S.ddOpen.add(d.dataset.dd):S.ddOpen.delete(d.dataset.dd)}});
 $('#custs').addEventListener('toggle',e=>{const dd=e.target.dataset?.dd;if(dd){e.target.open?S.ddOpen.add(dd):S.ddOpen.delete(dd);return}},true);
 document.addEventListener('click',e=>{if(!S.ddOpen.size)return;const own=e.target.closest('details.cdd');$$('#custs details.cdd[open]').forEach(d=>{if(d!==own){d.open=false;S.ddOpen.delete(d.dataset.dd)}})});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('#custs details.cdd[open]').forEach(d=>{d.open=false;S.ddOpen.delete(d.dataset.dd)})});
