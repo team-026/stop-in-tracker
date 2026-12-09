@@ -3499,11 +3499,12 @@ function drawDrops(){try{dropLayer.clearLayers();S.mpins.forEach(p=>{if(!Number.
     <div class="acts"><button type="button" data-dcenter="${esc(p.id)}">Center</button><button type="button" class="primary" data-dsite="${esc(p.id)}">Make it a site</button><button type="button" class="danger" data-ddel="${esc(p.id)}">Delete</button></div></div>`).join(''):'<div class="muted" style="font-size:13.5px;margin-top:8px">No dropped pins yet. Search an address above, or turn on “Tap map to drop pins” and tap the map.</div>')}
 async function savePin(lat,lng,title,note,found){if(!S.db){toast('Saving isn’t available here');return false}
   try{await S.db.collection('mappins').doc().set({lat:latFix(lat),lng:latFix(lng),title:title||'',note:note||'',found:found||'',createdAt:new Date().toISOString()});toast('Pin dropped');return true}catch{toast('Couldn’t save the pin');return false}}
+function pinQuick(p,say){openQuick();$('#q-pin').value=(+p.lat).toFixed(6)+', '+(+p.lng).toFixed(6);$('#q-pin').dataset.auto='';if(p.found){$('#q-address').value=p.found;$('#q-address').dataset.auto='1'}if(p.note||p.title)$('#q-note').value=[p.title,p.note].filter(Boolean).join(': ');$('#qLocMsg').textContent=say+' Pick a site status and tap Save. Everything else is optional.';if(!p.found)qFillAddr();setTimeout(()=>$('#q-phase').focus(),60)}
 function dropAsk(lat,lng,title,found){if(tmpDrop){map.removeLayer(tmpDrop);tmpDrop=null}const off=pinOff({lat,lng});
   tmpDrop=L.marker([lat,lng],{icon:dIcon}).addTo(map);const el=document.createElement('div');el.className='dpop';
-  el.innerHTML=`${off?'<div style="color:#b42318;font-weight:600;margin-bottom:6px">⚠ This spot is outside Ontario.</div>':''}<input placeholder="Title, e.g. New subdivision" value="${esc(title||'')}"><textarea placeholder="Note (optional)"></textarea><div class="row" style="gap:6px"><button type="button" class="small primary">Save pin</button><button type="button" class="small">Cancel</button></div>`;
-  const [ti,no]=el.querySelectorAll('input,textarea'),[sv,cx]=el.querySelectorAll('button');
-  cx.onclick=()=>{map.closePopup()};sv.onclick=async()=>{sv.disabled=true;if(await savePin(lat,lng,ti.value.trim(),no.value.trim(),found)){const t=tmpDrop;tmpDrop=null;map.closePopup();t&&map.removeLayer(t)}else sv.disabled=false};
+  el.innerHTML=`${off?'<div style="color:#b42318;font-weight:600;margin-bottom:6px">⚠ This spot is outside Ontario.</div>':''}<input placeholder="Title, e.g. New subdivision" value="${esc(title||'')}"><textarea placeholder="Note (optional)"></textarea><div class="row" style="gap:6px"><button type="button" class="small primary">Save pin</button><button type="button" class="small">Add as quick site</button><button type="button" class="small">Cancel</button></div>`;
+  const [ti,no]=el.querySelectorAll('input,textarea'),[sv,qk,cx]=el.querySelectorAll('button');
+  cx.onclick=()=>{map.closePopup()};qk.onclick=()=>{const t=ti.value.trim(),n=no.value.trim();map.closePopup();pinQuick({lat,lng,title:t,note:n,found},'Pin placed where you tapped.')};sv.onclick=async()=>{sv.disabled=true;if(await savePin(lat,lng,ti.value.trim(),no.value.trim(),found)){const t=tmpDrop;tmpDrop=null;map.closePopup();t&&map.removeLayer(t)}else sv.disabled=false};
   tmpDrop.bindPopup(el,{minWidth:230}).openPopup();tmpDrop.on('popupclose',()=>{if(tmpDrop){map.removeLayer(tmpDrop);tmpDrop=null}});setTimeout(()=>ti.focus(),60)}
 $('#dropMode').onclick=()=>{S.dropMode=!S.dropMode;$('#dropMode').setAttribute('aria-pressed',S.dropMode);$('#dropMode').textContent='📍 Tap map to drop pins: '+(S.dropMode?'On':'Off');$('#map').style.cursor=S.dropMode?'crosshair':'';if(S.dropMode)toast('Tap anywhere on the map to drop a pin')};
 map.on('click',e=>{if(picking||!S.dropMode)return;dropAsk(e.latlng.lat,e.latlng.lng,'','')});
@@ -3524,7 +3525,7 @@ $('#mapSearch').addEventListener('blur',()=>setTimeout(()=>{$('#mapSearchRes').h
 // list and popup actions
 document.addEventListener('click',async e=>{const T=e.target;
   const c=T.closest('[data-dcenter],[data-dzoom]');if(c){const p=S.mpins.find(x=>x.id===(c.dataset.dcenter||c.dataset.dzoom));if(p){if(c.dataset.dcenter)$('#map').scrollIntoView({behavior:'smooth',block:'center'});map.setView([+p.lat,+p.lng],16)}return}
-  const st=T.closest('[data-dsite]');if(st){const p=S.mpins.find(x=>x.id===st.dataset.dsite);if(!p)return;map.closePopup();openQuick();$('#q-pin').value=(+p.lat).toFixed(6)+', '+(+p.lng).toFixed(6);$('#q-pin').dataset.auto='';if(p.found){$('#q-address').value=p.found;$('#q-address').dataset.auto='1'}if(p.note||p.title)$('#q-note').value=[p.title,p.note].filter(Boolean).join(': ');$('#qLocMsg').textContent='Pin copied from your dropped pin. Pick a site status and tap Save. Everything else is optional.';if(!p.found)qFillAddr();setTimeout(()=>$('#q-phase').focus(),60);return}
+  const st=T.closest('[data-dsite]');if(st){const p=S.mpins.find(x=>x.id===st.dataset.dsite);if(!p)return;map.closePopup();pinQuick(p,'Pin copied from your dropped pin.');return}
   const d=T.closest('[data-ddel]');if(d&&S.db){if(!d.dataset.armed){d.dataset.armed='1';d.textContent='Tap again';setTimeout(()=>{if(d.isConnected){delete d.dataset.armed;d.textContent='Delete'}},4000);return}
     try{if(d.closest('.leaflet-popup'))map.closePopup();await S.db.collection('mappins').doc(d.dataset.ddel).delete();toast('Pin deleted')}catch{toast('Couldn’t delete the pin')}}});
 document.addEventListener('change',async e=>{const t=e.target.closest('[data-dtitle],[data-dnote]');if(!t||!S.db)return;const id=t.dataset.dtitle||t.dataset.dnote;
@@ -4814,7 +4815,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261209172927";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261209181839";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
