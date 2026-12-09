@@ -1934,7 +1934,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
   <!-- MAP -->
   <section class="wrap" data-v="map" hidden>
     <div class="filters"><input id="mq" type="search" placeholder="Search sites" aria-label="Search sites"><select id="mRep" aria-label="Rep"></select><select id="mStatus" aria-label="Status"></select></div>
-    <div class="card pad" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><span style="font-size:13.5px"><b>Want streets and satellite?</b> Download your sites for Google My Maps (free), or use the <b>Satellite</b> link on any pin.</span><span class="row"><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details style="font-size:13px"><summary style="cursor:pointer;color:var(--accInk);font-weight:600">How</summary><ol style="margin:8px 0 0;padding-left:18px;max-width:420px">
+    <div class="card pad" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><span style="font-size:13.5px"><b>Want streets and satellite?</b> Download your sites for Google My Maps (free).</span><span class="row"><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details style="font-size:13px"><summary style="cursor:pointer;color:var(--accInk);font-weight:600">How</summary><ol style="margin:8px 0 0;padding-left:18px;max-width:420px">
 <li>Go to google.com/mymaps and tap <b>Create a new map</b>.</li><li>In the first layer tap <b>Import</b> and choose the downloaded file.</li><li>Pick <b>Location</b> as the column for the pin and <b>Company</b> as the title.</li><li>Set <b>Base map</b> to <b>Satellite</b>. Use <b>Style</b> to colour pins by Rep or Status.</li><li>To update later, delete the layer and import a fresh download.</li></ol></details></span></div>
     <div class="card pad mtools">
       <div class="acwrap" style="flex:1;min-width:220px"><input id="mapSearch" type="search" autocomplete="off" placeholder="Search an address to drop a pin, e.g. 51 Guelph St, Georgetown" aria-label="Search an address"><div id="mapSearchRes" class="acbox" hidden></div></div>
@@ -2360,7 +2360,7 @@ function pinIcon(s){const c=repColor(s.rep),o=overdue(s),lead=['Upcoming','Watch
 function popupHtml(s){return `${isAttn(s)?'<div class="attnb" style="margin-bottom:4px">🚩 Needs attention</div>':''}<b style="font-size:14.5px">${esc(s.company||'Untitled')}</b>${roleBadge(s)}<br>${esc(s.address)}<br>${repChip(s.rep)} · <span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><br>
   ${rentsTxt(s)?'Rentals: '+esc(rentsTxt(s))+'<br>':''}${s.contactName?esc(s.contactName)+(s.contactPhone?' · '+esc(fmtPhone(s.contactPhone)):'')+'<br>':''}
   Last ${esc(fmt(s.lastTouch)||'none')} · <span class="${overdue(s)?'over':''}">Next ${esc(fmt(s.nextFollow)||'not set')}</span><br>
-  <a href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a> · <a href="${esc(gSat(s))}" target="_blank" rel="noopener">Satellite</a> · <a href="#" data-pedit="${esc(s.id)}">Open</a>`}
+  <a href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a> · <a href="#" data-pedit="${esc(s.id)}">Open</a>`}
 let fitted=false;
 function fitAll(){const pts=S.stops.filter(hasPin).map(s=>[+s.lat,+s.lng]).filter(([a,b])=>Number.isFinite(a)&&Number.isFinite(b));if(!pts.length)return false;map.invalidateSize();if(map.getSize().x<50||map.getSize().y<50)return false;map.fitBounds(pts,{padding:[40,40],maxZoom:13});return true}
 function fitOnce(){if(fitted||$('[data-v=map]').hidden||$('#map').clientWidth<50)return;if(fitAll())fitted=true}
@@ -3626,7 +3626,7 @@ function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();
   const sv=f=>esc(siteVal(m,f)),ad=S.sw.adding;
   box.innerHTML=`<div class="swhead"><div><div class="swkick">Job site · ${m.length} customer${m.length>1?'s':''}</div><h2 id="swHead" class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h2>${nm&&addr?`<div class="swname">${esc(nm)}</div>`:''}<label class="swstat">Site status <select class="pill pillsel ${PHCLS[sitePh(m)]}" data-swstatus="1" aria-label="Status for the whole site">${Object.keys(PHASE).map(k=>swOpt(k,k,sitePh(m))).join('')}${swMine()?'<option value="__stmgr">✏️ Add or delete statuses…</option>':''}</select></label>${fl.length||m.some(bigGap)?`<div class="row" style="gap:6px;margin-top:6px">${m.some(bigGap)?`<span class="gapb">⚠ ${m.length>1?m.filter(bigGap).length+' of '+m.length+' customers are':'Customer is'} missing info. See below</span>`:''}${fl.join('')}</div>`:''}</div><button type="button" class="ghost swx" data-swclose aria-label="Close site">✕</button></div>
     <label class="attntog swattn"><input type="checkbox" data-swattn="1" ${siteAttnOn(m)?'checked':''}> 🚩 Site needs attention <span class="muted">${siteAttnOn(m)&&siteAttnSince(m)?'(flagged '+esc(fmt(siteAttnSince(m)))+')':'(shows on Today and flags the pin on the map)'}</span></label>
-    <div class="swacts"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">🚗 Directions</a><a class="btn small" href="${esc(gSat(lead))}" target="_blank" rel="noopener">🛰 Satellite</a>${pinS?'<button type="button" class="small" data-swmap="1">Show on map</button>':''}<label class="btn small" style="gap:6px"><input type="checkbox" data-swroute="1" ${m.some(x=>S.route.has(x.id))?'checked':''} style="width:16px;height:16px;margin:0"> In today’s route</label></div>
+    <div class="swacts"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">🚗 Directions</a>${pinS?'<button type="button" class="small" data-swmap="1">Show on map</button>':''}<label class="btn small" style="gap:6px"><input type="checkbox" data-swroute="1" ${m.some(x=>S.route.has(x.id))?'checked':''} style="width:16px;height:16px;margin:0"> In today’s route</label></div>
     <section class="swsec"><h3>Site details</h3><div class="swhint">Shared by every customer on this site. Changes save as you go.</div>
       <div class="swgrid swdet">
         <div class="h"><label class="l" for="sw-address">Address</label><input id="sw-address" data-sf="address" value="${sv('address')}" placeholder="Street, town" autocomplete="off"></div>
@@ -4658,7 +4658,7 @@ html.glass.gswitching *{transition:background-color .35s ease,color .35s ease,bo
   document.addEventListener('pointerleave',function(){if(cur){reset(cur);cur=null}},true);
   document.addEventListener('pointerdown',function(){if(cur){reset(cur);cur=null}},true);
 })();
-</script><script>window.__BUILD__="20261209023317";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261209024158";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
