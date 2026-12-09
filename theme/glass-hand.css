@@ -1,0 +1,143 @@
+/* ===== Dark glass theme (Dec 2026): dark ground, frosted panels, less rounding, lift + glow on hover, 3D tilt, motion ===== */
+html.glass{color-scheme:dark;
+--bg:#10151c;--card:rgba(255,255,255,.075);--soft:rgba(255,255,255,.055);--line:rgba(255,255,255,.11);--border:rgba(255,255,255,.24);
+--ink:#eef2f6;--muted:#a9b3bf;--rail:rgba(255,255,255,.06);--railInk:rgba(238,242,246,.72);
+--acc:#ff5a3c;--acc2:#ff7a5e;--accSoft:rgba(255,90,60,.16);--accInk:#ff9078;
+--good:#62d48e;--goodSoft:rgba(98,212,142,.15);--bad:#ff7066;--badSoft:rgba(255,112,102,.16);
+--warn:rgba(255,196,77,.14);--warnInk:#ffd27a;--blue:#86b4ff;--blueSoft:rgba(134,180,255,.15);
+--sea:#0d1620;--land:#1b232d;--lake:#132536;--r:12px;
+--glass:linear-gradient(155deg,rgba(255,255,255,.115),rgba(255,255,255,.045) 62%);
+--glassHi:linear-gradient(155deg,rgba(255,255,255,.17),rgba(255,255,255,.07) 62%);
+--edge:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.25);
+--shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 28px rgba(0,0,0,.32);
+--lift:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(255,130,100,.28),0 18px 40px rgba(0,0,0,.48),0 0 30px rgba(255,90,60,.16);
+--spring:cubic-bezier(.2,.9,.25,1.25)}
+html.glass body{background:#10151c;color:var(--ink)}
+html.glass body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+background:radial-gradient(60vw 50vh at 8% 0%,rgba(255,90,60,.20),transparent 70%),radial-gradient(55vw 55vh at 100% 25%,rgba(70,120,255,.17),transparent 70%),radial-gradient(60vw 45vh at 55% 105%,rgba(40,190,170,.11),transparent 70%),linear-gradient(170deg,#121821,#0e1319 60%,#131a23)}
+html.glass ::selection{background:rgba(255,110,85,.55);color:#fff}
+
+/* glass surfaces */
+html.glass .card,html.glass .scard,html.glass details.cust,html.glass .kpi,html.glass .swsec,html.glass .mapcard{
+background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,var(--spec,0)) 0,transparent 42%),var(--glass)!important;
+border:1px solid rgba(255,255,255,.12)!important;box-shadow:var(--shadow)!important;border-radius:12px!important}
+html.glass .scard,html.glass .kpi,html.glass details.cust,html.glass .swc,html.glass .todo,html.glass .mapcard,html.glass .card{
+transition:transform .28s var(--spring),box-shadow .25s ease,border-color .25s ease,background-color .25s ease}
+@media (hover:hover) and (pointer:fine){
+ html.glass .card,html.glass .kpi,html.glass .swsec{backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%)}
+ html.glass .scard:hover,html.glass .kpi:hover,html.glass details.cust:not([open]):hover,html.glass .mapcard:hover,html.glass .swc:hover{
+  border-color:rgba(255,140,110,.5)!important;box-shadow:var(--lift)!important;background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,var(--spec,.1)) 0,transparent 42%),var(--glassHi)!important;transform:translateY(-3px);position:relative;z-index:2}
+ html.glass .card:hover{border-color:rgba(255,255,255,.2)!important}
+ html.glass .todo:hover{background:rgba(255,255,255,.06);transform:translateX(4px);box-shadow:inset 3px 0 0 var(--acc)}
+}
+html.glass .kpi{position:relative;overflow:hidden}
+html.glass .kpi b{text-shadow:0 2px 14px rgba(0,0,0,.35)}
+html.glass .kpis>.kpi:first-child{background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,var(--spec,0)) 0,transparent 42%),var(--orb)!important;border-color:rgba(255,150,120,.45)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 30px rgba(228,59,41,.35)!important}
+html.glass .kpis>.kpi:first-child span,html.glass .kpis>.kpi:first-child b{color:#fff!important}
+html.glass .swc{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:10px!important}
+html.glass .swc.gc{background:rgba(255,255,255,.085)!important}
+html.glass .grouphead,html.glass .prof h4,html.glass .swsec>h3,html.glass .swsech h3{background:rgba(255,255,255,.06)!important;color:var(--ink);border-radius:8px}
+html.glass .todo{border-top-color:rgba(255,255,255,.08)!important}
+
+/* buttons: glass chips that lift and press */
+:where(html.glass) :is(button,.btn):not(:where(__UNSET__)){background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.16);color:var(--ink);border-radius:9px;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.22);transition:transform .2s var(--spring),box-shadow .2s ease,background .2s ease,border-color .2s ease}
+:where(html.glass) :is(button,.btn):not(:where(__UNSET__)):hover{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.09));border-color:rgba(255,255,255,.32);transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 20px rgba(0,0,0,.38)}
+:where(html.glass) :is(button,.btn):not(:where(__UNSET__)):active{transform:translateY(0) scale(.95);transition-duration:.08s}
+html.glass .primary,html.glass button.primary,html.glass .btn.primary{background:linear-gradient(180deg,#f2583c,#c93420)!important;border-color:rgba(255,170,150,.55)!important;color:#fff!important;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(226,64,43,.38)!important}
+html.glass .primary:hover{background:linear-gradient(180deg,#ff6748,#d83c25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 26px rgba(226,64,43,.55),0 0 24px rgba(255,110,85,.35)!important}
+html.glass button.danger,html.glass .danger{color:#ff8f86}
+html.glass .pill,html.glass .tag,html.glass .badge{border-radius:6px}
+html.glass .nav .badge{border-radius:7px}
+html.glass .nav .badge:not(.n){background:#d3361f!important;color:#fff!important}
+html.glass .gcb{background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28);border-radius:5px!important}
+html.glass .swc.gc{border-color:rgba(255,255,255,.35)!important}
+html.glass .ctabs button[aria-selected=true]{color:#fff;border-bottom-color:var(--acc2)}
+html.glass .ctabs button:hover{color:#fff}
+
+/* fields */
+html.glass input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.glass select,html.glass textarea{background-color:rgba(5,9,14,.38)!important;border:1px solid rgba(255,255,255,.17)!important;color:var(--ink)!important;border-radius:8px;transition:border-color .2s,box-shadow .2s,background-color .2s}
+html.glass input:hover,html.glass select:hover,html.glass textarea:hover{border-color:rgba(255,255,255,.3)!important}
+html.glass input:focus,html.glass select:focus,html.glass textarea:focus{outline:none;border-color:var(--acc2)!important;box-shadow:0 0 0 3px rgba(255,110,85,.25)!important;background-color:rgba(5,9,14,.55)!important}
+html.glass input::placeholder,html.glass textarea::placeholder{color:#8994a1!important}
+html.glass option,html.glass optgroup{background:#1b222b;color:#eef2f6}
+html.glass input[type=checkbox],html.glass input[type=radio]{accent-color:var(--acc)}
+html.glass select{background-image:none}
+
+/* rail (laptop) + bottom tab bar (phone) */
+html.glass .rail{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035))!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:16px!important;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 20px 50px rgba(0,0,0,.45)!important;backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%)}
+html.glass .nav{border-radius:9px!important;background:none;border:1px solid transparent;box-shadow:none;transition:transform .22s var(--spring),background .2s,color .2s,border-color .2s}
+html.glass .nav:hover{background:rgba(255,255,255,.10)!important;color:#fff;transform:translateX(4px);box-shadow:none}
+html.glass .nav:active{transform:scale(.96)}
+html.glass .nav[aria-current=page]{background:linear-gradient(90deg,rgba(255,90,60,.34),rgba(255,90,60,.10))!important;color:#fff!important;border-color:rgba(255,140,110,.45);box-shadow:0 6px 18px rgba(226,64,43,.25),inset 0 1px 0 rgba(255,255,255,.18)!important}
+html.glass .nav[aria-current=page] svg{color:#ff9a82}
+html.glass .nav[aria-current=page] .badge.n{background:rgba(255,255,255,.16);color:#fff}
+@media (max-width:900px){
+ html.glass .rail{background:rgba(22,28,37,.80)!important;border-radius:14px!important}
+ html.glass .nav:hover{transform:none}
+ html.glass .nav[aria-current=page]{background:linear-gradient(180deg,rgba(255,90,60,.42),rgba(255,90,60,.16))!important}
+}
+html.glass .mbrand{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035))!important;border:1px solid rgba(255,255,255,.12);border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.35)}
+
+/* header bar */
+html.glass .top .expwrap{flex:none}
+html.glass .top{background:rgba(14,19,26,.58)!important;backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.07)!important}
+html.glass .top h1{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.4)}
+html.glass .top .sub{color:#8f9aa7!important}
+
+/* windows and drawers */
+html.glass .drawer,html.glass .sitewin{background:rgba(4,7,11,.55)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+html.glass .drawer>form,html.glass .drawer>div,html.glass .swbox,html.glass .drawer form{background:linear-gradient(170deg,rgba(34,42,54,.94),rgba(20,26,34,.96))!important;color:var(--ink);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 30px 80px rgba(0,0,0,.6)!important}
+html.glass .swbox{border-radius:14px!important}
+html.glass .swhead{background:rgba(26,33,43,.92)!important;border-bottom-color:rgba(255,255,255,.1)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html.glass .drawer .sect{background:rgba(255,255,255,.07)!important;border-radius:8px!important;color:var(--ink)}
+html.glass .drawer:not([hidden])>*{animation:glDrawer .38s var(--spring)}
+html.glass .sitewin:not([hidden])>.swbox{animation:glPop .36s var(--spring)}
+html.glass .drawer:not([hidden]),html.glass .sitewin:not([hidden]){animation:glFade .25s ease}
+@keyframes glDrawer{from{opacity:0;transform:translateX(40px) scale(.985)}}
+@keyframes glPop{from{opacity:0;transform:translateY(18px) scale(.96)}}
+@keyframes glFade{from{opacity:0}}
+
+/* view switch + cards arriving */
+html.glass main>section.wrap:not([hidden]){animation:glView .42s cubic-bezier(.2,.8,.2,1)}
+@keyframes glView{from{opacity:0;transform:translateY(12px)}}
+html.glass details[open]>:not(summary){animation:glOpen .3s ease}
+@keyframes glOpen{from{opacity:0;transform:translateY(-6px)}}
+
+/* map + popups */
+html.glass .leaflet-container{background:#0d1620}
+html.glass .leaflet-tile-pane{filter:brightness(.93) saturate(.95)}
+html.glass .leaflet-popup-content-wrapper,html.glass .leaflet-popup-tip{background:rgba(24,31,41,.94)!important;color:var(--ink)!important;border:1px solid rgba(255,255,255,.14);box-shadow:0 16px 40px rgba(0,0,0,.5)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html.glass .leaflet-popup-content-wrapper{border-radius:10px!important}
+html.glass .leaflet-control-layers,html.glass .leaflet-bar a,html.glass .leaflet-bar button,html.glass .leaflet-control-attribution{background:rgba(24,31,41,.88)!important;color:var(--ink)!important;border-color:rgba(255,255,255,.14)!important}
+html.glass .leaflet-control-attribution a{color:#9cc4ff}
+html.glass .leaflet-bar{border-radius:8px!important;overflow:hidden;border:1px solid rgba(255,255,255,.14)!important}
+html.glass .leaflet-tooltip{background:rgba(24,31,41,.94)!important;color:var(--ink)!important}
+
+/* links, tables, misc */
+html.glass th{background:rgba(255,255,255,.05)}
+html.glass tr:hover>td{background:rgba(255,255,255,.04)}
+html.glass hr{border-color:rgba(255,255,255,.1)}
+html.glass .toast,html.glass #toast{background:rgba(30,38,49,.94)!important;color:#fff!important;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:10px!important}
+html.glass #tray{background:rgba(24,31,41,.92)!important;color:var(--ink);border:1px solid rgba(255,255,255,.14);border-radius:12px!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html.glass #localBar,html.glass #acctBar{background:rgba(8,11,15,.85)!important;color:#dfe5ec!important;border-bottom:1px solid rgba(255,255,255,.08);backdrop-filter:blur(12px)}
+html.glass #localBar button,html.glass #localBar label,html.glass #acctBar button,html.glass #acctBar label{background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:8px!important}
+/* inline-styled notices */
+html.glass [style*="background:#fde3e1"]{background:rgba(255,107,97,.16)!important;color:#ffaaa3!important}
+html.glass [style*="color:#9b1c13"],html.glass [style*="color:#b42318"]{color:#ff9d94!important}
+html.glass [style*="color:#17602f"]{color:#7ee2a4!important}
+html.glass [style*="background:#e8f0ff"]{background:rgba(134,180,255,.14)!important}
+html.glass [style*="background:#fbf0d9"]:not(.phase){background:rgba(255,196,77,.13)!important;border-color:rgba(255,196,77,.35)!important}
+html.glass [style*="background:var(--bg,#f4f3ee)"]{background:rgba(255,255,255,.05)!important}
+html.glass [style*="border-top:2px solid #ecebe5"]{border-top-color:rgba(255,255,255,.12)!important}
+html.glass [style*="background:#fff4e0"]{background:rgba(255,196,77,.13)!important;border-color:rgba(255,196,77,.35)!important;color:var(--ink)!important}
+
+@media (prefers-reduced-motion:reduce){html.glass *,html.glass *::before{animation:none!important;transition:none!important}}
+/* pop-up menus and lists: solid dark glass so nothing shows through */
+html.glass .cacbox,html.glass [role=menu],html.glass [role=listbox]{background:rgba(27,34,44,.97)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:10px!important;box-shadow:0 18px 44px rgba(0,0,0,.55)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+html.glass .cacbox button.on,html.glass .cacbox button:hover{background:rgba(255,110,85,.18)!important}
+html.glass .pincount{background:#1b2129!important;color:#fff!important;border-color:#fff!important}
+html.glass .railfoot{color:rgba(255,255,255,.55)!important}
+html.glass .ev .chip.ov{color:#ffa29a!important}
