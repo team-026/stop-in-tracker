@@ -1518,7 +1518,7 @@ tr.stk.click:hover td{background:#f8e9e1!important}
 #map{border-radius:var(--r);border:1px solid var(--line)}
 .leaflet-popup-content-wrapper{border-radius:18px;box-shadow:0 12px 36px rgba(25,26,24,.18)}
 .leaflet-popup-content a{color:var(--accInk)}
-.pp{min-width:200px;max-width:260px}.pphead{font-weight:700;font-size:14.5px;line-height:1.3;margin-bottom:6px}.pplbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:6px 0 2px}
+.pp{min-width:200px;max-width:260px}.pphead{font-weight:700;font-size:14.5px;line-height:1.3;margin-bottom:2px}.ppptype{font-size:12.5px;font-weight:600;margin-bottom:6px}.pplbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:6px 0 2px}
 .ppcos{display:flex;flex-wrap:wrap;gap:4px}.ppco{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;padding:2px 8px;border:1px solid var(--line);border-radius:999px}.ppco .gcb{margin-left:0;font-size:10.5px;padding:0 5px}
 .ppcon{font-size:13px;line-height:1.4}.ppcon .muted{font-size:12px}.ppcon a{white-space:nowrap}.pp .ppattn{margin-bottom:4px;font-size:12px}
 .ppbtns{display:flex;gap:6px;margin-top:10px}.ppbtns .btn{flex:1;min-height:32px;padding:5px 10px;font-size:13px}
@@ -2401,7 +2401,7 @@ function sitePopupHtml(m){const all=grpOf(m[0])||m,lead=all.find(x=>x.isGC)||m[0
   if(!cn){const x=all.find(x=>x.contactName);if(x){cn=x.contactName;cp=x.contactPhone||'';cr=x.contactRoleFor===x.contactName?(x.contactRole||''):'';cc=all.length>1?x.company:''}}
   const more=(Array.isArray(siteVal(all,'siteMore'))?siteVal(all,'siteMore'):[]).filter(c=>c&&c.name).length,sub=[cr,cc].filter(Boolean).join(' · ');
   const con=cn?`<div class="ppcon"><b>${esc(cn)}</b>${cp?` · <a href="tel:${esc(String(cp).replace(/[^\d+]/g,''))}">${esc(fmtPhone(cp))}</a>`:''}${sub||more?`<div class="muted">${esc(sub)}${more?`${sub?' · ':''}+${more} more`:''}</div>`:''}</div>`:'<div class="ppcon muted">None yet</div>';
-  return `<div class="pp">${all.some(isAttn)?'<div class="attnb ppattn">🚩 Needs attention</div>':''}<div class="pphead">${esc(siteHead(all))}</div>
+  return `<div class="pp">${all.some(isAttn)?'<div class="attnb ppattn">🚩 Needs attention</div>':''}<div class="pphead">${esc(siteHead(all))}</div><div class="ppptype">${siteVal(all,'projType')?esc(siteVal(all,'projType')):'<span class="muted">Project type unknown</span>'}</div>
   <div class="pplbl">Companies on site</div><div class="ppcos">${cos.join('')||'<span class="muted">None yet</span>'}</div>
   <div class="pplbl">Site contact</div>${con}
   <div class="ppbtns"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">Directions</a><a class="btn small ppopen" href="#" data-pedit="${esc(lead.id)}" data-tagdone="1">Open</a></div></div>`}
@@ -4813,7 +4813,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261209132839";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261209133245";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
