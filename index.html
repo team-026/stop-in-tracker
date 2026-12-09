@@ -4579,7 +4579,7 @@ html.glass.gdark .drawer:not([hidden]),html.glass.gdark .sitewin:not([hidden]){a
 /* view switch + cards arriving */
 html.glass.gdark main>section.wrap:not([hidden]){animation:glView .42s cubic-bezier(.2,.8,.2,1)}
 @keyframes glView{from{opacity:0;transform:translateY(12px)}}
-html.glass.gdark details[open]>:not(summary){animation:glOpen .3s ease}
+html.glass.gdark details.glAnim[open]>:not(summary){animation:glOpen .3s ease}
 @keyframes glOpen{from{opacity:0;transform:translateY(-6px)}}
 
 /* map + popups */
@@ -4709,7 +4709,7 @@ html.glass.glight .drawer:not([hidden])>*{animation:glDrawer .38s var(--spring)}
 html.glass.glight .sitewin:not([hidden])>.swbox{animation:glPop .36s var(--spring)}
 html.glass.glight .drawer:not([hidden]),html.glass.glight .sitewin:not([hidden]){animation:glFade .25s ease}
 html.glass.glight main>section.wrap:not([hidden]){animation:glView .42s cubic-bezier(.2,.8,.2,1)}
-html.glass.glight details[open]>:not(summary){animation:glOpen .3s ease}
+html.glass.glight details.glAnim[open]>:not(summary){animation:glOpen .3s ease}
 html.glass.glight .cacbox,html.glass.glight [role=menu],html.glass.glight [role=listbox]{background:rgba(255,255,255,.97)!important;border:1px solid rgba(22,30,42,.12)!important;border-radius:10px!important;box-shadow:0 18px 44px rgba(22,30,42,.2)!important}
 html.glass.glight .leaflet-popup-content-wrapper{border-radius:10px!important}
 html.glass.glight #localBar,html.glass.glight #acctBar{background:rgba(20,26,35,.9)!important}
@@ -4791,7 +4791,9 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
   document.addEventListener('pointerleave',function(){if(cur){reset(cur);cur=null}},true);
   document.addEventListener('pointerdown',function(){if(cur){reset(cur);cur=null}},true);
 })();
-</script><script>window.__BUILD__="20261209031832";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+/* open animation only when the person opens a section, not every time the app redraws it */
+(function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
+</script><script>window.__BUILD__="20261209034711";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
