@@ -148,6 +148,7 @@
 :where(html.glass) .bar i{border-radius:10px}
 :where(html.glass.gdark) .bar i{background:linear-gradient(90deg,rgba(232,74,48,0.20),#e43b29)!important}
 :where(html.glass) .leaflet-popup-content-wrapper{border-radius:12px}
+:where(html.glass) .ppco{border-radius:10px}
 :where(html.glass) .leaflet-bar{border-radius:10px!important}
 :where(html.glass.gdark) .leaflet-bar a{background:rgba(255,255,255,0.104)!important}
 :where(html.glass) .leaflet-control-attribution{border-radius:8px 0 0 0}
