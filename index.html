@@ -1779,6 +1779,51 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .chkline{background:var(--warn,#fbf0d9);color:var(--warnInk,#8a5a00);font-size:13px;padding:6px 10px;border-radius:10px;margin-top:8px}
 .chkline.red{background:#fde3e1;color:#9b1c13}
 .site.gap{border-color:#e0574f;box-shadow:inset 4px 0 0 #e0574f}
+.ctabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 10px;overflow-x:auto;scrollbar-width:none}
+.ctabs button{all:unset;cursor:pointer;padding:6px 12px 7px;font:600 13.5px Inter,sans-serif;color:var(--muted);border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.ctabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.ctabs button:focus-visible{outline:2px solid var(--blue);border-radius:6px}
+.ctabs .n{font-size:11px;font-weight:600;background:var(--soft);color:var(--muted);border-radius:999px;padding:1px 6px;margin-left:2px}
+.prof.one .pane{display:none}
+.prof.one[data-tab=touch] .p-touch,.prof.one[data-tab=con] .p-con,.prof.one[data-tab=gen] .p-gen,.prof.one[data-tab=task] .p-task{display:block}
+.prof.one[data-tab=touch] form[data-csave],.prof.one[data-tab=task] form[data-csave]{display:none}
+.prof.one .pane>h4:first-child,.prof.one .pane>.row:first-child>h4{margin-top:0!important}
+/* compact customer profile */
+.prof.one{padding:12px 16px;gap:4px}
+.prof.one h4{margin:12px 0 6px!important;padding:3px 10px!important;font-size:13.5px!important;border-left-width:3px;border-radius:7px}
+.prof.one>form>h4:first-of-type{margin-top:0!important}.prof.one .row>h4{margin:12px 0 6px!important}
+.prof.one input:not([type=checkbox]):not([type=radio]),.prof.one select{height:32px;min-height:0;padding:3px 10px;font-size:13.5px;border-radius:10px}
+.prof.one label.l{font-size:12px!important;margin:0 0 2px}
+.prof.one .facts{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px 8px}
+.prof.one .hint{margin-top:4px;font-size:12px}
+.prof.one .crow{gap:5px;margin-bottom:4px}.prof.one .crow button{height:32px}.prof.one .crow .sitelbl{font-size:11.5px!important;margin:2px 0 -2px}
+.prof.one textarea{border-radius:10px;font-size:14px;padding:6px 10px}
+.prof.one .bignotes{min-height:64px!important;max-height:320px;field-sizing:content;font-size:14px;line-height:1.45}
+.prof.one button.small,.prof.one .btn.small{min-height:28px;padding:2px 10px;font-size:12.5px}
+.prof.one form[data-csave] .row button.primary{min-height:32px;padding:4px 14px;font-size:13.5px}
+.prof.one .logbox{padding:8px 10px;gap:6px;border-radius:12px}
+.prof.one .logbox .top{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px 8px}
+.prof.one .logbox textarea{min-height:44px;max-height:240px;field-sizing:content}
+.prof.one .logbox .hint{font-size:11.5px}
+.prof.one .tl2{gap:5px;margin-top:6px}.prof.one .tl2 li{padding:6px 10px;border-radius:12px}.prof.one .tl2 .hd{font-size:13px;gap:4px 8px}.prof.one .tl2 .nt{margin-top:3px;font-size:13.5px;line-height:1.4}
+.prof.one .tpbtns{flex-direction:row;gap:4px}.prof.one .tpbtns .x{min-height:0;padding:1px 8px;font-size:12px}
+.prof.one .site{padding:7px 10px;margin-bottom:6px;border-radius:12px;font-size:13px}
+.prof.one .site .sbtm{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px}.prof.one .site .sbtm .muted{flex:1 1 auto}
+.prof.one .site .thumbs{margin-top:4px}
+.cbar{position:relative;z-index:45;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.cbar .attntog{margin:0;padding:3px 10px;font-size:13px;border-radius:999px;gap:6px;background:#fff;border-color:var(--line)}
+.cbar .attntog:has(input:checked){background:#fff4f2;border-color:#f3c7c1;color:#9b1c13}
+.cbar .attntog input{width:16px;height:16px}
+.cdd{position:relative}
+.cdd>summary{list-style:none;cursor:pointer;display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;background:#fff;min-height:28px;box-sizing:border-box}
+.cdd>summary::-webkit-details-marker{display:none}
+.cdd>summary .car{opacity:.55;font-size:11px}
+.cdd[open]>summary{border-color:#1b1b1b}
+.cddp{position:absolute;left:0;top:calc(100% + 6px);z-index:40;width:min(380px,calc(100vw - 48px));background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.16);padding:10px 12px}
+.cddp .cddh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:13.5px;margin-bottom:6px}
+.cddp .cshare{margin:0;border:0;padding:0;background:none}
+.prof.one .logbox .top{position:static;z-index:auto;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;padding:0;align-items:end}
+@media(max-width:640px){.ctabs{gap:0}.ctabs button{flex:1 1 auto;text-align:center;padding:6px 4px 7px;font-size:13px}.cdd{position:static}.cddp{width:auto;right:0}}
 </style>
 
 <datalist id="tagList"></datalist><datalist id="rentList"><option>Unknown</option><option>Stephensons</option><option>United Rentals</option><option>Sunbelt</option><option>Cooper</option><option>Battlefield</option><option>Herc</option><option>RS Bulk Propane</option><option>Super Saver</option><option>Owns equipment</option></datalist>
@@ -2199,7 +2244,7 @@ const COMPS=[];
 function rebuildComps(){COMPS.length=0;SUPL().forEach(n=>COMPS.push([n,SUPRE[n]||new RegExp('(^|[^a-z0-9])'+reEsc(n).replace(/\s+/g,'\\s*')+'($|[^a-z0-9])','i')]));
   const rl=document.getElementById('rentList');if(rl)rl.innerHTML='<option>Unknown</option>'+SUPL().map(n=>`<option value="${esc(n)}">`).join('');
   const cs=document.getElementById('compSugg');if(cs)cs.innerHTML=COMPS.slice(0,8).map(([n])=>`<button type="button" data-addcomp="${esc(n)}">+ ${esc(n)}</button>`).join('')}
-const S={stops:[],reps:[],custs:[],deals:[],route:new Set(),sort:{k:'nextFollow',d:1},openC:new Set(),view:'today',loaded:false,db:null,dl:null,assets:null,dict:null,editing:null,edTags:[],edPhotos:[],dealEditing:null,tasks:[],fups:[],tpEdit:null,mpins:[],dropMode:false,taskEditing:null,fuEdit:null,cal:null,supLib:null,repEdit:null,repDel:null};
+const S={stops:[],reps:[],custs:[],deals:[],route:new Set(),sort:{k:'nextFollow',d:1},openC:new Set(),ddOpen:new Set(),cTab:new Map(),view:'today',loaded:false,db:null,dl:null,assets:null,dict:null,editing:null,edTags:[],edPhotos:[],dealEditing:null,tasks:[],fups:[],tpEdit:null,mpins:[],dropMode:false,taskEditing:null,fuEdit:null,cal:null,supLib:null,repEdit:null,repDel:null};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>iso(new Date());
 const addDays=(n,from)=>{const d=from?new Date(from+'T12:00'):new Date();d.setDate(d.getDate()+n);return iso(d)};
@@ -2433,7 +2478,7 @@ function customers(){
     const deals=S.deals.filter(d=>ckey(d.company)===c.key),tasks=S.tasks.filter(d=>ckey(d.company)===c.key);
     return {...c,doc,rep,touches,last,next:nexts.sort()[0]||'',deals,tasks,lead:c.sites.length&&c.sites.every(s=>['Upcoming','Watching'].includes(s.status)),ctags:[...(doc.tags||[])],tags:[...new Set([...(doc.tags||[]),...c.sites.flatMap(s=>s.tags||[])])],rentals:[...new Set(c.sites.flatMap(s=>[s.firstCall,s.secondCall,s.rentalCo]).filter(Boolean))]}});
 }
-const ctagBox=c=>`<h4 style="margin-top:0;display:flex;justify-content:space-between;align-items:center;gap:8px">Customer tags<button type="button" class="small ghost" data-opentagmgr="1" style="min-height:0;padding:2px 8px">✏️ Edit tag list</button></h4><div class="tagbox">${c.ctags.map(t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}">${esc(t)}<button type="button" data-ctagrm="${esc(t)}" aria-label="Remove tag ${esc(t)}">×</button></span>`).join('')}<input data-ctagin="1" list="tagList" placeholder="${c.ctags.length?'Add another tag':'Add a tag, e.g. Wants swag'}" aria-label="Add a customer tag" enterkeyhint="done"></div>
+const ctagBox=c=>`<div class="cddh">Customer tags<button type="button" class="small ghost" data-opentagmgr="1" style="min-height:0;padding:2px 8px">✏️ Edit tag list</button></div><div class="tagbox">${c.ctags.map(t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}">${esc(t)}<button type="button" data-ctagrm="${esc(t)}" aria-label="Remove tag ${esc(t)}">×</button></span>`).join('')}<input data-ctagin="1" list="tagList" placeholder="${c.ctags.length?'Add another tag':'Add a tag, e.g. Wants swag'}" aria-label="Add a customer tag" enterkeyhint="done"></div>
   <div class="sugg">${TAGL().filter(t=>!c.ctags.includes(t)).map(t=>`<button type="button" class="small" data-ctagadd="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>
   ${c.tags.filter(t=>!c.ctags.includes(t)).length?`<div class="hint">From their sites: ${c.tags.filter(t=>!c.ctags.includes(t)).map(esc).join(', ')}</div>`:''}`;
 async function saveCTags(w,fn){if(!S.db)return;const k=w.dataset.ctags,old=S.custs.find(x=>x.id===k)||{},tags=fn([...(old.tags||[])]);const doc={...old,name:old.name||w.dataset.cname,tags};delete doc.id;
@@ -2488,37 +2533,17 @@ function rCust(){drawTagMgr();
   const card=c=>{const d=c.doc,od=c.next&&c.next<today(),cur=[],past=[],seen=new Set();
     c.sites.forEach(s=>{if(s.contactName&&!seen.has(s.contactName)){seen.add(s.contactName);cur.push({name:s.contactName,phone:s.contactPhone,email:s.contactEmail,site:s.address||s.company||'',siteId:s.id})}(s.pastContacts||[]).forEach(p=>past.push(p))});
     const ini=c.name.split(/\s+/).filter(w=>/[a-z0-9]/i.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
-    const gS=c.sites.filter(bigGap);
+    const gS=c.sites.filter(bigGap),ctab=S.cTab.get(c.key)||'touch';
     return `<details class="card cust${gS.length?' gap':''}" data-ckey="${esc(c.key)}" ${S.openC.has(c.key)?'open':''}><summary>
       <span class="av" style="background:${c.rep?`radial-gradient(circle at 30% 28%,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 42%),radial-gradient(circle at 75% 82%,rgba(0,0,0,.3) 0,rgba(0,0,0,0) 55%),${repColor(c.rep)}`:'var(--orb)'}">${esc(ini)}</span><span class="nm">${esc(c.name)} ${c.doc.needsAttn?'<span class="attnb">🚩 Needs attention</span>':''}${gS.length?`<span class="gapb" title="Open the profile to see what's missing">⚠ Missing info${c.sites.length>1?' on '+gS.length+' site'+(gS.length>1?'s':''):''}</span>`:''}${phaseBtn(c)}</span>
       <span class="when"><b class="${od?'over':''}">${c.next?esc(rel(c.next)):'No follow-up set'}</b><span class="muted">${c.last?'Last touch '+esc(fmt(c.last)):'Not visited yet'}</span></span>
       <span class="row" style="font-size:13px">${repChip(c.rep)}<span class="muted">${c.sites.length} site${c.sites.length===1?'':'s'} · ${c.touches.length} touch point${c.touches.length===1?'':'s'}${c.deals.length?' · '+c.deals.length+' deal'+(c.deals.length>1?'s':''):''}${openT(c.tasks)?' · <b style="color:var(--ink,#111)">'+openT(c.tasks)+' open task'+(openT(c.tasks)>1?'s':'')+'</b>':''}</span>${c.tags.map(tagHtml).join('')}${c.sites.some(x=>!x.address)?'<span class="flag">⚠ No address</span>':c.sites.some(x=>!hasPin(x))?'<span class="flag">⚠ No map pin</span>':''}</span>
-    </summary><div class="prof one">
-      <label class="attntog"><input type="checkbox" data-attn="${esc(c.key)}" data-cname="${esc(c.name)}" ${c.doc.needsAttn?'checked':''}> 🚩 Needs attention <span class="muted">(shows on Today and flags their sites on the map)</span></label>${window.__cloud?custShareBox(c):''}
-      <div class="ctagwrap" data-ctags="${esc(c.key)}" data-cname="${esc(c.name)}">${ctagBox(c)}</div>
-      <form data-csave="${esc(c.key)}" data-cname="${esc(c.name)}">
-        <h4>Account</h4>
-        <div class="facts">
-          <div><label class="l">Stephensons rep</label><select name="rep"><option value="">No rep yet</option>${assignNames(c.rep).map(n=>`<option ${n===c.rep?'selected':''} value="${esc(n)}">${esc(repLabel(n))}</option>`).join('')}<option value="__newrep">+ Add a new rep…</option></select></div>
-          <div><label class="l">Touch point every</label><select name="every"><option value="">No set schedule</option>${Object.entries(EVL).map(([k,l])=>`<option value="${k}" ${String(d.followEvery||'')===k?'selected':''}>${l}</option>`).join('')}</select></div>
-          <div><label class="l">Starting on</label><input type="date" name="start" value="${esc(d.followStart||'')}"></div>
-          <div><label class="l">Their first call for rentals</label><input name="first" list="rentList" value="${esc(d.firstCall||'')}" placeholder="e.g. Stephensons"></div>
-          <div><label class="l">Their second call</label><input name="second" list="rentList" value="${esc(d.secondCall||'')}" placeholder="e.g. Sunbelt"></div>
-        </div>
-        ${c.rentals.length?`<div class="hint">Seen on their sites: ${esc(c.rentals.join(', '))}</div>`:''}
-        <h4>Contacts</h4>
-        <div class="contacts">${cur.map(p=>contactRow(p,p.siteId,p.site)).join('')}${(d.contacts||[]).map(p=>contactRow(p)).join('')}</div>
-        ${!cur.length&&!(d.contacts||[]).length?'<div class="muted nocont" style="font-size:13.5px;margin-bottom:6px">No contacts yet.</div>':''}
-        <button class="small" type="button" data-addcontact="1">+ Add contact</button>
-        ${past.length?`<div class="ppl" style="margin-top:10px">${past.map(p=>`<div class="muted">${esc(p.name)}${p.phone?' · '+esc(fmtPhone(p.phone)):''} <small>(past contact until ${esc(fmt(p.until))})</small></div>`).join('')}</div>`:''}
-        ${d.otherContacts?`<label class="l">Older contact notes</label><textarea name="other" style="min-height:56px">${esc(d.otherContacts)}</textarea>`:''}
-        <h4>Notes</h4>
-        <div class="withmic"><textarea name="notes" id="cn-${esc(c.key)}" class="bignotes" placeholder="What they build, who decides, what they rent, pricing, anything worth remembering">${esc(d.notes||'')}</textarea><button type="button" class="mic small" data-mic="cn-${esc(c.key)}" aria-label="Dictate notes" ${S.dict?'':'hidden'}>🎤</button></div>
-        <div class="row" style="margin-top:12px"><button class="primary" type="submit">Save account, contacts and notes</button><button class="small" type="button" data-cnew="${esc(c.name)}">+ Site</button><button class="small" type="button" data-dnew="${esc(c.name)}">+ Deal</button><span style="flex:1"></span><button class="small danger" type="button" data-cdel="${esc(c.key)}">Delete customer</button></div>
-      </form>
-      <div>
-        <div class="row" style="justify-content:space-between;align-items:baseline"><h4>Tasks</h4><button type="button" class="small" data-tasknew="${esc(c.name)}">+ Task</button></div>
-        ${taskList(c.tasks,0)}
+    </summary><div class="prof one" data-tab="${ctab}">
+      <div class="cbar"><label class="attntog" title="Shows on Today and flags their sites on the map"><input type="checkbox" data-attn="${esc(c.key)}" data-cname="${esc(c.name)}" ${c.doc.needsAttn?'checked':''}> 🚩 Needs attention</label>
+      <details class="cdd" data-dd="${esc(c.key)}|tags" ${S.ddOpen.has(c.key+'|tags')?'open':''}><summary title="Customer tags">🏷 ${c.ctags.length?c.ctags.map(tagHtml).join(''):'<span class="muted" style="font-weight:500">Add tags</span>'}<span class="car">▾</span></summary><div class="cddp ctagwrap" data-ctags="${esc(c.key)}" data-cname="${esc(c.name)}">${ctagBox(c)}</div></details>
+      ${(sh=>sh?`<details class="cdd" data-dd="${esc(c.key)}|share" ${S.ddOpen.has(c.key+'|share')?'open':''}><summary title="Share this customer with teammates">🤝 ${(c.doc.shareWith||[]).length?'Shared with '+(c.doc.shareWith||[]).length:'Share'}<span class="car">▾</span></summary><div class="cddp">${sh}</div></details>`:'')(window.__cloud?custShareBox(c):'')}</div>
+      <div class="ctabs" role="tablist">${[['touch','Touch/Sites',''],['con','Contacts',cur.length+(d.contacts||[]).length||''],['gen','General',''],['task','Tasks',openT(c.tasks)||'']].map(([k,l,n])=>`<button type="button" role="tab" data-ctab="${k}" aria-selected="${ctab===k}">${l}${n!==''?` <span class="n">${n}</span>`:''}</button>`).join('')}</div>
+      <div class="pane p-touch">
         <h4>Touch points</h4>
         <form class="logbox" data-ctouch="${esc(c.key)}" data-cname="${esc(c.name)}">
           <div class="top">
@@ -2532,26 +2557,57 @@ function rCust(){drawTagMgr();
           <div><button class="primary small" type="submit">Log touch point</button> <span class="hint" style="display:inline">Logging on a site also updates its last touch and next follow-up.</span></div>
         </form>
         <ul class="tl2">${c.touches.length?c.touches.map(x=>tpIsEd(c,x)?tpForm(c,x):`<li class="${x._doc?'':'st'}"><div class="hd"><b>${esc(fmt(x.date))}</b>${x.kind&&x.kind!=='Call / other'?`<span class="pill">${esc(x.kind)}</span>`:x._doc?'<span class="pill">Call / other</span>':'<span class="pill">Visit</span>'}${x.site?`<span class="muted">${esc(x.site)}</span>`:''}${x.contact?`<span>with <b style="font-weight:600">${esc(x.contact)}</b></span>`:''}${x.by?`<span class="tpby" title="Logged by ${esc(x.by)}">👤 ${esc(x.by)}</span>`:''}<span class="tpbtns">${x._doc?`<button type="button" class="small ghost x" data-tdel="${esc(c.key)}" data-ti="${x._i}">Remove</button>`:`<button type="button" class="small ghost x" data-sdel="${esc(x._sid)}" data-hi="${x._hi}" data-date="${esc(x.date||'')}">Remove</button>`}<button type="button" class="small ghost x" data-tpedit="${esc(tpKey(c,x))}">Edit</button></span></div>${x.note?`<div class="nt">${esc(x.note)}</div>`:''}</li>`).join(''):'<li class="muted">No touch points yet. Log the first one above.</li>'}</ul>
-      </div>
-      <div>
-        <h4>Sites</h4>${c.sites.length?c.sites.map(s=>`<div class="site${bigGap(s)?' gap':''}"><div class="row" style="justify-content:space-between"><b><a href="#" data-open="${esc(s.id)}" data-notag="1" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${esc(s.address||s.siteName||'No address yet')}</a>${roleBadge(s)}</b><span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span></div>
+        <div class="row" style="justify-content:space-between;align-items:baseline"><h4>Sites</h4><span class="row" style="gap:4px"><button class="small" type="button" data-cnew="${esc(c.name)}">+ Site</button><button class="small" type="button" data-dnew="${esc(c.name)}">+ Deal</button></span></div>${c.sites.length?c.sites.map(s=>`<div class="site${bigGap(s)?' gap':''}"><div class="row" style="justify-content:space-between"><b><a href="#" data-open="${esc(s.id)}" data-notag="1" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${esc(s.address||s.siteName||'No address yet')}</a>${roleBadge(s)}</b><span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span></div>
           ${grpOf(s)?`<div class="muted" style="font-size:13px">Shared site with ${grpOf(s).filter(x=>x.id!==s.id).map(x=>esc(x.company)+(x.isGC?' (GC)':'')).join(', ')}${grpOf(s).some(x=>x.isGC)?'':' · GC not set'}</div>`:''}
-          ${s.scope?`<div>${esc(s.scope)}</div>`:''}<div class="row" style="margin-top:4px">${s.rep&&s.rep!==c.rep?repChip(s.rep):''}${(s.tags||[]).map(tagHtml).join('')}${gapBadge(s)}${flags(s)}</div>
+          ${s.scope?`<div>${esc(s.scope)}</div>`:''}${(r=>r?`<div class="row" style="margin-top:4px">${r}</div>`:'')(`${s.rep&&s.rep!==c.rep?repChip(s.rep):''}${(s.tags||[]).map(tagHtml).join('')}${gapBadge(s)}${flags(s)}`)}
           ${bigGap(s)?`<div class="gapline">⚠ Missing: <b>${esc(gaps(s).join(', '))}</b></div>`:''}${s.check?`<div class="chkline${bigGap(s)?' red':''}">⚠ ${esc(s.check)}</div>`:''}
-          <div class="muted" style="margin-top:6px">Last ${esc(fmt(s.lastTouch)||'none')} · <span class="${overdue(s)?'over':''}">Next ${esc(fmt(s.nextFollow)||'not set')}</span></div>
           ${(s.photos||[]).length?`<div class="thumbs">${s.photos.map(p=>`<a href="/_blob/${encodeURIComponent(p.id)}" target="_blank" rel="noopener"><img src="/_blob/${encodeURIComponent(p.id)}" alt="Site photo" loading="lazy"></a>`).join('')}</div>`:''}
-          <div class="row" style="margin-top:8px"><a class="btn small" href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a><button class="small" type="button" data-open="${esc(s.id)}">Open</button></div></div>`).join(''):'<div class="muted">No sites yet.</div>'}
+          <div class="sbtm"><span class="muted">Last ${esc(fmt(s.lastTouch)||'none')} · <span class="${overdue(s)?'over':''}">Next ${esc(fmt(s.nextFollow)||'not set')}</span></span><a class="btn small" href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a><button class="small" type="button" data-open="${esc(s.id)}">Open</button></div></div>`).join(''):'<div class="muted">No sites yet.</div>'}
         ${c.deals.length?`<h4>Deals</h4>${c.deals.map(x=>`<div class="site" style="cursor:pointer" data-deal="${esc(x.id)}"><b>${esc(x.title)}</b> · ${esc(STAGES.find(s=>s[0]===x.stage)?.[1])}${x.value?' · '+money(x.value):''}${closedTxt(x)?` · <span class="closedb ${x.stage}">${esc(closedTxt(x))}</span>`:''}</div>`).join('')}`:''}
+      </div>
+      <form data-csave="${esc(c.key)}" data-cname="${esc(c.name)}">
+        <div class="pane p-con">
+        <h4>Contacts</h4>
+        <div class="contacts">${cur.map(p=>contactRow(p,p.siteId,p.site)).join('')}${(d.contacts||[]).map(p=>contactRow(p)).join('')}</div>
+        ${!cur.length&&!(d.contacts||[]).length?'<div class="muted nocont" style="font-size:13.5px;margin-bottom:6px">No contacts yet.</div>':''}
+        <button class="small" type="button" data-addcontact="1">+ Add contact</button>
+        ${past.length?`<div class="ppl" style="margin-top:10px">${past.map(p=>`<div class="muted">${esc(p.name)}${p.phone?' · '+esc(fmtPhone(p.phone)):''} <small>(past contact until ${esc(fmt(p.until))})</small></div>`).join('')}</div>`:''}
+        ${d.otherContacts?`<label class="l">Older contact notes</label><textarea name="other" style="min-height:56px">${esc(d.otherContacts)}</textarea>`:''}
+        </div>
+        <div class="pane p-gen">
+        <h4>Account</h4>
+        <div class="facts">
+          <div><label class="l">Stephensons rep</label><select name="rep"><option value="">No rep yet</option>${assignNames(c.rep).map(n=>`<option ${n===c.rep?'selected':''} value="${esc(n)}">${esc(repLabel(n))}</option>`).join('')}<option value="__newrep">+ Add a new rep…</option></select></div>
+          <div><label class="l">Touch point every</label><select name="every"><option value="">No set schedule</option>${Object.entries(EVL).map(([k,l])=>`<option value="${k}" ${String(d.followEvery||'')===k?'selected':''}>${l}</option>`).join('')}</select></div>
+          <div><label class="l">Starting on</label><input type="date" name="start" value="${esc(d.followStart||'')}"></div>
+          <div><label class="l">Their first call for rentals</label><input name="first" list="rentList" value="${esc(d.firstCall||'')}" placeholder="e.g. Stephensons"></div>
+          <div><label class="l">Their second call</label><input name="second" list="rentList" value="${esc(d.secondCall||'')}" placeholder="e.g. Sunbelt"></div>
+        </div>
+        ${c.rentals.length?`<div class="hint">Seen on their sites: ${esc(c.rentals.join(', '))}</div>`:''}
+        <h4>Notes</h4>
+        <div class="withmic"><textarea name="notes" id="cn-${esc(c.key)}" class="bignotes" placeholder="What they build, who decides, what they rent, pricing, anything worth remembering">${esc(d.notes||'')}</textarea><button type="button" class="mic small" data-mic="cn-${esc(c.key)}" aria-label="Dictate notes" ${S.dict?'':'hidden'}>🎤</button></div>
+        </div>
+        <div class="row" style="margin-top:12px"><button class="primary" type="submit" title="Saves the Contacts and General tabs">Save changes</button><button class="small" type="button" data-cnew="${esc(c.name)}">+ Site</button><button class="small" type="button" data-dnew="${esc(c.name)}">+ Deal</button><span style="flex:1"></span><button class="small danger" type="button" data-cdel="${esc(c.key)}">Delete customer</button></div>
+      </form>
+      <div class="pane p-task">
+        <div class="row" style="justify-content:space-between;align-items:baseline"><h4>Tasks</h4><button type="button" class="small" data-tasknew="${esc(c.name)}">+ Task</button></div>
+        ${taskList(c.tasks,0)}
+      </div>
       </div></div></details>`};
   const main=list.filter(c=>!c.lead),leads=list.filter(c=>c.lead);
   const keep=[...$$('#custs form[data-dirty]')];const af=document.activeElement&&$('#custs').contains(document.activeElement)?document.activeElement:null;
   $('#custs').innerHTML=main.map(card).join('')+(leads.length?'<div class="lead">Sites to visit or watch</div>'+leads.map(card).join(''):'');
   keep.forEach(f=>{const sel=f.dataset.csave?`form[data-csave="${CSS.escape(f.dataset.csave)}"]`:`form[data-ctouch="${CSS.escape(f.dataset.ctouch)}"]`;const n=$('#custs '+sel);if(n)n.replaceWith(f)});
   if(af&&document.contains(af))af.focus();
+  if(S.tagFocus){const k=S.tagFocus;const i=document.querySelector(`#custs [data-ctags="${CSS.escape(k)}"] [data-ctagin]`);if(i&&i.closest('details.cdd')?.open)i.focus()}
 }
+$('#custs').addEventListener('click',e=>{const b=e.target.closest('[data-ctab]');if(!b)return;const p=b.closest('.prof'),k=b.closest('details.cust')?.dataset.ckey;p.dataset.tab=b.dataset.ctab;p.querySelectorAll('[data-ctab]').forEach(x=>x.setAttribute('aria-selected',x===b));if(k)S.cTab.set(k,b.dataset.ctab)});
+$('#custs').addEventListener('toggle',e=>{const dd=e.target.dataset?.dd;if(dd){e.target.open?S.ddOpen.add(dd):S.ddOpen.delete(dd);return}},true);
+document.addEventListener('click',e=>{if(!S.ddOpen.size)return;const own=e.target.closest('details.cdd');$$('#custs details.cdd[open]').forEach(d=>{if(d!==own){d.open=false;S.ddOpen.delete(d.dataset.dd)}})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('#custs details.cdd[open]').forEach(d=>{d.open=false;S.ddOpen.delete(d.dataset.dd)})});
 $('#custs').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset?.ckey)return;d.open?S.openC.add(d.dataset.ckey):S.openC.delete(d.dataset.ckey)},true);
 $('#custs').addEventListener('input',e=>{const f=e.target.closest('form[data-csave],form[data-ctouch]');if(f)f.dataset.dirty='1'});
-const addCTag=inp=>{const t=inp.value.trim().replace(/\s+/g,' ');if(!t)return;const w=inp.closest('[data-ctags]');inp.value='';if(!TAGL().some(x=>x.toLowerCase()===t.toLowerCase()))saveTagLib([...TAGL(),t]);saveCTags(w,a=>a.some(x=>x.toLowerCase()===t.toLowerCase())?a:[...a,t])};
+const addCTag=inp=>{const t=inp.value.trim().replace(/\s+/g,' ');if(!t)return;const w=inp.closest('[data-ctags]');S.tagFocus=w.dataset.ctags;clearTimeout(S.tagFT);S.tagFT=setTimeout(()=>S.tagFocus=null,2000);inp.value='';if(!TAGL().some(x=>x.toLowerCase()===t.toLowerCase()))saveTagLib([...TAGL(),t]);saveCTags(w,a=>a.some(x=>x.toLowerCase()===t.toLowerCase())?a:[...a,t])};
 $('#custs').addEventListener('keydown',e=>{if(e.target.dataset?.ctagin&&(e.key==='Enter'||e.key===',')){e.preventDefault();addCTag(e.target)}});
 $('#custs').addEventListener('change',e=>{if(e.target.dataset?.ctagin)addCTag(e.target)});
 $('#custs').addEventListener('click',async e=>{const T=e.target;
