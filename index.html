@@ -2412,37 +2412,50 @@ function fitOnce(){if(fitted||$('[data-v=map]').hidden||$('#map').clientWidth<50
 const FitCtl=L.Control.extend({options:{position:'topleft'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar');const a=L.DomUtil.create('a','',d);a.href='#';a.title='Show all pins';a.setAttribute('role','button');a.setAttribute('aria-label','Show all pins');a.innerHTML='&#10530;';a.style.fontSize='16px';L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);L.DomEvent.stopPropagation(e);try{fitted=false;render();fitAll()}catch(err){mapErr('zoom',err)}});return d}});
 new FitCtl().addTo(map);
 /* ---------- live location (stays on this device: never saved or shared) ---------- */
-{const st=document.createElement('style');st.textContent='.locdot{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.35);box-sizing:border-box;position:relative}.locdot:after{content:"";position:absolute;inset:-9px;border-radius:50%;background:rgba(26,115,232,.35);animation:locPulse 2s ease-out infinite;z-index:-1}.locdot.stale{background:#8a8f98}.locdot.stale:after{display:none}@keyframes locPulse{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.6);opacity:0}}.leaflet-bar a.locbtn{display:flex;align-items:center;justify-content:center;color:#1b1b1b}.leaflet-bar a.locbtn.on{color:#1a73e8}.leaflet-bar a.locbtn.follow{background:#1a73e8;color:#fff}.leaflet-bar a.locbtn.wait svg{animation:locSpin 1s linear infinite}@keyframes locSpin{to{transform:rotate(360deg)}}';document.head.appendChild(st)}
-const LOC={watch:null,on:false,follow:false,dot:null,ring:null,last:null,btn:null,firstFix:false};
+{const st=document.createElement('style');st.textContent='.locdot{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.35);box-sizing:border-box;position:relative}.locdot:after{content:"";position:absolute;inset:-9px;border-radius:50%;background:rgba(26,115,232,.35);animation:locPulse 2s ease-out infinite;z-index:-1}.locdot.stale{background:#8a8f98}.locdot.stale:after{display:none}@keyframes locPulse{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.6);opacity:0}}.leaflet-bar a.locbtn{display:flex;align-items:center;justify-content:center;color:#1b1b1b}.leaflet-bar a.locbtn.on{color:#1a73e8}.leaflet-bar a.locbtn.follow{background:#1a73e8;color:#fff}.locacc{display:block;font:700 10.5px/1 Inter,system-ui,sans-serif;text-align:center;padding:3px 2px;background:#fff;border-top:1px solid #ccc;color:#1b1b1b;white-space:nowrap}.locacc.good{color:#137333}.locacc.ok{color:#b06000}.locacc.bad{color:#b42318}.leaflet-bar a.locbtn.wait svg{animation:locSpin 1s linear infinite}@keyframes locSpin{to{transform:rotate(360deg)}}';document.head.appendChild(st)}
+const LOC={acc:null,warned:false,startT:0,watch:null,on:false,follow:false,dot:null,ring:null,last:null,btn:null,firstFix:false};
 const LOC_SVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>';
 function locBtnState(wait){const a=LOC.btn;if(!a)return;a.classList.toggle('on',LOC.on);a.classList.toggle('follow',LOC.on&&LOC.follow&&!!LOC.last);a.classList.toggle('wait',!!wait);
-  const t=!LOC.on?'Show my location':LOC.follow?'Following you. Tap to turn off your location':'Center on my location';a.title=t;a.setAttribute('aria-label',t);a.setAttribute('aria-pressed',LOC.on?'true':'false')}
+  const t=!LOC.on?'Show my location':LOC.follow?'Following you. Tap to turn off your location':'Center on my location';a.title=t;a.setAttribute('aria-label',t);a.setAttribute('aria-pressed',LOC.on?'true':'false');const g=LOC.acc;if(g){const m=LOC.on&&LOC.last?Math.round(LOC.last.acc):null;g.hidden=m==null;if(m!=null){g.textContent='±'+(m<1000?m+' m':(m/1000).toFixed(1)+' km');g.className='locacc '+(m<=10?'good':m<=30?'ok':'bad');g.title='Your location is accurate to about '+g.textContent.slice(1)}}}
 function locStart(){if(!('geolocation' in navigator)){toast('This browser can’t share your location.');return}
   if(!window.isSecureContext&&location.protocol!=='file:'){toast('Live location needs the secure (https) website.');return}
-  LOC.on=true;LOC.follow=true;LOC.firstFix=false;locBtnState(true);try{localStorage.setItem('stopin.locOn','1')}catch{}
-  LOC.watch=navigator.geolocation.watchPosition(locGot,locErr,{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}
+  LOC.on=true;LOC.follow=true;LOC.firstFix=false;LOC.startT=Date.now();locBtnState(true);try{localStorage.setItem('stopin.locOn','1')}catch{}
+  LOC.watch=navigator.geolocation.watchPosition(locGot,locErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
 function locStop(){try{localStorage.removeItem('stopin.locOn')}catch{}if(LOC.watch!=null)navigator.geolocation.clearWatch(LOC.watch);LOC.watch=null;LOC.on=false;LOC.follow=false;LOC.last=null;
   if(LOC.dot){map.removeLayer(LOC.dot);LOC.dot=null}if(LOC.ring){map.removeLayer(LOC.ring);LOC.ring=null}locBtnState()}
-function locGot(p){if(!LOC.on)return;const ll=[p.coords.latitude,p.coords.longitude],acc=Math.max(0,p.coords.accuracy||0);LOC.last={ll,acc,t:Date.now()};
+function locGot(p){if(!LOC.on)return;const ll=[p.coords.latitude,p.coords.longitude],acc=Math.max(0,p.coords.accuracy||0);
+  if(LOC.last&&Date.now()-LOC.last.t<8000&&acc>Math.max(25,LOC.last.acc*3))return;
+  if(!LOC.warned&&acc>150&&Date.now()-LOC.startT>15000){LOC.warned=true;toast('Your phone is only giving an approximate location. Turn on Precise Location for this browser in your phone settings.')}
+  LOC.last={ll,acc,t:Date.now()};
   if(!LOC.ring)LOC.ring=L.circle(ll,{radius:acc,color:'#1a73e8',weight:1,opacity:.5,fillColor:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(map);else LOC.ring.setLatLng(ll).setRadius(acc);
-  if(!LOC.dot)LOC.dot=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="locdot"></div>',iconSize:[18,18],iconAnchor:[9,9]}),keyboard:false,zIndexOffset:1000,title:'You are here'}).addTo(map).bindPopup(()=>'<b>You are here</b><br>Accurate to about '+(LOC.last.acc<1000?Math.round(LOC.last.acc)+' m':(LOC.last.acc/1000).toFixed(1)+' km')+'<br><span class="muted">Only you can see this. Your location isn’t saved or shared.</span>');
+  if(!LOC.dot)LOC.dot=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="locdot"></div>',iconSize:[18,18],iconAnchor:[9,9]}),keyboard:false,zIndexOffset:1000,title:'You are here'}).addTo(map).bindPopup(()=>'<b>You are here</b><br>Accurate to about '+(LOC.last.acc<1000?Math.round(LOC.last.acc)+' m':(LOC.last.acc/1000).toFixed(1)+' km')+'<br><span class="muted">Only you can see this. Your location isn’t saved or shared.</span><br><button type="button" class="small primary" data-lochere style="margin-top:6px">📍 Drop a pin here</button>');
   else LOC.dot.setLatLng(ll);
   const el=LOC.dot.getElement()?.querySelector('.locdot');if(el)el.classList.remove('stale');
-  if(LOC.follow){if(!LOC.firstFix){LOC.firstFix=true;map.setView(ll,Math.max(map.getZoom(),15),{animate:true})}else map.panTo(ll,{animate:true})}
+  if(LOC.follow){if(!LOC.firstFix){LOC.firstFix=true;map.setView(ll,Math.max(map.getZoom(),17),{animate:true})}else map.panTo(ll,{animate:true,duration:.2,noMoveStart:true})}
   locBtnState()}
 function locErr(e){if(!LOC.on)return;
   if(e.code===1){locStop();toast('Location is blocked. Allow location for this site in your browser or phone settings, then tap the locate button again.');return}
   if(!LOC.last){locBtnState(true);toast(e.code===3?'Still looking for your location…':'Can’t find your location right now. Still trying…');return}
   const el=LOC.dot?.getElement()?.querySelector('.locdot');if(el)el.classList.add('stale')}
-const LocCtl=L.Control.extend({options:{position:'topleft'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar');const a=L.DomUtil.create('a','locbtn',d);a.href='#';a.setAttribute('role','button');a.innerHTML=LOC_SVG;LOC.btn=a;locBtnState();
+const LocCtl=L.Control.extend({options:{position:'topleft'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar');const a=L.DomUtil.create('a','locbtn',d);a.href='#';a.setAttribute('role','button');a.innerHTML=LOC_SVG;LOC.btn=a;LOC.acc=L.DomUtil.create('span','locacc',d);LOC.acc.hidden=true;locBtnState();
   L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);L.DomEvent.stopPropagation(e);
     try{if(!LOC.on)locStart();else if(!LOC.follow){LOC.follow=true;if(LOC.last)map.setView(LOC.last.ll,Math.max(map.getZoom(),15),{animate:true});locBtnState()}else locStop()}catch(err){mapErr('your location',err)}});
   L.DomEvent.disableClickPropagation(d);return d}});
 new LocCtl().addTo(map);
+/* best fix: the sharpest reading within a few seconds (used by every "My location" button and Drop a pin here) */
+function geoBest(ok,bad,prog){if(!('geolocation' in navigator)){bad&&bad({code:2});return}
+  const now=Date.now();if(LOC.on&&LOC.last&&now-LOC.last.t<3000&&LOC.last.acc<=10){ok({coords:{latitude:LOC.last.ll[0],longitude:LOC.last.ll[1],accuracy:LOC.last.acc}});return}
+  let best=null,done=false,id=null;const end=()=>{if(done)return;done=true;if(id!=null)navigator.geolocation.clearWatch(id);clearTimeout(tm);best?ok(best):bad&&bad({code:3})};
+  const tm=setTimeout(end,10000);
+  id=navigator.geolocation.watchPosition(p=>{if(!best||p.coords.accuracy<best.coords.accuracy)best=p;prog&&prog('Getting a precise fix\u2026 within about '+Math.round(best.coords.accuracy)+' m so far');if(best.coords.accuracy<=8||(best.coords.accuracy<=20&&Date.now()-now>5000))end()},
+    e=>{if(e.code===1||!best){if(!done){done=true;if(id!=null)navigator.geolocation.clearWatch(id);clearTimeout(tm);bad&&bad(e)}}},{enableHighAccuracy:true,maximumAge:0,timeout:10000})}
+map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-lochere]');if(!b)return;b.onclick=()=>{b.disabled=true;b.textContent='Getting a precise fix\u2026';
+  geoBest(p=>{map.closePopup();const la=+p.coords.latitude.toFixed(6),ln=+p.coords.longitude.toFixed(6);dropAsk(la,ln,'','');toast('Pin placed within about '+Math.round(p.coords.accuracy)+' m')},
+    ()=>{b.disabled=false;b.textContent='📍 Drop a pin here';toast('Couldn\u2019t get a precise fix. Try again.')},m=>{b.textContent=m})}});
 /* remember: if location was on when the app closed, turn it back on the next time the Map tab opens */
 window.__locResume=()=>{try{if(!LOC.on&&localStorage.getItem('stopin.locOn')==='1')locStart()}catch{}};if(S.view==='map')setTimeout(window.__locResume,0);
 map.on('dragstart',()=>{if(LOC.on&&LOC.follow){LOC.follow=false;locBtnState()}});
-document.addEventListener('visibilitychange',()=>{if(!LOC.on)return;if(document.hidden){if(LOC.watch!=null)navigator.geolocation.clearWatch(LOC.watch);LOC.watch=null}else if(LOC.watch==null){LOC.watch=navigator.geolocation.watchPosition(locGot,locErr,{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}});
+document.addEventListener('visibilitychange',()=>{if(!LOC.on)return;if(document.hidden){if(LOC.watch!=null)navigator.geolocation.clearWatch(LOC.watch);LOC.watch=null}else if(LOC.watch==null){LOC.watch=navigator.geolocation.watchPosition(locGot,locErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}});
 map.on('popupopen',e=>e.popup.getElement().querySelectorAll('[data-pedit]').forEach(a=>a.onclick=ev=>{ev.preventDefault();openSite(a.dataset.pedit)}));
 
 /* ---------- filters ---------- */
@@ -2908,8 +2921,8 @@ $('#q-address').addEventListener('change',()=>{const qA=$('#q-address'),v=qA.val
 $('#q-pin').addEventListener('change',()=>{$('#q-pin').dataset.auto='';qFillAddr()});
 $('#qLoc').onclick=()=>{const say=t=>{$('#qLocMsg').textContent=t};
   if(!navigator.geolocation){say('Your phone won’t share location with the tracker here. Paste coordinates instead: in Google Maps, press and hold your blue dot, copy the numbers at the top, and paste them above.');return}
-  say('Getting your location…');navigator.geolocation.getCurrentPosition(p=>{const la=+p.coords.latitude.toFixed(6),ln=+p.coords.longitude.toFixed(6);$('#q-pin').value=la+', '+ln;$('#q-pin').dataset.auto='';say(`Pinned where you are (within about ${Math.round(p.coords.accuracy)} m).`);qFillAddr()},
-    ()=>say('Your phone won’t share location with the tracker here. Paste coordinates instead: in Google Maps, press and hold your blue dot, copy the numbers at the top, and paste them above.'),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})};
+  say('Getting your location…');geoBest(p=>{const la=+p.coords.latitude.toFixed(6),ln=+p.coords.longitude.toFixed(6);$('#q-pin').value=la+', '+ln;$('#q-pin').dataset.auto='';say(`Pinned where you are (within about ${Math.round(p.coords.accuracy)} m).`);qFillAddr()},
+    ()=>say('Your phone won’t share location with the tracker here. Paste coordinates instead: in Google Maps, press and hold your blue dot, copy the numbers at the top, and paste them above.'),say)};
 $('#qsEd').onsubmit=e=>{e.preventDefault();qsSave(false)};
 /* ---------- your own site statuses ---------- */
 const stSites=n=>{const seen=new Set();S.stops.forEach(x=>{if(x.sitePhase===n)seen.add(siteOf(x)[0].id)});return seen.size};
@@ -3400,10 +3413,10 @@ async function autoAddr(){if(AA.busy||!S.mcp)return;AA.busy=true;
 const geoErr=e=>e?.code==='no_host'||e?.code==='server_not_connected'?'Automatic lookup only works when this page is open in the Claude desktop app. Paste coordinates or use Pick on map instead.':e?.code==='not_in_manifest'||e?.code==='cancelled'||e?.code==='approval_required'?'Lookup wasn’t allowed. Paste coordinates or use Pick on map instead.':'Lookup didn’t work this time. Try again, or paste coordinates.';
 const geoSay=(m,warn)=>{const g=$('#geoMsg');g.textContent=m;g.style.color=warn?'var(--warnInk,#b45309)':''};
 $('#edLoc').onclick=()=>{if(!navigator.geolocation){geoSay('Your phone won’t share location here. In Google Maps, press and hold your blue dot, copy the numbers and paste them into Map pin.',1);return}
-  geoSay('Getting your location…');navigator.geolocation.getCurrentPosition(async p=>{const la=+p.coords.latitude.toFixed(6),ln=+p.coords.longitude.toFixed(6);$('#f-pin').value=la+', '+ln;setFind();
+  geoSay('Getting your location…');geoBest(async p=>{const la=+p.coords.latitude.toFixed(6),ln=+p.coords.longitude.toFixed(6);$('#f-pin').value=la+', '+ln;setFind();
     $('#f-pin').dataset.auto='';geoSay(`Pinned where you are (within about ${Math.round(p.coords.accuracy)} m).`+(pinOff({lat:la,lng:ln})?' ⚠ That’s outside Ontario.':''),pinOff({lat:la,lng:ln}));
     edFillAddr()},
-    ()=>geoSay('Couldn’t get your location. Allow location for this site in your browser, or paste coordinates.',1),{enableHighAccuracy:true,timeout:15000})};
+    ()=>geoSay('Couldn’t get your location. Allow location for this site in your browser, or paste coordinates.',1),m=>geoSay(m))};
 // coordinates typed or pasted into the address box move to the pin box
 /* Auto-fill: whichever of address / map pin is entered first fills the other (free OSM).
    What the person typed is never replaced by a lookup: dataset.auto='1' marks a field that was filled automatically. */
@@ -3821,7 +3834,7 @@ $('#swBox').addEventListener('click',async e=>{const T=e.target;
   if(T.closest('[data-swmap]')){const m=swMembers(),p=m.find(hasPin);closeSite(true);show('map');setTimeout(()=>{map.setView([+p.lat,+p.lng],Math.max(map.getZoom(),15));markers[p.id]?.openPopup()},80);return}
   if(T.closest('[data-swpick]')){S.swPick=true;S.swPrevView=S.view;picking=true;$('#siteWin').hidden=true;$('#pickBanner').hidden=false;if(S.view!=='map')show('map');$('#map').style.cursor='crosshair';return}
   if(T.closest('[data-swloc]')){if(!navigator.geolocation){swMsg('Your phone won’t share location here. In Google Maps, press and hold your blue dot, copy the numbers and paste them into Map pin.',1);return}
-    swMsg('Getting your location…');navigator.geolocation.getCurrentPosition(p=>swSetPin({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6)},`Pinned where you are (within about ${Math.round(p.coords.accuracy)} m).`),()=>swMsg('Couldn’t get your location. Allow location for this site in your browser, or paste coordinates.',1),{enableHighAccuracy:true,timeout:15000});return}
+    swMsg('Getting your location…');geoBest(p=>swSetPin({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6)},`Pinned where you are (within about ${Math.round(p.coords.accuracy)} m).`),()=>swMsg('Couldn’t get your location. Allow location for this site in your browser, or paste coordinates.',1),m=>swMsg(m));return}
   if(T.closest('[data-swgeo]')){const a=$('#sw-address').value.trim();if(!a){swMsg('Type the address first.',1);return}const same=sameAddrPin(a,null);if(same&&!swMembers().some(x=>+x.lat===same.lat&&+x.lng===same.lng)){await swSetPin({lat:same.lat,lng:same.lng},'Pinned: '+same.how+'.');return}
     swMsg('Looking up the address…');try{const p=await geocodeAddr(a);if(!p){swMsg('Couldn’t find that address on the free map. Paste coordinates or use Pick on map.',1);return}await swSetPin({lat:p.lat,lng:p.lng},'Pinned '+p.how+'.',true)}catch(err){swMsg(geoErr(err),1)}return}
   if(T.closest('[data-swrev]')){const p=parsePin($('#sw-pin').value);if(!p){swMsg('Add a pin first.',1);return}swMsg('Looking up the address for this pin…');
@@ -4815,7 +4828,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261209181839";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261209185022";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
