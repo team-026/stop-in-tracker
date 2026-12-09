@@ -2056,7 +2056,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <label class="l" for="f-siteName">Site name <span class="muted">(optional)</span></label><input id="f-siteName" placeholder="e.g. Georgetown South, Phase 2" autocomplete="off">
     <label class="l" for="f-pin">Map pin</label>
     <div class="row" style="flex-wrap:nowrap"><input id="f-pin" placeholder="Paste lat, lng or a Google Maps link" autocomplete="off"><button type="button" id="pickBtn">Pick on map</button></div>
-    <div class="row" style="margin-top:6px;gap:6px"><button type="button" class="small" id="edLoc">📍 My location</button><button type="button" class="small" id="pinFromAddr">Pin from address</button><button type="button" class="small" id="addrFromPin">🏠 Address from pin</button></div>
+    <div class="row" style="margin-top:6px;gap:6px"><button type="button" class="small" id="edLoc">📍 My location</button></div>
     <div class="hint" id="geoMsg" aria-live="polite"></div>
     <div class="hint"><a id="gFind" target="_blank" rel="noopener" style="color:var(--accInk);font-weight:600">Find this site in Google Maps</a> to copy exact coordinates (switch to satellite, right-click the spot, click the numbers).</div>
     <div class="half"><label class="l" for="f-rep">Stephensons rep</label><select id="f-rep"></select><input id="f-repNew" hidden><div class="hint">TSC, KAM or SAM from the <a href="#reps" data-goteam="1" style="color:var(--accInk)">Team</a> tab</div></div>
@@ -2816,7 +2816,7 @@ $('#qConAsk').addEventListener('click',async e=>{const a=e.target.closest('[data
   if(a){a.disabled=true;await conAskSave(S.qAsk.con)}box.hidden=true;box.innerHTML='';if(S.qAsk&&S.qAsk.close)$('#qsDrawer').hidden=true;S.qAsk=null});
 $('#qSubAdd').onclick=()=>qSubRow().focus();
 $('#q-subs').addEventListener('click',e=>{const x=e.target.closest('[data-qsubx]');if(!x)return;x.parentNode.remove();if(!$('#q-subs').children.length)qSubRow()});
-function openQuick(){fillPT($('#q-projType'),'');$('#q-phase').value='';$('#q-phase').dataset.prev='';qSubReset();$('#q-attn').checked=false;$('#qConAsk').hidden=true;$('#qConAsk').innerHTML='';S.qAsk=null;qConReset();$('#custList').innerHTML=customers().map(c=>`<option value="${esc(c.name)}">`).join('');['#q-address','#q-company','#q-note','#q-pin'].forEach(x=>$(x).value='');$('#qLocMsg').textContent='';$('#qsMsg').hidden=true;$('#qsDone').hidden=true;S.qsCount=0;$('#qsDrawer').hidden=false;setTimeout(()=>$('#q-address').focus(),40)}
+function openQuick(){fillPT($('#q-projType'),'');$('#q-phase').value='';$('#q-phase').dataset.prev='';qSubReset();$('#q-attn').checked=false;$('#qConAsk').hidden=true;$('#qConAsk').innerHTML='';S.qAsk=null;qConReset();$('#custList').innerHTML=customers().map(c=>`<option value="${esc(c.name)}">`).join('');['#q-address','#q-company','#q-note','#q-pin'].forEach(x=>{$(x).value='';$(x).dataset.auto=''});$('#qLocMsg').textContent='';$('#qsMsg').hidden=true;$('#qsDone').hidden=true;S.qsCount=0;$('#qsDrawer').hidden=false;setTimeout(()=>$('#q-address').focus(),40)}
 $('#quickBtn').onclick=openQuick;$('#quickFab').onclick=openQuick;['#qsX','#qsCancel'].forEach(x=>$(x).onclick=()=>{$('#qsDrawer').hidden=true});
 async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim();m.hidden=true;
   const qp=parsePin($('#q-pin').value);if(qp===false){m.textContent='The map pin should look like 43.59650° N, 79.78964° W, or 43.5965, -79.78964, or be a Google Maps link with coordinates in it.';m.hidden=false;return}
@@ -2832,7 +2832,7 @@ async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim
   const note=$('#q-note').value.trim(),now=new Date().toISOString(),T=today();
   const miss=[!addr&&'address',!company&&'company',!qcon&&'site contact','general contractor','rentals'].filter(Boolean);
   const d={};FIELDS.forEach(f=>d[f]='');Object.assign(d,{company,address:addr,projType:$('#q-projType').value==='__ptnew'?'':$('#q-projType').value,status:PHASE[$('#q-phase').value||'Future'][1],sitePhase:$('#q-phase').value||'Future',rep:c?.rep||'',notes:note?T+': '+note:'',check:'Quick add: fill in '+miss.join(', ')+' later',history:[],pastContacts:[],tags:[],photos:[],lat:'',lng:'',source:'Quick add '+T,createdAt:now,updatedAt:now});
-  const same=qp||sameAddrPin(addr);if(same){d.lat=same.lat;d.lng=same.lng}
+  const same=qp||sameAddrPin(addr);if(same){d.lat=same.lat;d.lng=same.lng;d.pinSrc=!qp||$('#q-pin').dataset.auto?'auto':''}if(addr&&$('#q-address').dataset.auto)d.addrFromPin=T;
   const b=again?$('#qsMore'):$('#qsSave'),bt=b.textContent;b.disabled=true;b.textContent='Saving…';let id='';
   const subs=[...new Set([...document.querySelectorAll('#q-subs .q-sub')].map(x=>x.value.trim()).filter(Boolean).map(v=>{const sc=customers().find(x=>x.key===ckey(v));return sc?sc.name:v}))].filter(v=>ckey(v)!==ckey(company));
   if(subs.length&&company)d.isGC=true;
@@ -2845,12 +2845,24 @@ async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim
   for(const c of qm)if(c.neu&&c.co&&customers().some(x=>x.key===ckey(c.co)))await conToCust(c);
   b.disabled=false;b.textContent=bt;S.qsCount=(S.qsCount||0)+1;toast('Site saved: '+(addr||'pin only')+(subs.length?` with ${subs.length} subcontractor${subs.length>1?'s':''}`:''));
   const askH=qcon&&qcon.neu?conAskHtml(qcon):'';if(askH){S.qAsk={con:qcon,close:!again};$('#qConAsk').innerHTML=askH;$('#qConAsk').hidden=false}
-  if(again||askH){['#q-address','#q-company','#q-note','#q-pin','#q-phase'].forEach(x=>$(x).value='');qSubReset();qConReset();$('#q-attn').checked=false;$('#qLocMsg').textContent='';$('#qsDone').hidden=false;$('#qsDone').textContent=`✓ ${S.qsCount} site${S.qsCount>1?'s':''} saved.`+(again?' Add the next one.':'');if(askH)$('#qConAsk').scrollIntoView({block:'nearest'});else $('#q-address').focus()}else $('#qsDrawer').hidden=true;
+  if(again||askH){['#q-address','#q-company','#q-note','#q-pin','#q-phase'].forEach(x=>{$(x).value='';$(x).dataset.auto=''});qSubReset();qConReset();$('#q-attn').checked=false;$('#qLocMsg').textContent='';$('#qsDone').hidden=false;$('#qsDone').textContent=`✓ ${S.qsCount} site${S.qsCount>1?'s':''} saved.`+(again?' Add the next one.':'');if(askH)$('#qConAsk').scrollIntoView({block:'nearest'});else $('#q-address').focus()}else $('#qsDrawer').hidden=true;
   if(qp&&!addr&&S.mcp&&id){reverseAddr(qp.lat,qp.lng).then(a=>{if(a)S.db.collection('stops').doc(id).update({address:a})}).catch(()=>{})}
-  if(!same&&addr&&S.mcp&&id){geocodeAddr(addr).then(p=>{if(p&&p.exact)S.db.collection('stops').doc(id).update({lat:p.lat,lng:p.lng})}).catch(()=>{})}}
+  if(!same&&addr&&S.mcp&&id){geocodeAddr(addr).then(p=>{if(p&&p.exact)S.db.collection('stops').doc(id).update({lat:p.lat,lng:p.lng,pinSrc:'auto'})}).catch(()=>{})}}
+async function qFillAddr(){const qA=$('#q-address'),qP=$('#q-pin'),say=t=>{$('#qLocMsg').textContent=t},p=parsePin(qP.value);if(!p||pinOff(p))return;if(qA.value.trim()&&!qA.dataset.auto)return;
+  const tok=++AF.q,pv=qP.value;say('Finding the closest address to the pin…');
+  try{const a=await reverseAddr(p.lat,p.lng);if(tok!==AF.q||qP.value!==pv||(qA.value.trim()&&!qA.dataset.auto))return;if(!a){say('No address found at that spot. Type it in if you know it.');return}qA.value=a;qA.dataset.auto='1';say(afAddrMsg(a))}catch(e){if(tok===AF.q)say(geoErr(e))}}
+async function qFillPin(){const qA=$('#q-address'),qP=$('#q-pin'),say=t=>{$('#qLocMsg').textContent=t},v=qA.value.trim();if(!v)return;if(qP.value.trim()&&!qP.dataset.auto)return;
+  const tok=++AF.q;say('Finding the map pin for this address…');
+  try{const r=await afPin(v,null);if(tok!==AF.q||qA.value.trim()!==v||(qP.value.trim()&&!qP.dataset.auto))return;if(!r){say('Couldn’t find that address on the free map. Paste coordinates or tap My location.');return}
+    qP.value=r.lat+', '+r.lng;qP.dataset.auto='1';say('Map pin filled in automatically ('+r.how+').')}catch(e){if(tok===AF.q)say(geoErr(e))}}
+$('#q-address').addEventListener('input',()=>{$('#q-address').dataset.auto=''});$('#q-pin').addEventListener('input',()=>{$('#q-pin').dataset.auto=''});
+$('#q-address').addEventListener('change',()=>{const qA=$('#q-address'),v=qA.value.trim(),p=parsePin(v);qA.dataset.auto='';
+  if(p&&(/google\.|goo\.gl|maps\.app/i.test(v)||/^[\s\d.,°º˚'"′″’”NSEW+-]+$/i.test(v))){$('#q-pin').value=p.lat+', '+p.lng;$('#q-pin').dataset.auto='';qA.value='';$('#qLocMsg').textContent='Those were coordinates, so they went into Map pin.';qFillAddr();return}
+  qFillPin()});
+$('#q-pin').addEventListener('change',()=>{$('#q-pin').dataset.auto='';qFillAddr()});
 $('#qLoc').onclick=()=>{const say=t=>{$('#qLocMsg').textContent=t};
   if(!navigator.geolocation){say('Your phone won’t share location with the tracker here. Paste coordinates instead: in Google Maps, press and hold your blue dot, copy the numbers at the top, and paste them above.');return}
-  say('Getting your location…');navigator.geolocation.getCurrentPosition(p=>{const la=+p.coords.latitude.toFixed(6),ln=+p.coords.longitude.toFixed(6);$('#q-pin').value=la+', '+ln;say(`Pinned where you are (within about ${Math.round(p.coords.accuracy)} m).`+(S.mcp?' The address will be filled in from the pin.':' Add the address now or later.'))},
+  say('Getting your location…');navigator.geolocation.getCurrentPosition(p=>{const la=+p.coords.latitude.toFixed(6),ln=+p.coords.longitude.toFixed(6);$('#q-pin').value=la+', '+ln;$('#q-pin').dataset.auto='';say(`Pinned where you are (within about ${Math.round(p.coords.accuracy)} m).`);qFillAddr()},
     ()=>say('Your phone won’t share location with the tracker here. Paste coordinates instead: in Google Maps, press and hold your blue dot, copy the numbers at the top, and paste them above.'),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})};
 $('#qsEd').onsubmit=e=>{e.preventDefault();qsSave(false)};
 /* ---------- your own site statuses ---------- */
@@ -3301,29 +3313,40 @@ async function autoAddr(){if(AA.busy||!S.mcp)return;AA.busy=true;
   if(AA.n){toast(`Filled ${AA.n} address${AA.n>1?'es':''} from map pins (closest address found, marked “Near” when not exact). Check them.`);AA.n=0}}
 const geoErr=e=>e?.code==='no_host'||e?.code==='server_not_connected'?'Automatic lookup only works when this page is open in the Claude desktop app. Paste coordinates or use Pick on map instead.':e?.code==='not_in_manifest'||e?.code==='cancelled'||e?.code==='approval_required'?'Lookup wasn’t allowed. Paste coordinates or use Pick on map instead.':'Lookup didn’t work this time. Try again, or paste coordinates.';
 const geoSay=(m,warn)=>{const g=$('#geoMsg');g.textContent=m;g.style.color=warn?'var(--warnInk,#b45309)':''};
-$('#pinFromAddr').onclick=async()=>{const a=$('#f-address').value.trim();if(!a){geoSay('Type the address first.',1);return}
-  const same=sameAddrPin(a,S.editing);if(same){$('#f-pin').value=same.lat+', '+same.lng;setFind();geoSay('Pinned: '+same.how+'.');return}
-  geoSay('Looking up the address…');try{const p=await geocodeAddr(a);if(!p){geoSay('Couldn’t find that address on the free map. Paste coordinates or use Pick on map.',1);return}
-  $('#f-pin').value=p.lat+', '+p.lng;setFind();geoSay('Pinned '+p.how+'.',!p.exact)}catch(e){geoSay(geoErr(e),1)}};
 $('#edLoc').onclick=()=>{if(!navigator.geolocation){geoSay('Your phone won’t share location here. In Google Maps, press and hold your blue dot, copy the numbers and paste them into Map pin.',1);return}
   geoSay('Getting your location…');navigator.geolocation.getCurrentPosition(async p=>{const la=+p.coords.latitude.toFixed(6),ln=+p.coords.longitude.toFixed(6);$('#f-pin').value=la+', '+ln;setFind();
-    geoSay(`Pinned where you are (within about ${Math.round(p.coords.accuracy)} m).`+(pinOff({lat:la,lng:ln})?' ⚠ That’s outside Ontario.':''),pinOff({lat:la,lng:ln}));
-    if(!$('#f-address').value.trim()){try{const a=await reverseAddr(la,ln);if(a&&!$('#f-address').value.trim()){$('#f-address').value=a;setFind();geoSay('Pinned where you are, and filled the address from the pin. Check it.')}}catch{}}},
+    $('#f-pin').dataset.auto='';geoSay(`Pinned where you are (within about ${Math.round(p.coords.accuracy)} m).`+(pinOff({lat:la,lng:ln})?' ⚠ That’s outside Ontario.':''),pinOff({lat:la,lng:ln}));
+    edFillAddr()},
     ()=>geoSay('Couldn’t get your location. Allow location for this site in your browser, or paste coordinates.',1),{enableHighAccuracy:true,timeout:15000})};
-$('#addrFromPin').onclick=async()=>{const p=parsePin($('#f-pin').value);if(!p){geoSay('Add a pin first.',1);return}
-  geoSay('Looking up the address for this pin…');try{const a=await reverseAddr(p.lat,p.lng);if(!a){geoSay('No address found at that spot. Type it in.',1);return}
-  $('#f-address').value=a;setFind();geoSay((/^Near /.test(a)?'Closest address found to the pin.':'Address filled from the pin.')+' Edit it if it’s off.')}catch(e){geoSay(geoErr(e),1)}};
 // coordinates typed or pasted into the address box move to the pin box
-$('#f-address').addEventListener('change',()=>{const v=$('#f-address').value.trim();const p=parsePin(v);
-  if(p&&(/google\.|goo\.gl|maps\.app/i.test(v)||/^[\s\d.,°º˚'"′″’”NSEW+-]+$/i.test(v))){$('#f-pin').value=p.lat+', '+p.lng;$('#f-address').value='';setFind();
-    geoSay('Those were coordinates, so they went into Map pin. Type the street address here, or tap Address from pin.')}});
+/* Auto-fill: whichever of address / map pin is entered first fills the other (free OSM).
+   What the person typed is never replaced by a lookup: dataset.auto='1' marks a field that was filled automatically. */
+const AF={e:0,q:0};
+async function afPin(addr,skip){const same=sameAddrPin(addr,skip);if(same)return{lat:same.lat,lng:same.lng,exact:true,how:same.how};return await geocodeAddr(addr)}
+const afAddrMsg=a=>(/^Near /.test(a)?'Closest address to the pin filled in':'Address filled in from the pin')+' automatically. Check it.';
+async function edFillAddr(){const fA=$('#f-address'),fP=$('#f-pin'),p=parsePin(fP.value);if(!p||pinOff(p))return;if(fA.value.trim()&&!fA.dataset.auto)return;
+  const tok=++AF.e,pv=fP.value;geoSay('Finding the closest address to the pin…');
+  try{const a=await reverseAddr(p.lat,p.lng);if(tok!==AF.e||fP.value!==pv||(fA.value.trim()&&!fA.dataset.auto))return;
+    if(!a){geoSay('No address found at that spot. Type it in.',1);return}fA.value=a;fA.dataset.auto='1';setFind();geoSay(afAddrMsg(a))}catch(e){if(tok===AF.e)geoSay(geoErr(e),1)}}
+async function edFillPin(){const fA=$('#f-address'),fP=$('#f-pin'),v=fA.value.trim();if(!v)return;if(fP.value.trim()&&!fP.dataset.auto){geoSay('Map pin kept as you entered it.');return}
+  const tok=++AF.e;geoSay('Finding the map pin for this address…');
+  try{const r=await afPin(v,S.editing);if(tok!==AF.e||fA.value.trim()!==v||(fP.value.trim()&&!fP.dataset.auto))return;
+    if(!r){geoSay('Couldn’t find that address on the free map. Paste coordinates or use Pick on map.',1);return}
+    fP.value=r.lat+', '+r.lng;fP.dataset.auto='1';setFind();geoSay('Map pin filled in automatically ('+r.how+').',!r.exact)}catch(e){if(tok===AF.e)geoSay(geoErr(e),1)}}
+$('#f-address').addEventListener('input',()=>{$('#f-address').dataset.auto=''});
+$('#f-pin').addEventListener('input',()=>{$('#f-pin').dataset.auto=''});
+$('#f-address').addEventListener('change',()=>{const fA=$('#f-address'),fP=$('#f-pin'),v=fA.value.trim();const p=parsePin(v);
+  if(p&&(/google\.|goo\.gl|maps\.app/i.test(v)||/^[\s\d.,°º˚'"′″’”NSEW+-]+$/i.test(v))){fP.value=p.lat+', '+p.lng;fP.dataset.auto='';fA.value='';fA.dataset.auto='';setFind();
+    geoSay('Those were coordinates, so they went into Map pin.');edFillAddr();return}
+  fA.dataset.auto='';edFillPin()});
+$('#f-pin').addEventListener('change',()=>{$('#f-pin').dataset.auto='';const p=parsePin($('#f-pin').value);if(p===false){geoSay('The map pin should look like 43.5965, -79.7896, or be a Google Maps link.',1);return}edFillAddr()});
 const setFind=()=>{const pin=parsePin($('#f-pin').value);$('#gFind').href=pin?gSat({lat:pin.lat,lng:pin.lng}):gSat({address:$('#f-address').value.trim(),company:$('#f-company').value.trim()})};
 $('#f-address').addEventListener('input',setFind);$('#f-pin').addEventListener('input',setFind);
 function openEd(id){const s=id?S.stops.find(x=>x.id===id):null;S.editing=s?s.id:null;map.closePopup();fillPT($('#f-projType'),s?.projType||'');
   $('#edTitle').textContent=s?s.company||'Edit stop':'New stop';$('#edDel').hidden=!s;$('#edDel').textContent='Delete';$('#edDel').dataset.armed='';$('#edMsg').hidden=true;
   FIELDS.forEach(f=>{const el=$('#f-'+f);if(el)el.value=s?(s[f]??''):''});if(!s){$('#f-status').value='Active';$('#f-lastTouch').value=today()}else $('#f-status').value=s.status||'Active';
   $('#f-sitePhase').value=s?sitePh(siteOf(s)):'Active';$('#f-sitePhase').dataset.touched='';$('#f-sitePhase').dataset.prev=$('#f-sitePhase').value;
-  fillRepSelect(s?.rep);$('#f-pin').value=s&&hasPin(s)?`${s.lat}, ${s.lng}`:'';setFind();geoSay('Saving with an address and no pin places the pin from the address.');
+  fillRepSelect(s?.rep);$('#f-pin').value=s&&hasPin(s)?`${s.lat}, ${s.lng}`:'';$('#f-pin').dataset.auto=s&&hasPin(s)&&s.pinSrc==='auto'?'1':'';$('#f-address').dataset.auto=s&&s.address&&s.addrFromPin?'1':'';setFind();geoSay('Type the address or paste a map pin. The other one fills in automatically.');
   $('#edQuick').hidden=!s;$('#qlEd').innerHTML=s?quickBtns(s.id):'';
   $('#edCheckBox').hidden=!s?.check;$('#edCheckBox').textContent=s?.check?'Please check: '+s.check:'';
   S.edTags=[...(s?.tags||[])];drawTags();S.edPhotos=[...(s?.photos||[])];drawPhotos();$('#photoHint').textContent='';$('#photoBtn').hidden=!S.assets;
@@ -3355,9 +3378,9 @@ $('#ed').onsubmit=async e=>{e.preventDefault();const msg=$('#edMsg');
   if(pin&&pinOff(pin)&&S.offOk!==$('#f-pin').value){S.offOk=$('#f-pin').value;msg.textContent='That pin is outside Ontario. Check the numbers, or tap Save again to keep it.';msg.hidden=false;return}
   if(!S.db){msg.textContent='Saving isn’t available in this view.';msg.hidden=false;return}
   let pinNote='';const addr0=$('#f-address').value.trim();
-  if(!pin&&addr0){const same=sameAddrPin(addr0,S.editing);if(same){pin=same;pinNote=' · pinned ('+same.how+')'}
+  if(!pin&&addr0){const same=sameAddrPin(addr0,S.editing);if(same){pin=same;pin.auto=1;pinNote=' · pinned ('+same.how+')'}
     else{const sb=$('#ed button[type=submit]');sb.disabled=true;sb.textContent='Placing pin…';
-      try{const p=await geocodeAddr(addr0);if(p){pin=p;pinNote=p.exact?' · pinned from address':' · pin is approximate, check it'}else pinNote=' · couldn’t place a pin from that address'}
+      try{const p=await geocodeAddr(addr0);if(p){pin=p;pin.auto=1;pinNote=p.exact?' · pinned from address':' · pin is approximate, check it'}else pinNote=' · couldn’t place a pin from that address'}
       catch(e){pinNote=e?.code==='no_host'||e?.code==='server_not_connected'?' · no pin (auto-pin needs the Claude desktop app)':' · no pin placed'}
       finally{sb.disabled=false;sb.textContent='Save'}}}
   const d={};FIELDS.forEach(f=>{const el=$('#f-'+f);d[f]=el?el.value.trim():''});
@@ -3365,7 +3388,7 @@ $('#ed').onsubmit=async e=>{e.preventDefault();const msg=$('#edMsg');
   if(d.lastTouch&&!hist.some(h=>h.date===d.lastTouch)){const line=(d.notes.split('\n').find(l=>l.startsWith(d.lastTouch+':'))||'').slice(d.lastTouch.length+1).trim();hist.push({date:d.lastTouch,contact:d.contactName,note:line,...tpBy()})}
   if(prev&&(prev.status||'Active')!==d.status)hist.push({date:today(),kind:`Status: ${STL[prev.status||'Active']} → ${STL[d.status]}`,note:''});
   const pc=[...(prev?.pastContacts||[])];if(prev?.contactName&&prev.contactName!==d.contactName)pc.push({name:prev.contactName,phone:prev.contactPhone||'',email:prev.contactEmail||'',until:today()});
-  Object.assign(d,{history:hist,pastContacts:pc,tags:S.edTags,photos:S.edPhotos,lat:pin?pin.lat:'',lng:pin?pin.lng:'',updatedAt:new Date().toISOString(),createdAt:prev?.createdAt||new Date().toISOString()});
+  Object.assign(d,{history:hist,pastContacts:pc,tags:S.edTags,photos:S.edPhotos,lat:pin?pin.lat:'',lng:pin?pin.lng:'',pinSrc:pin&&(pin.auto||$('#f-pin').dataset.auto)?'auto':'',addrFromPin:d.address&&$('#f-address').dataset.auto?(prev?.addrFromPin||today()):'',updatedAt:new Date().toISOString(),createdAt:prev?.createdAt||new Date().toISOString()});
   if(prev?.source)d.source=prev.source;if(prev?.isGC)d.isGC=true;if(prev)SCF.forEach(f=>{if(d[f]==null&&prev[f]!=null)d[f]=prev[f]});
   const sibs=prev?(grpOf(prev)||[]).filter(x=>x.id!==prev.id):S.stops.filter(x=>(addrKey(x.address).length>5&&addrKey(x.address)===addrKey(d.address))||(pin&&hasPin(x)&&distM(x,pin)<35));
   if(!prev&&sibs.length)SITEF.forEach(f=>{if(!d[f])d[f]=siteVal(sibs,f)});
@@ -3415,7 +3438,7 @@ $('#mapSearch').addEventListener('blur',()=>setTimeout(()=>{$('#mapSearchRes').h
 // list and popup actions
 document.addEventListener('click',async e=>{const T=e.target;
   const c=T.closest('[data-dcenter],[data-dzoom]');if(c){const p=S.mpins.find(x=>x.id===(c.dataset.dcenter||c.dataset.dzoom));if(p){if(c.dataset.dcenter)$('#map').scrollIntoView({behavior:'smooth',block:'center'});map.setView([+p.lat,+p.lng],16)}return}
-  const st=T.closest('[data-dsite]');if(st){const p=S.mpins.find(x=>x.id===st.dataset.dsite);if(!p)return;map.closePopup();openEd(null);$('#f-pin').value=(+p.lat).toFixed(6)+', '+(+p.lng).toFixed(6);if(p.found)$('#f-address').value=p.found;if(p.note||p.title)$('#f-notes').value=[p.title,p.note].filter(Boolean).join(': ');setFind();$('#f-status').value='Upcoming';geoSay('Pin copied from your dropped pin. Add the address, or tap Address from pin.');return}
+  const st=T.closest('[data-dsite]');if(st){const p=S.mpins.find(x=>x.id===st.dataset.dsite);if(!p)return;map.closePopup();openEd(null);$('#f-pin').value=(+p.lat).toFixed(6)+', '+(+p.lng).toFixed(6);if(p.found){$('#f-address').value=p.found;$('#f-address').dataset.auto='1'}if(p.note||p.title)$('#f-notes').value=[p.title,p.note].filter(Boolean).join(': ');setFind();$('#f-status').value='Upcoming';geoSay('Pin copied from your dropped pin.');if(!p.found)edFillAddr();return}
   const d=T.closest('[data-ddel]');if(d&&S.db){if(!d.dataset.armed){d.dataset.armed='1';d.textContent='Tap again';setTimeout(()=>{if(d.isConnected){delete d.dataset.armed;d.textContent='Delete'}},4000);return}
     try{if(d.closest('.leaflet-popup'))map.closePopup();await S.db.collection('mappins').doc(d.dataset.ddel).delete();toast('Pin deleted')}catch{toast('Couldn’t delete the pin')}}});
 document.addEventListener('change',async e=>{const t=e.target.closest('[data-dtitle],[data-dnote]');if(!t||!S.db)return;const id=t.dataset.dtitle||t.dataset.dnote;
@@ -3430,7 +3453,7 @@ L.control.layers(bases,null,{position:'topright',collapsed:false}).addTo(map);
 map.on('baselayerchange',e=>{try{localStorage.setItem('stopInTracker.basemap',e.name)}catch{}});
 let errs=0,ok=0;[street,sat].forEach(t=>{t.on('tileload',()=>{ok++});t.on('tileerror',()=>{if(++errs>=6&&!ok&&map.hasLayer(t)){map.removeLayer(t);light.addTo(map);toast('Mapbox map didn’t load, so the light map is showing instead')}})});
 let lerr=0,lok=0;light.on('tileload',()=>{lok++;if(noTiles){noTiles=false;drawTowns()}});light.on('tileerror',()=>{if(++lerr>=6&&!lok&&!noTiles){noTiles=true;drawTowns()}});})();
-map.on('click',e=>{if(!picking)return;if(S.swPick){const la=+e.latlng.lat.toFixed(6),ln=+e.latlng.lng.toFixed(6);endPick();swSetPin({lat:la,lng:ln},'Pin placed from the map.');return}$('#f-pin').value=e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5);endPick()});
+map.on('click',e=>{if(!picking)return;if(S.swPick){const la=+e.latlng.lat.toFixed(6),ln=+e.latlng.lng.toFixed(6);endPick();swSetPin({lat:la,lng:ln},'Pin placed from the map.');return}$('#f-pin').value=e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5);$('#f-pin').dataset.auto='';endPick();setFind();edFillAddr()});
 
 /* ---------- batch from photos ---------- */
 const midNext=d=>{const x=new Date((d||today())+'T12:00');x.setDate(x.getDate()+((8-x.getDay())%7||7)+2);const r=iso(x);return r<=today()?midNext(today()):r};
@@ -3563,7 +3586,7 @@ $('#btAdd').onclick=async()=>{const sel=B.items.map((x,i)=>[x,i]).filter(([x])=>
     else{const d={};FIELDS.forEach(f=>d[f]='');
       Object.assign(d,{company:it.company.trim(),address:it.address,rep:c?.rep||rep||'',status:'Active',firstCall:it.firstCall,secondCall:it.secondCall,rentalCo:it.rentalCo,followEvery:dd.followEvery||'',followStart:dd.followStart||'',
         contactName:it.contactName,contactPhone:it.contactPhone,contactEmail:it.contactEmail,onsite:it.onsite,scope:it.scope,lastTouch:it.date,nextFollow:next,notes:it.notes?it.date+': '+it.notes:'',
-        check:flags.length?'From photo notes: '+flags.join('; '):'',history:[h],pastContacts:[],tags:[],photos,lat:it.pin?it.pin.lat:'',lng:it.pin?it.pin.lng:'',source:'Photo notes '+today(),createdAt:now,updatedAt:now});
+        check:flags.length?'From photo notes: '+flags.join('; '):'',history:[h],pastContacts:[],tags:[],photos,lat:it.pin?it.pin.lat:'',lng:it.pin?it.pin.lng:'',pinSrc:it.pin?'auto':'',source:'Photo notes '+today(),createdAt:now,updatedAt:now});
       if(it.contactRole)d.notes=(d.notes?d.notes+'\n':'')+'Contact role: '+it.contactRole;
       await S.db.collection('stops').doc().set(d);added++}
     it.sel=false;it.done=true}catch{failed++}}
@@ -3611,7 +3634,7 @@ function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();
         <div class="q"><label class="l" for="sw-projType">Project type</label><select id="sw-projType" class="ptsel" data-sf="projType" data-blank="Not set">${ptOpts(siteVal(m,'projType'),'Not set')}</select></div>
         <div class="h">${swScHtml(m)}</div>
         <div class="h"><label class="l" for="sw-pin">Map pin</label><div class="swpin"><input id="sw-pin" data-sf="pin" value="${pinS?esc(pinS.lat+', '+pinS.lng):''}" placeholder="Paste lat, lng or a Google Maps link" autocomplete="off"><button type="button" class="small" data-swloc="1">📍 I’m here</button></div>
-          <div class="swpinb"><button type="button" class="small" data-swpick="1">Pick on map</button><button type="button" class="small" data-swgeo="1">Pin from address</button><button type="button" class="small" data-swrev="1">Address from pin</button></div><div class="swmsg${S.sw.msg&&S.sw.msg.warn?' warn':''}" id="swGeoMsg" aria-live="polite">${esc(S.sw.msg?S.sw.msg.t:'')}</div></div>
+          <div class="swpinb"><button type="button" class="small" data-swpick="1">Pick on map</button></div><div class="swmsg${S.sw.msg&&S.sw.msg.warn?' warn':''}" id="swGeoMsg" aria-live="polite">${esc(S.sw.msg?S.sw.msg.t:'')}</div></div>
         <div class="q"><label class="l" for="sw-siteAcct">Site account #</label><input id="sw-siteAcct" data-sf="siteAcct" value="${sv('siteAcct')}" placeholder="e.g. 104522" autocomplete="off"></div>
         <div class="q"><label class="l" for="sw-budget">Project budget</label><input id="sw-budget" data-sf="budget" value="${sv('budget')}" inputmode="decimal" placeholder="e.g. 2.5M" autocomplete="off"><div class="swmsg" id="swBudTxt">${siteVal(m,'budget')?esc(budgetTxt(siteVal(m,'budget'))):''}</div></div>
         <div class="q"><label class="l" for="sw-startDate">Start date</label><input id="sw-startDate" data-sf="startDate" type="date" value="${sv('startDate')}"></div>
@@ -3630,23 +3653,29 @@ function swRefresh(){const box=$('#swBox'),a=document.activeElement;if(a&&box.co
   const st=box.scrollTop;swDraw();box.scrollTop=st}
 const swMsg=(t,warn)=>{if(S.sw)S.sw.msg={t:t||'',warn:!!warn};const n=$('#swGeoMsg');if(n){n.textContent=t||'';n.classList.toggle('warn',!!warn)}};
 async function swUpdateAll(u,m){m=m||swMembers();const now=new Date().toISOString();for(const x of m)await S.db.collection('stops').doc(x.id).update({...u,updatedAt:now})}
-async function swSetPin(p,note){const m=swMembers();if(!m.length||!S.db)return;
-  try{await swUpdateAll(p?{lat:p.lat,lng:p.lng}:{lat:'',lng:''},m);fitted=false;
+async function swSetPin(p,note,auto){const m=swMembers();if(!m.length||!S.db)return;
+  try{await swUpdateAll(p?{lat:p.lat,lng:p.lng,pinSrc:auto?'auto':''}:{lat:'',lng:'',pinSrc:''},m);fitted=false;
     const i=$('#sw-pin');if(i)i.value=p?p.lat+', '+p.lng:'';
     if(p&&pinOff(p)){swMsg('⚠ That pin is outside Ontario. Check the numbers.',1);toast('Pin saved, but it’s outside Ontario')}else{swMsg(note||'');toast(p?'Map pin saved':'Map pin removed')}
-    swRefresh()}catch{toast('Couldn’t save the pin. Try again.')}}
+    swRefresh()}catch{toast('Couldn’t save the pin. Try again.');return}
+  if(p&&!auto&&!pinOff(p))swFillAddr(p)}
+async function swFillAddr(p){const m=swMembers(),cur=String(siteVal(m,'address')||'').trim();if(cur&&!m.every(x=>x.addrFromPin))return;
+  const tok=++AF.e;swMsg('Finding the closest address to the pin…');
+  try{const a=await reverseAddr(p.lat,p.lng);const m2=swMembers();if(tok!==AF.e||!m2.length||!m2.every(x=>+x.lat===p.lat&&+x.lng===p.lng))return;const c2=String(siteVal(m2,'address')||'').trim();if(c2&&!m2.every(x=>x.addrFromPin))return;
+    if(!a){swMsg('No address found at that spot. Type it in.',1);return}await swUpdateAll({address:a,addrFromPin:today()},m2);const i=$('#sw-address');if(i)i.value=a;const h=$('#swHead');if(h){h.textContent=a;h.classList.remove('noaddr')}swMsg(afAddrMsg(a))}catch(e){if(tok===AF.e)swMsg(geoErr(e),1)}}
+const swPinAuto=m=>m.some(hasPin)&&m.filter(hasPin).every(x=>x.pinSrc==='auto');
 async function swSaveSite(el){const f=el.dataset.sf,m=swMembers();if(!m.length||!S.db)return;let v=el.value.trim();
   if(f==='pin'){if(!v){if(m.some(hasPin))await swSetPin(null);return}const p=parsePin(v);if(p===false){swMsg('The pin should look like 43.5965, -79.7896, or be a Google Maps link.',1);return}
     if(m.every(x=>hasPin(x)&&+x.lat===p.lat&&+x.lng===p.lng)){el.value=p.lat+', '+p.lng;return}await swSetPin(p);return}
   if(f==='address'){const p=parsePin(v);if(v&&p&&(/google\.|goo\.gl|maps\.app/i.test(v)||/^[\s\d.,°º˚'"′″’”NSEW+-]+$/i.test(v))){el.value=siteVal(m,'address');await swSetPin(p,'Those were coordinates, so they went into Map pin.');return}}
   if(f==='budget'){const n=budgetNum(v);if(n!=null)v=String(n);const t=$('#swBudTxt');if(t)t.textContent=v?budgetTxt(v):''}
   if(m.every(x=>String(x[f]??'')===v))return;
-  try{await swUpdateAll({[f]:v},m);
+  try{await swUpdateAll(f==='address'?{address:v,addrFromPin:''}:{[f]:v},m);
     toast(({address:'Address',projType:'Project type',siteName:'Site name',budget:'Budget',startDate:'Start date',endDate:'End date',siteNotes:'Site notes',siteAcct:'Site account #'}[f]||'Change')+' saved');
     if(f==='address'){const h=$('#swHead');if(h){h.textContent=v||siteVal(m,'siteName')||'No address';h.classList.toggle('noaddr',!v)}}
     const sd=$('#sw-startDate')?.value,ed=$('#sw-endDate')?.value;if((f==='startDate'||f==='endDate')&&sd&&ed&&ed<sd)swMsg('Heads up: the end date is before the start date.',1);
-    if(f==='address'&&v&&!m.some(hasPin)){const same=sameAddrPin(v,null);if(same){await swSetPin({lat:same.lat,lng:same.lng},'Pinned: '+same.how+'.');return}
-      swMsg('Looking up a pin for this address…');try{const p=await geocodeAddr(v);if(p)await swSetPin({lat:p.lat,lng:p.lng},'Pinned '+p.how+'.');else swMsg('Couldn’t place a pin from that address. Paste coordinates, tap I’m here, or Pick on map.',1)}catch(e){swMsg(geoErr(e),1)}}}
+    if(f==='address'&&v&&(!m.some(hasPin)||swPinAuto(m))){const same=sameAddrPin(v,null);if(same&&!m.some(x=>x.id===same.id)){await swSetPin({lat:same.lat,lng:same.lng},'Map pin filled in automatically ('+same.how+').',true);return}
+      swMsg('Finding the map pin for this address…');try{const p=await geocodeAddr(v);if(p)await swSetPin({lat:p.lat,lng:p.lng},'Map pin filled in automatically ('+p.how+').',true);else swMsg('Couldn’t place a pin from that address. Paste coordinates, tap I’m here, or Pick on map.',1)}catch(e){swMsg(geoErr(e),1)}}}
   catch{toast('Couldn’t save that. Try again.')}}
 async function swSaveCust(el){const card=el.closest('[data-swc]');if(!card||!S.db)return;const id=card.dataset.swc,f=el.dataset.cf,s=swFind(id);if(!s)return;let v=el.value.trim();if(String(s[f]??'')===v)return;
   if(f==='company'&&!v){toast('The customer name can’t be blank');el.value=s.company||'';return}
@@ -3700,7 +3729,7 @@ $('#swBox').addEventListener('click',async e=>{const T=e.target;
   if(T.closest('[data-swloc]')){if(!navigator.geolocation){swMsg('Your phone won’t share location here. In Google Maps, press and hold your blue dot, copy the numbers and paste them into Map pin.',1);return}
     swMsg('Getting your location…');navigator.geolocation.getCurrentPosition(p=>swSetPin({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6)},`Pinned where you are (within about ${Math.round(p.coords.accuracy)} m).`),()=>swMsg('Couldn’t get your location. Allow location for this site in your browser, or paste coordinates.',1),{enableHighAccuracy:true,timeout:15000});return}
   if(T.closest('[data-swgeo]')){const a=$('#sw-address').value.trim();if(!a){swMsg('Type the address first.',1);return}const same=sameAddrPin(a,null);if(same&&!swMembers().some(x=>+x.lat===same.lat&&+x.lng===same.lng)){await swSetPin({lat:same.lat,lng:same.lng},'Pinned: '+same.how+'.');return}
-    swMsg('Looking up the address…');try{const p=await geocodeAddr(a);if(!p){swMsg('Couldn’t find that address on the free map. Paste coordinates or use Pick on map.',1);return}await swSetPin({lat:p.lat,lng:p.lng},'Pinned '+p.how+'.')}catch(err){swMsg(geoErr(err),1)}return}
+    swMsg('Looking up the address…');try{const p=await geocodeAddr(a);if(!p){swMsg('Couldn’t find that address on the free map. Paste coordinates or use Pick on map.',1);return}await swSetPin({lat:p.lat,lng:p.lng},'Pinned '+p.how+'.',true)}catch(err){swMsg(geoErr(err),1)}return}
   if(T.closest('[data-swrev]')){const p=parsePin($('#sw-pin').value);if(!p){swMsg('Add a pin first.',1);return}swMsg('Looking up the address for this pin…');
     try{const a=await reverseAddr(p.lat,p.lng);if(!a){swMsg('No address found at that spot. Type it in.',1);return}const i=$('#sw-address');i.value=a;await swSaveSite(i);swMsg((/^Near /.test(a)?'Closest address found to the pin.':'Address filled from the pin.')+' Edit it if it’s off.')}catch(err){swMsg(geoErr(err),1)}return}
 });
