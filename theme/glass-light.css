@@ -113,3 +113,6 @@ html.glass .mbrand{position:relative}
 @media(min-width:861px){.mbrand .gtoggle{display:none}}
 html.glass.gswitching *{transition:background-color .35s ease,color .35s ease,border-color .35s ease!important}
 @media (prefers-reduced-motion:reduce){html.glass *,html.glass *::before{animation:none!important;transition:none!important}}
+
+/* solid pop-up boxes (site statuses, contact roles) */
+html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98),rgba(238,241,245,.98))!important}

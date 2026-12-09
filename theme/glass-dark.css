@@ -144,3 +144,6 @@ html.glass.gdark .cacbox button.on,html.glass.gdark .cacbox button:hover{backgro
 html.glass.gdark .pincount{background:#1b2129!important;color:#fff!important;border-color:#fff!important}
 html.glass.gdark .railfoot{color:rgba(255,255,255,.62)!important}
 html.glass.gdark .ev .chip.ov{color:#ffa29a!important}
+
+/* solid pop-up boxes (site statuses, contact roles) */
+html.glass.gdark .stmbox{background:linear-gradient(170deg,rgba(34,42,54,.97),rgba(20,26,34,.98))!important;color:var(--ink);border:1px solid rgba(255,255,255,.12)}
