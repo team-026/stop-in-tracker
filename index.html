@@ -2212,7 +2212,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
   <form id="taskEd" novalidate>
     <div class="row" style="justify-content:space-between"><h2 id="taskTitle">New to-do</h2><button type="button" class="ghost small" id="taskX" aria-label="Close">✕</button></div>
     <label class="l" for="k-title">What they asked for</label><input id="k-title" placeholder="e.g. Pull a rental history report for 2026" required>
-    <div class="half"><label class="l" for="k-company">Customer</label><input id="k-company" list="custList" autocomplete="off" placeholder="Start typing a customer"></div>
+    <div class="half"><label class="l" for="k-company">Customer (optional)</label><input id="k-company" list="custList" autocomplete="off" placeholder="Start typing a customer, or leave blank"></div>
     <div class="half"><label class="l" for="k-by">Requested by</label><input id="k-by" list="kByList" autocomplete="off" placeholder="Who asked"><datalist id="kByList"></datalist></div>
     <div class="half"><label class="l" for="k-asked">Date asked</label><input id="k-asked" type="date"></div>
     <div class="half"><label class="l" for="k-due">Due</label><input id="k-due" type="date"></div>
@@ -2474,7 +2474,7 @@ function nEditor(){const body=$('#nBody');const id=S.nOpen;NS.del=false;
     <label class="full">Summary<textarea name="summary" class="nsumta" placeholder="Tap ✨ Summarize this note, or listen to a call, and a summary shows up here. You can edit it."></textarea></label>
     <details class="full ntr"><summary>Call transcript</summary><textarea name="transcript" placeholder="Word-for-word text from calls you listen to shows up here."></textarea></details></div>
     <div class="nfoot"><span class="nsaved" id="nSaved">${id==='__new'?'Starts saving as soon as you type':'Saved'}</span><span style="flex:1"></span>
-    ${id==='__new'?'':`<button type="button" class="small" data-nstat="1">${n.status==='done'?'↺ Reopen':'✓ Mark done'}</button><button type="button" class="small danger" data-ndel="1">Delete</button>`}</div></div>`;
+    ${id==='__new'?'':`<button type="button" class="small" data-ntodo="1">📋 Create to-do</button><button type="button" class="small" data-nstat="1">${n.status==='done'?'↺ Reopen':'✓ Mark done'}</button><button type="button" class="small danger" data-ndel="1">Delete</button>`}</div></div>`;
   NFLD.forEach(k=>{const el=body.querySelector(`[name=${k}]`);if(el)el.value=n[k]||''});
   nConFill();nLabelHint();S.nEdFor=id;NS.dirty=false;if(typeof nRecUi==='function')nRecUi()}
 function nConFill(){const c=$('#nBody [name=customer]')?.value.trim();$('#nConList').innerHTML=c?conList({company:c}).map(x=>`<option value="${esc(x.name)}">${esc([x.role,fmtPhone(x.phone)].filter(Boolean).join(' · '))}</option>`).join(''):''}
@@ -2492,7 +2492,7 @@ async function nSave(){clearTimeout(NS.timer);if(!S.db||!NS.dirty)return;if(NS.s
   if(id==='__new'){if(!NS.force&&!['customer','contact','due','label','body','summary','transcript'].some(k=>String(v[k]||'').trim()))return;NS.force=false;
     const ref=S.db.collection('notes').doc();id=ref.id;S.nOpen=id;S.nEdFor=id;const ed=$('#nBody .nedit');if(ed)ed.dataset.nid=id;
     NS.cache[id]={...v,status:'open',createdAt:now,...tpBy()};
-    const f=ed&&ed.querySelector('.nfoot');if(f&&!f.querySelector('[data-ndel]'))f.insertAdjacentHTML('beforeend','<button type="button" class="small" data-nstat="1">✓ Mark done</button><button type="button" class="small danger" data-ndel="1">Delete</button>')}
+    const f=ed&&ed.querySelector('.nfoot');if(f&&!f.querySelector('[data-ndel]'))f.insertAdjacentHTML('beforeend','<button type="button" class="small" data-ntodo="1">📋 Create to-do</button><button type="button" class="small" data-nstat="1">✓ Mark done</button><button type="button" class="small danger" data-ndel="1">Delete</button>')}
   const old=S.notes.find(x=>x.id===id)||NS.cache[id]||{};const doc={...old,...v,updatedAt:now};delete doc.id;NS.cache[id]=doc;NS.dirty=false;nSaySaved('Saving…');
   NS.saving=S.db.collection('notes').doc(id).set(doc).then(()=>nSaySaved('Saved ✓ '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}))).catch(()=>{NS.dirty=true;nSaySaved('Not saved yet. It will try again when you type.',true)}).finally(()=>{NS.saving=null});
   await NS.saving;nTabsDraw()}
@@ -2585,6 +2585,14 @@ $('#nBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(b.dataset.nsum&&NR.on){toast('Stop listening first, then summarize.');return}
   if(b.dataset.nsum&&!NR.busy){const id=S.nOpen;if(!id||id==='__new'){toast('Write something in the note first.');return}nSave().then(()=>nSummarize(id))}});
 window.addEventListener('beforeunload',e=>{if(NR.on){e.preventDefault();e.returnValue=''}});
+
+$('#nBody').addEventListener('click',async e=>{const b=e.target.closest('[data-ntodo]');if(!b)return;await nSave();const v=nVals();if(!v)return;
+  const sum=String(v.summary||'').trim(),body=String(v.body||'').trim();
+  openTask(null,String(v.customer||'').trim());
+  {const fl=(body.split('\n').map(x=>x.trim()).find(Boolean)||'').replace(/[.!?](\s.*)?$/,'').slice(0,100);$('#k-title').value=String(v.label||'').trim()||fl||''}$('#k-by').value=String(v.contact||'').trim();
+  if(v.due)$('#k-due').value=String(v.due).slice(0,10);if(v.at)$('#k-asked').value=String(v.at).slice(0,10);
+  $('#k-details').value=[sum&&'Summary:\n'+sum,body].filter(Boolean).join('\n\n');
+  setTimeout(()=>$('#k-title').focus(),40);toast('Check the to-do, then tap Save to-do')});
 
 /* ---------- views ---------- */
 const VIEWS={today:['Today','Follow-ups due and your drive list'],calendar:['Calendar','Your follow-up schedule. Tap a day, drag to reschedule'],notes:['Notes','Write a note. It saves itself into a tab across the top'],tasks:['To-do','Everything you’ve been asked to do, coloured by how soon it’s due'],map:['Map','Every job site, coloured by Stephensons rep'],sites:['Sites','All job sites and stop-ins'],customers:['Customers','A full profile for every customer'],deals:['Deals','Rental opportunities by stage'],competitors:['Competitors','Who supplies equipment on the sites you visit'],reports:['Reports','Activity, pipeline and weekly rep digests'],profile:['My profile','Your name and contact details'],reps:['Stephensons team','Employees, reps and contacts. Only TSC, KAM, SAM and SAE can be assigned to accounts.']};
@@ -3373,12 +3381,11 @@ $('#k-done').addEventListener('change',()=>{if($('#k-done').checked){$('#k-cance
 $('#k-cancel').addEventListener('change',()=>{if($('#k-cancel').checked){$('#k-done').checked=false;$('#k-doneAtL').textContent='Cancelled on';if(!$('#k-doneAt').value)$('#k-doneAt').value=today()}});
 $('#taskEd').onsubmit=async e=>{e.preventDefault();const m=$('#taskMsg');
   if(!$('#k-title').value.trim()){m.textContent='Add what they asked for.';m.hidden=false;$('#k-title').focus();return}
-  if(!$('#k-company').value.trim()){m.textContent='Pick the customer this is for.';m.hidden=false;$('#k-company').focus();return}
   if(!S.db){m.textContent='Saving isn’t available in this view.';m.hidden=false;return}
   const prev=S.taskEditing?S.tasks.find(x=>x.id===S.taskEditing):null,now=new Date().toISOString(),cx=!!prev&&$('#k-cancel').checked,done=!!prev&&($('#k-done').checked||cx);
   const d={title:$('#k-title').value.trim(),company:$('#k-company').value.trim(),requestedBy:$('#k-by').value.trim(),asked:$('#k-asked').value||today(),due:$('#k-due').value,siteId:$('#k-site').value,rep:$('#k-rep').value,details:$('#k-details').value.trim(),
     status:done?'done':'open',doneAt:done?($('#k-doneAt').value||today()):'',doneNote:done?$('#k-doneNote').value.trim():'',cancelled:cx,createdAt:prev?.createdAt||now,updatedAt:now};
-  try{await (prev?S.db.collection('tasks').doc(prev.id):S.db.collection('tasks').doc()).set(d);$('#taskDrawer').hidden=true;toast(prev?'To-do saved':`To-do added for ${d.company}`)}catch{m.textContent='Couldn’t save. Try again.';m.hidden=false}};
+  try{await (prev?S.db.collection('tasks').doc(prev.id):S.db.collection('tasks').doc()).set(d);$('#taskDrawer').hidden=true;toast(prev?'To-do saved':d.company?`To-do added for ${d.company}`:'To-do added')}catch{m.textContent='Couldn’t save. Try again.';m.hidden=false}};
 $('#taskDel').onclick=async()=>{const b=$('#taskDel');if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete';return}try{await S.db.collection('tasks').doc(S.taskEditing).delete();$('#taskDrawer').hidden=true;toast('To-do deleted')}catch{toast('Couldn’t delete')}};
 ['#taskCancel','#taskX'].forEach(x=>$(x).onclick=()=>$('#taskDrawer').hidden=true);
 $('#newTaskBtn').onclick=()=>openTask(null);
@@ -5052,7 +5059,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261210011701";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261210034526";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
