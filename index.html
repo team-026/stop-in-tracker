@@ -2283,8 +2283,8 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 <button type="button" class="fab" id="quickFab" aria-label="Quick add a site">📍<span>Quick site</span></button>
 <div class="drawer" id="qsDrawer" hidden>
   <form id="qsEd" novalidate>
-    <div class="row" style="justify-content:space-between"><h2>Quick site</h2><button type="button" class="ghost small" id="qsX" aria-label="Close">✕</button></div>
-    <p class="hint" style="margin:4px 0 0">Just the address or a map pin, and the site status. It’s flagged so you can fill in the rest later.</p>
+    <div class="row" style="justify-content:space-between"><h2 id="qsTitle">Quick site</h2><button type="button" class="ghost small" id="qsX" aria-label="Close">✕</button></div>
+    <p class="hint" id="qsIntro" style="margin:4px 0 0">Just the address or a map pin, and the site status. It’s flagged so you can fill in the rest later.</p>
     <label class="l" for="q-address">Site address</label><div class="withmic"><input id="q-address" class="qbig" autocomplete="off" placeholder="e.g. 12 Mountainview Rd N, Georgetown"><button type="button" class="mic" data-mic="q-address" aria-label="Say the address" hidden>🎤</button></div>
     <div class="hint" style="margin-top:6px">To say it instead of typing, tap the 🎤 on your phone keyboard.</div>
     <label class="l" for="q-pin">Map pin <span class="muted">(optional)</span></label>
@@ -2301,6 +2301,17 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="muted" style="font-size:13px">Works for</span><select id="q-cco" style="flex:1 1 180px;width:auto"></select><input id="q-coco" autocomplete="off" placeholder="Company name" hidden style="flex:1 1 180px;width:auto"></div></div>
     <div id="q-more"></div><button type="button" class="small" id="qMoreAdd" style="margin-top:6px">+ Add another site contact</button>
     <label class="l" for="q-note">Quick note <span class="muted">(optional)</span></label><div class="withmic"><input id="q-note" autocomplete="off" placeholder="e.g. Foundation going in, 2 excavators"><button type="button" class="mic" data-mic="q-note" aria-label="Say a note" hidden>🎤</button></div>
+    <div id="q-tp" hidden>
+      <div class="sect">Touchpoint details</div>
+      <div class="hint" id="q-thint" style="margin:6px 0 0"></div>
+      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:1 1 140px;min-width:0"><label class="l" for="q-tdate">Date</label><input id="q-tdate" type="date"></div>
+        <div style="flex:1 1 120px;min-width:0"><label class="l" for="q-tkind">Type</label><select id="q-tkind"></select></div>
+        <div style="flex:1 1 140px;min-width:0"><label class="l" for="q-tnext">Next follow-up</label><input id="q-tnext" type="date"></div></div>
+      <label class="l">Who did you speak to? <span class="muted">(optional)</span></label><div id="q-tcon"></div>
+      <label class="l" for="q-tnote">Touchpoint notes <span class="muted">(optional)</span></label><div class="withmic"><textarea id="q-tnote" style="min-height:80px" placeholder="What happened, what they need, next step"></textarea><button type="button" class="mic" data-mic="q-tnote" aria-label="Dictate touchpoint notes" hidden>🎤</button></div>
+      <div class="hint" id="q-tby" style="margin-top:6px"></div>
+    </div>
     <div class="status" id="qsMsg" hidden></div>
     <div id="qsDone" class="qsdone" hidden></div>
     <div class="swnewcon" id="qConAsk" hidden style="margin-top:14px"></div>
@@ -3094,7 +3105,7 @@ function qConFill(){const sel=$('#q-con'),prev=sel.value,pc=prev&&prev!=='__new'
   sel.innerHTML=`<option value="">${L.length?'None for now':cos.length?'None for now (no contacts on file yet)':'None for now (type the company first to see their contacts)'}</option>${[...g].map(([k,o])=>`<optgroup label="${esc(k)}">${o.join('')}</optgroup>`).join('')}<option value="__new">+ New contact…</option>`;
   if(prev==='__new')sel.value='__new';else if(pc){const i=L.findIndex(c=>c.name===pc.name&&ckey(c.co)===ckey(pc.co));sel.value=i>=0?String(i):''}
   const cc=$('#q-cco'),cv=cc.value;cc.innerHTML=(cos.length?'':'<option value="__other">Another company…</option>')+coOptsHtml('',cos)+(cos.length?'<option value="__other">Another company…</option>':'')+'<option value="">Not sure</option>';if(cc.dataset.touched&&[...cc.options].some(o=>o.value===cv))cc.value=cv;
-  $('#q-coco').hidden=cc.value!=='__other';document.querySelectorAll('#q-more .qmore').forEach(qMoreFill)}
+  $('#q-coco').hidden=cc.value!=='__other';document.querySelectorAll('#q-more .qmore').forEach(qMoreFill);qTpFill()}
 /* quick site: more than one site contact (saved to siteMore like the site window) */
 const qmKey=c=>ckey(c.co||'')+'|'+String(c.name||'').toLowerCase();
 function qMoreFill(r){const sel=r.querySelector('.qm-sel'),L=S.qCon||[],cos=qCos(),pk=r.dataset.k||'',nw=sel.value==='__new';
@@ -3137,7 +3148,38 @@ $('#qConAsk').addEventListener('click',async e=>{const a=e.target.closest('[data
   if(a){a.disabled=true;await conAskSave(S.qAsk.con)}box.hidden=true;box.innerHTML='';if(S.qAsk&&S.qAsk.close)$('#qsDrawer').hidden=true;S.qAsk=null});
 $('#qSubAdd').onclick=()=>qSubRow().focus();
 $('#q-subs').addEventListener('click',e=>{const x=e.target.closest('[data-qsubx]');if(!x)return;x.parentNode.remove();if(!$('#q-subs').children.length)qSubRow()});
-function openQuick(){fillPT($('#q-projType'),'');$('#q-phase').value='';$('#q-phase').dataset.prev='';qSubReset();$('#q-attn').checked=false;$('#qConAsk').hidden=true;$('#qConAsk').innerHTML='';S.qAsk=null;qConReset();$('#custList').innerHTML=customers().map(c=>`<option value="${esc(c.name)}">`).join('');['#q-address','#q-company','#q-note','#q-pin'].forEach(x=>{$(x).value='';$(x).dataset.auto=''});$('#qLocMsg').textContent='';$('#qsMsg').hidden=true;$('#qsDone').hidden=true;S.qsCount=0;$('#qsDrawer').hidden=false;setTimeout(()=>$('#q-address').focus(),40)}
+/* ---------- New stop = Quick site + Touchpoint details ---------- */
+function qMode(m){S.qMode=m;const nw=m==='new';$('#qsTitle').textContent=nw?'New stop':'Quick site';
+  $('#qsIntro').textContent=nw?'Same as Quick site: just the address or a map pin, and the site status. Add the touchpoint below and it’s logged on the site and on the customer’s profile.':'Just the address or a map pin, and the site status. It’s flagged so you can fill in the rest later.';
+  $('#q-tp').hidden=!nw;if(nw){qTpReset(true)}}
+function qTpCo(){const v=$('#q-company').value.trim();const c=v&&customers().find(x=>x.key===ckey(v));return c?c.name:v}
+function qTpFill(){if($('#q-tp').hidden)return;const box=$('#q-tcon'),co=qTpCo(),k=co?ckey(co):'';
+  $('#q-thint').textContent=co?'Logged on this site and on '+co+(/s$/i.test(co)?'’':'’s')+' profile.':'No company picked, so it’s logged on this site only. Pick a company above to log it on their profile too.';
+  if(box.dataset.k===k&&box.innerHTML)return;
+  const old=box.querySelector('select.tpcon'),pv=old&&old.value!=='__new'?old.value:'',on=box.querySelector('#q-tcn')?.value||'';box.dataset.k=k;delete box.dataset.touched;
+  box.innerHTML=co?tpConSel({key:k,name:co},'')+tpNewBox({key:k,name:co}):'<input id="q-tcn" autocomplete="off" placeholder="Name (optional)">';
+  if(!co){$('#q-tcn').value=on||pv;return}
+  const sel=box.querySelector('select.tpcon'),want=pv||on;if(want&&[...sel.options].some(o=>o.value===want))sel.value=want;qTpSync()}
+function qTpSync(){const box=$('#q-tcon'),sel=box.querySelector('select.tpcon');if(!sel||box.dataset.touched)return;const v=$('#q-con').value,c=v&&v!=='__new'&&S.qCon&&S.qCon[+v],co=qTpCo();
+  if(c&&co&&ckey(c.co)===ckey(co)&&[...sel.options].some(o=>o.value===c.name))sel.value=c.name}
+function qTpReset(keepDate){const T=today();$('#q-tkind').innerHTML=TKINDS.map(k=>`<option>${k}</option>`).join('');$('#q-tkind').value='Visit';
+  if(!keepDate||!$('#q-tdate').value)$('#q-tdate').value=T;$('#q-tnext').value=midNext(T);$('#q-tnote').value='';const box=$('#q-tcon');box.innerHTML='';box.dataset.k='';delete box.dataset.touched;
+  const b=tpBy();$('#q-tby').textContent=b.by?'👤 Logged by '+b.by:'';qTpFill()}
+$('#q-tcon').addEventListener('change',e=>{const t=e.target;if(!t.matches('select.tpcon'))return;$('#q-tcon').dataset.touched='1';const b=$('#q-tcon .tpnew');if(b){b.hidden=t.value!=='__new';if(!b.hidden)setTimeout(()=>b.querySelector('[name=ncn]').focus(),30)}});
+$('#q-tcon').addEventListener('input',e=>{if(e.target.id==='q-tcn')$('#q-tcon').dataset.touched='1'});
+$('#q-con').addEventListener('change',qTpSync);
+function qTpRead(){if(S.qMode!=='new')return null;const m=$('#qsMsg'),date=$('#q-tdate').value;if(!date){m.textContent='Pick the touchpoint date.';m.hidden=false;$('#q-tdate').focus();return false}
+  const co=qTpCo();let pk={contact:''};
+  if(co){qTpFill();pk=tpConRead($('#q-tcon'));if(!pk){m.textContent='Add the new contact’s name in Touchpoint details, or pick someone else.';m.hidden=false;return false}}
+  else pk={contact:($('#q-tcn')?.value||'').trim()};
+  return {date,kind:$('#q-tkind').value||'Visit',contact:pk.contact,neu:pk.neu||null,note:$('#q-tnote').value.trim(),next:$('#q-tnext').value,co}}
+function qTpApply(d,tp,id){const by=tpBy(),vid=swVid(),{date,kind,contact,note}=tp,isV=VISK.has(kind);
+  if(isV)d.siteVisits=[{id:vid,date,note,spoke:(d.company||contact)?[{id,company:d.company||'',contact}]:[],...by}];
+  if(d.company||!isV)d.history=[{date,kind,contact,note,...(isV?{visitId:vid}:{}),...by}];
+  d.lastTouch=date;if(tp.next)d.nextFollow=tp.next;
+  if(contact&&d.company&&!d.contactName&&!tp.neu){const c=conList({company:d.company}).find(x=>cacNorm(x.name)===cacNorm(contact));if(c)Object.assign(d,{contactName:c.name,contactPhone:c.phone||'',contactEmail:c.email||''})}}
+const openNewStop=()=>{openQuick();qMode('new')};
+function openQuick(){qMode('quick');fillPT($('#q-projType'),'');$('#q-phase').value='';$('#q-phase').dataset.prev='';qSubReset();$('#q-attn').checked=false;$('#qConAsk').hidden=true;$('#qConAsk').innerHTML='';S.qAsk=null;qConReset();$('#custList').innerHTML=customers().map(c=>`<option value="${esc(c.name)}">`).join('');['#q-address','#q-company','#q-note','#q-pin'].forEach(x=>{$(x).value='';$(x).dataset.auto=''});$('#qLocMsg').textContent='';$('#qsMsg').hidden=true;$('#qsDone').hidden=true;S.qsCount=0;$('#qsDrawer').hidden=false;setTimeout(()=>$('#q-address').focus(),40)}
 $('#quickBtn').onclick=openQuick;$('#quickFab').onclick=openQuick;['#qsX','#qsCancel'].forEach(x=>$(x).onclick=()=>{$('#qsDrawer').hidden=true});
 async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim();m.hidden=true;
   const qp=parsePin($('#q-pin').value);if(qp===false){m.textContent='The map pin should look like 43.59650° N, 79.78964° W, or 43.5965, -79.78964, or be a Google Maps link with coordinates in it.';m.hidden=false;return}
@@ -3148,11 +3190,12 @@ async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim
   let qcon=qConPicked();if(qcon===false){m.textContent='Add the new site contact’s name, or set Site contact back to None.';m.hidden=false;$('#q-cn').focus();return}
   const qm=qMorePicked();if(qm===false){m.textContent='Add the other new site contact’s name, or remove that row with ✕.';m.hidden=false;return}
   if(!qcon&&qm.length)qcon=qm.shift();
+  const tp=qTpRead();if(tp===false)return;
   {const seen=new Set(qcon?[qmKey(qcon)]:[]);for(let i=0;i<qm.length;i++){const k=qmKey(qm[i]);if(seen.has(k)){qm.splice(i,1);i--}else seen.add(k)}}
   let company=$('#q-company').value.trim();const c=company&&customers().find(x=>x.key===ckey(company));if(c)company=c.name;
   const note=$('#q-note').value.trim(),now=new Date().toISOString(),T=today();
   const miss=[!addr&&'address',!company&&'company',!qcon&&'site contact','general contractor','rentals'].filter(Boolean);
-  const d={};FIELDS.forEach(f=>d[f]='');Object.assign(d,{company,address:addr,projType:$('#q-projType').value==='__ptnew'?'':$('#q-projType').value,status:PHASE[$('#q-phase').value||'Future'][1],sitePhase:$('#q-phase').value||'Future',rep:c?.rep||'',notes:note?T+': '+note:'',check:'Quick add: fill in '+miss.join(', ')+' later',history:[],pastContacts:[],tags:[],photos:[],lat:'',lng:'',source:'Quick add '+T,createdAt:now,updatedAt:now});
+  const d={};FIELDS.forEach(f=>d[f]='');Object.assign(d,{company,address:addr,projType:$('#q-projType').value==='__ptnew'?'':$('#q-projType').value,status:PHASE[$('#q-phase').value||'Future'][1],sitePhase:$('#q-phase').value||'Future',rep:c?.rep||'',notes:note?T+': '+note:'',check:'Quick add: fill in '+miss.join(', ')+' later',history:[],pastContacts:[],tags:[],photos:[],lat:'',lng:'',source:(tp?'New stop ':'Quick add ')+T,createdAt:now,updatedAt:now});
   const same=qp||sameAddrPin(addr);if(same){d.lat=same.lat;d.lng=same.lng;d.pinSrc=!qp||$('#q-pin').dataset.auto?'auto':''}if(addr&&$('#q-address').dataset.auto)d.addrFromPin=T;
   const b=again?$('#qsMore'):$('#qsSave'),bt=b.textContent;b.disabled=true;b.textContent='Saving…';let id='';
   const subs=[...new Set([...document.querySelectorAll('#q-subs .q-sub')].map(x=>x.value.trim()).filter(Boolean).map(v=>{const sc=customers().find(x=>x.key===ckey(v));return sc?sc.name:v}))].filter(v=>ckey(v)!==ckey(company));
@@ -3161,12 +3204,14 @@ async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim
   const qc=x=>{const k=[qcon,...qm].find(c=>c&&c.co&&ckey(x)===ckey(c.co));return k?{contactName:k.name,contactPhone:k.phone||'',contactEmail:k.email||''}:{contactName:'',contactPhone:'',contactEmail:''}};
   if(qm.length)d.siteMore=qm.map(({neu,...c})=>c);
   if(qcon){Object.assign(d,{siteCon:qcon.name,siteConPhone:qcon.phone||'',siteConEmail:qcon.email||'',siteConRole:qcon.role||'',siteConCo:qcon.co||''},qc(company));if(d.contactName&&!d.history.length)d.check=d.check.replace(/,? ?site contact/,'')}
-  try{const ref=S.db.collection('stops').doc();id=ref.id||'';await ref.set(d);
-    for(const sn of subs){const sc=customers().find(x=>x.key===ckey(sn));const e={...d,company:sn,isGC:false,rep:sc?.rep||'',notes:'',check:'Quick add: fill in site contact, rentals later',history:[],pastContacts:[],tags:[],photos:[],...qc(sn)};if(e.contactName)e.check='Quick add: fill in rentals later';delete e.isGC;await S.db.collection('stops').doc().set(e)}}catch{m.textContent='Couldn’t save. Check your signal and try again.';m.hidden=false;b.disabled=false;b.textContent=bt;return}
+  if(tp)d.check=d.check.replace(/^Quick add:/,'New stop:');
+  try{const ref=S.db.collection('stops').doc();id=ref.id||'';if(tp)qTpApply(d,tp,id);await ref.set(d);
+    for(const sn of subs){const sc=customers().find(x=>x.key===ckey(sn));const e={...d,company:sn,isGC:false,rep:sc?.rep||'',notes:'',check:(tp?'New stop':'Quick add')+': fill in site contact, rentals later',history:[],pastContacts:[],tags:[],photos:[],...qc(sn)};if(e.contactName)e.check=(tp?'New stop':'Quick add')+': fill in rentals later';delete e.isGC;delete e.lastTouch;delete e.nextFollow;await S.db.collection('stops').doc().set(e)}}catch{m.textContent='Couldn’t save. Check your signal and try again.';m.hidden=false;b.disabled=false;b.textContent=bt;return}
   for(const c of qm)if(c.neu&&c.co&&customers().some(x=>x.key===ckey(c.co)))await conToCust(c);
-  b.disabled=false;b.textContent=bt;S.qsCount=(S.qsCount||0)+1;toast('Site saved: '+(addr||'pin only')+(subs.length?` with ${subs.length} subcontractor${subs.length>1?'s':''}`:''));
+  if(tp&&tp.neu&&tp.co)try{await tpSaveCon({key:ckey(tp.co),name:tp.co},tp.neu)}catch{}
+  b.disabled=false;b.textContent=bt;S.qsCount=(S.qsCount||0)+1;toast((tp?'Stop saved: ':'Site saved: ')+(addr||'pin only')+(tp?(tp.co?'. Touch point logged for '+tp.co:'. Touch point logged on the site'):'')+(subs.length?` with ${subs.length} subcontractor${subs.length>1?'s':''}`:''));
   const askH=qcon&&qcon.neu?conAskHtml(qcon):'';if(askH){S.qAsk={con:qcon,close:!again};$('#qConAsk').innerHTML=askH;$('#qConAsk').hidden=false}
-  if(again||askH){['#q-address','#q-company','#q-note','#q-pin','#q-phase'].forEach(x=>{$(x).value='';$(x).dataset.auto=''});qSubReset();qConReset();$('#q-attn').checked=false;$('#qLocMsg').textContent='';$('#qsDone').hidden=false;$('#qsDone').textContent=`✓ ${S.qsCount} site${S.qsCount>1?'s':''} saved.`+(again?' Add the next one.':'');if(askH)$('#qConAsk').scrollIntoView({block:'nearest'});else $('#q-address').focus()}else $('#qsDrawer').hidden=true;
+  if(again||askH){['#q-address','#q-company','#q-note','#q-pin','#q-phase'].forEach(x=>{$(x).value='';$(x).dataset.auto=''});qSubReset();qConReset();if(tp)qTpReset(true);$('#q-attn').checked=false;$('#qLocMsg').textContent='';$('#qsDone').hidden=false;$('#qsDone').textContent=`✓ ${S.qsCount} site${S.qsCount>1?'s':''} saved.`+(again?' Add the next one.':'');if(askH)$('#qConAsk').scrollIntoView({block:'nearest'});else $('#q-address').focus()}else $('#qsDrawer').hidden=true;
   if(qp&&!addr&&S.mcp&&id){reverseAddr(qp.lat,qp.lng).then(a=>{if(a)S.db.collection('stops').doc(id).update({address:a})}).catch(()=>{})}
   if(!same&&addr&&S.mcp&&id){geocodeAddr(addr).then(p=>{if(p&&p.exact)S.db.collection('stops').doc(id).update({lat:p.lat,lng:p.lng,pinSrc:'auto'})}).catch(()=>{})}}
 async function qFillAddr(){const qA=$('#q-address'),qP=$('#q-pin'),say=t=>{$('#qLocMsg').textContent=t},p=parsePin(qP.value);if(!p||pinOff(p))return;if(qA.value.trim()&&!qA.dataset.auto)return;
@@ -3726,7 +3771,7 @@ $('#f-sitePhase').addEventListener('change',()=>{if(!S.editing)$('#f-status').va
 $('#f-sitePick').addEventListener('change',()=>{const id=$('#f-sitePick').value;if(id==='__new'){$('#contactAsk').hidden=false;$('#f-address').focus();return}
   openEd(id);$('#f-lastTouch').value=today();$('#custHint').textContent='You picked an existing site, so you\'re now updating it. Saving logs today as a visit.';$('#custHint').hidden=false});
 const closeEd=()=>{$('#drawer').hidden=true;S.editing=null};
-$('#newBtn').onclick=()=>openEd(null);['#edCancel','#edX'].forEach(x=>$(x).onclick=closeEd);
+$('#newBtn').onclick=openNewStop;['#edCancel','#edX'].forEach(x=>$(x).onclick=closeEd);
 $$('.drawer').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.hidden=true}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#pickBanner').hidden)endPick();else $$('.drawer').forEach(d=>d.hidden=true)}});
 const schedFill=()=>{const ev=$('#f-followEvery').value;if(!ev)return;if(!$('#f-followStart').value)$('#f-followStart').value=$('#f-nextFollow').value||today();$('#f-nextFollow').value=nextSched(ev,$('#f-followStart').value,addDays(-1))};
@@ -5099,7 +5144,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261210035002";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261210035956";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
