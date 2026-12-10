@@ -1930,6 +1930,42 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .ntr summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);padding:6px 0}
 .ntr textarea{min-height:160px;font-size:14px!important}
 @media(max-width:640px){.ngrid{grid-template-columns:minmax(0,1fr)}.ntab{max-width:180px;min-width:104px}.ngrid textarea{min-height:36vh}}
+
+/* compact Notes tab */
+.ntabs{gap:6px;padding:0 1px 6px;margin:0 0 2px}
+.ntab{min-height:0;min-width:96px;max-width:190px;padding:5px 10px;border-radius:10px;gap:0;box-shadow:none}
+.ntab b{font-size:13px}
+.ntab span{font-size:11.5px}
+.ntab i{font-size:10.5px;padding:0 6px;margin-top:1px}
+.ntab[aria-selected=true]{padding:4px 9px}
+.ntab.add,.ntab.sw{font-size:13px}
+.nedit{padding:10px 12px}
+.ngrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 10px}
+.ngrid label{gap:2px;font-size:11.5px}
+.ngrid label small{display:none}
+.ngrid>label:nth-child(1),.ngrid>label:nth-child(2){grid-column:span 2}
+.ngrid label:has([name=label]){grid-column:span 2;order:1}
+.ngrid label:has([name=at]),.ngrid label:has([name=due]){grid-column:span 2;order:2}
+.ngrid .nquick{grid-column:span 2;order:2;margin:0;align-self:end;gap:4px;flex-wrap:wrap}
+.ngrid .nai{order:3}
+.ngrid label:has([name=body]){order:4}
+.ngrid label:has([name=summary]){order:5}
+.ngrid .ntr{order:6}
+.ngrid input{min-height:0;height:36px;padding:4px 10px;border-radius:9px}
+.nquick span{display:none}
+.nquick button{min-height:0;height:30px;padding:2px 9px;font-size:12px;border-radius:999px}
+.nai{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 8px;border-radius:10px}
+.nairow{gap:6px}
+.nairow button{min-height:0;height:34px;padding:2px 12px;font-size:13px}
+.nhint{display:none}
+.nrecst{font-size:12.5px}
+.nedit .ngrid textarea[name=body]{min-height:45vh}
+.nsumta{min-height:64px!important;font-size:14px!important;padding:8px 10px!important}
+.ntr summary{font-size:12px;padding:2px 0}
+.nfoot{margin-top:8px;gap:6px}
+.nfoot button{min-height:0;height:32px;padding:2px 11px;font-size:12.5px}
+.nsaved{font-size:12px}
+@media(max-width:640px){.ngrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ngrid>label:nth-child(1),.ngrid>label:nth-child(2){grid-column:span 1}.ngrid label:has([name=at]),.ngrid label:has([name=due]){grid-column:1/-1}.ngrid label:has([name=label]),.ngrid .nquick{grid-column:1/-1}.ngrid .nquick{order:3}.ntab{min-width:88px;max-width:160px}.nedit .ngrid textarea[name=body]{min-height:40vh}}
 </style>
 <div class="app">
 <nav class="rail" aria-label="Sections">
@@ -2467,7 +2503,7 @@ function nEditor(){const body=$('#nBody');const id=S.nOpen;NS.del=false;
     <label>Due date &amp; time<input type="datetime-local" name="due"></label>
     <div class="nquick full"><span>Quick due:</span><button type="button" class="small" data-ndue="2h">In 2 hours</button><button type="button" class="small" data-ndue="tom">Tomorrow 8 AM</button><button type="button" class="small" data-ndue="mid">Mid next week</button><button type="button" class="small" data-ndue="">No due date</button></div>
     <label class="full">Tab name <small>(fills itself from your note; type here to change it)</small><input name="label" autocomplete="off"></label>
-    <div class="nai full"><div class="nairow"><button type="button" class="primary nrecb" data-nrec="1">🎙 Listen to a call</button><button type="button" class="nsumb" data-nsum="1">✨ Summarize this note</button></div>
+    <div class="nai full"><div class="nairow"><button type="button" class="primary nrecb" data-nrec="1" title="Put your phone on speaker next to the tablet and keep this screen on. When you tap Stop, AI adds call notes and a summary.">🎙 Listen to a call</button><button type="button" class="nsumb" data-nsum="1">✨ Summarize this note</button></div>
       <div class="nrecst" id="nRecSt" hidden><span class="nlvl"><i id="nLvl"></i></span><span id="nRecTx"></span></div>
       <div class="nhint">Put your phone on speaker next to the tablet, tap <b>Listen to a call</b> and keep this screen on. When you tap Stop, AI adds call notes to your note and writes the summary below.</div></div>
     <label class="full">Note<textarea name="body" placeholder="Write your note…"></textarea></label>
@@ -4737,6 +4773,10 @@ const timer=null;
 :where(html.glass) .nquick button{border-radius:10px}
 :where(html.glass) .nai{border-radius:10px}
 :where(html.glass) .nlvl{border-radius:12px}
+:where(html.glass) .ntab{border-radius:8px}
+:where(html.glass) .ngrid input{border-radius:8px}
+:where(html.glass) .nquick button{border-radius:10px}
+:where(html.glass) .nai{border-radius:8px}
 /* ===== Dark glass theme (Dec 2026): dark ground, frosted panels, less rounding, lift + glow on hover, 3D tilt, motion ===== */
 :root.glass.gdark:is([data-theme],:not([data-theme])){color-scheme:dark;
 --bg:#18202a;--card:rgba(255,255,255,.09);--soft:rgba(255,255,255,.065);--line:rgba(255,255,255,.13);--border:rgba(255,255,255,.26);
@@ -5059,7 +5099,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261210034617";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261210034924";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
