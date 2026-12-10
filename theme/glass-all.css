@@ -302,6 +302,9 @@
 :where(html.glass) .cddp{border-radius:10px}
 :where(html.glass.gdark) .cddp{background:rgba(27,34,44,.97)}
 :where(html.glass) .swvrow{border-radius:8px}
+:where(html.glass) .ntab{border-radius:10px}
+:where(html.glass) .ntab i{border-radius:10px}
+:where(html.glass) .nquick button{border-radius:10px}
 /* ===== Dark glass theme (Dec 2026): dark ground, frosted panels, less rounding, lift + glow on hover, 3D tilt, motion ===== */
 :root.glass.gdark:is([data-theme],:not([data-theme])){color-scheme:dark;
 --bg:#18202a;--card:rgba(255,255,255,.09);--soft:rgba(255,255,255,.065);--line:rgba(255,255,255,.13);--border:rgba(255,255,255,.26);
