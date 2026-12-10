@@ -110,5 +110,24 @@
       fetch(im.src).then(function(r){return r.blob()}).then(function(bl){if(bl.type!=='text/plain')return;return bl.text().then(function(t){
         if(!im.isConnected)return;var dv=document.createElement('div');dv.className='aitxt';dv.textContent='🎤 '+t;im.replaceWith(dv)})}).catch(function(){})})};
     new MutationObserver(fix).observe(th,{childList:true});watchMsg()}
+  /* ---------- Notes tab: AI call notes + summaries (same read-notes function, audio or text) ---------- */
+  var NMSG={not_setup:'AI isn’t set up yet. The Gemini setup in Supabase needs to be finished.',bad_key:'The Gemini key in Supabase isn’t working. Check the GEMINI_API_KEY secret.',
+    rate_limited:'The free AI limit is used up for now. Try again in a minute, or tomorrow if it keeps happening.',gemini_error:'Google Gemini couldn’t do that right now. Try again in a minute.',
+    offline:'No connection. Try again when you have signal.',session_expired:'Your sign-in expired. Sign in again, then try again.',refused:'Gemini wouldn’t answer that one.',empty_completion:'Nothing came back. Try again.',invalid_json:'The AI answer came back garbled. Try again.'};
+  function nerr(c,m){return{code:c,message:NMSG[c]||NMSG.gemini_error,detail:m||''}}
+  async function callFn(prompt,parts){var t;try{t=await tok()}catch(e){throw nerr('session_expired')}
+    var r;try{r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+t},body:JSON.stringify({prompt:prompt,parts:parts})})}
+    catch(e){throw nerr(navigator.onLine===false?'offline':'gemini_error')}
+    var j=null;try{j=await r.json()}catch(e){}
+    if(r.status===404)throw nerr('not_setup');if(r.status===401)throw nerr('session_expired');
+    if(!r.ok||!j||j.error){throw nerr((j&&j.error)||'gemini_error',j&&j.message)}
+    var txt=String(j.text||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');
+    try{return JSON.parse(txt)}catch(e){throw nerr('invalid_json')}}
+  /* blobs: audio recordings. Gemini is picky about audio type names, so try the close ones in turn. */
+  window.__aiJson=async function(prompt,blobs){var parts=[],alts=[];
+    for(var i=0;i<(blobs||[]).length;i++){var b=blobs[i],ty=(b.type||'audio/webm').split(';')[0];
+      alts.push(ty==='audio/mp4'||ty==='audio/x-m4a'?['audio/mp4','audio/m4a','audio/aac']:ty==='audio/webm'?['audio/webm','audio/ogg']:[ty]);parts.push({mime:ty,data:await b64(b)})}
+    for(var k=0;;k++){var tried=false;parts.forEach(function(p,ix){if(alts[ix]&&alts[ix][k]){p.mime=alts[ix][k];tried=true}});
+      try{return await callFn(prompt,parts)}catch(e){if(!(e.code==='gemini_error'&&/mime|unsupported|format|invalid argument/i.test(e.detail||'')&&alts.some(function(a){return a[k+1]})))throw e}}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();

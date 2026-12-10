@@ -382,6 +382,25 @@
       fetch(im.src).then(function(r){return r.blob()}).then(function(bl){if(bl.type!=='text/plain')return;return bl.text().then(function(t){
         if(!im.isConnected)return;var dv=document.createElement('div');dv.className='aitxt';dv.textContent='🎤 '+t;im.replaceWith(dv)})}).catch(function(){})})};
     new MutationObserver(fix).observe(th,{childList:true});watchMsg()}
+  /* ---------- Notes tab: AI call notes + summaries (same read-notes function, audio or text) ---------- */
+  var NMSG={not_setup:'AI isn’t set up yet. The Gemini setup in Supabase needs to be finished.',bad_key:'The Gemini key in Supabase isn’t working. Check the GEMINI_API_KEY secret.',
+    rate_limited:'The free AI limit is used up for now. Try again in a minute, or tomorrow if it keeps happening.',gemini_error:'Google Gemini couldn’t do that right now. Try again in a minute.',
+    offline:'No connection. Try again when you have signal.',session_expired:'Your sign-in expired. Sign in again, then try again.',refused:'Gemini wouldn’t answer that one.',empty_completion:'Nothing came back. Try again.',invalid_json:'The AI answer came back garbled. Try again.'};
+  function nerr(c,m){return{code:c,message:NMSG[c]||NMSG.gemini_error,detail:m||''}}
+  async function callFn(prompt,parts){var t;try{t=await tok()}catch(e){throw nerr('session_expired')}
+    var r;try{r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+t},body:JSON.stringify({prompt:prompt,parts:parts})})}
+    catch(e){throw nerr(navigator.onLine===false?'offline':'gemini_error')}
+    var j=null;try{j=await r.json()}catch(e){}
+    if(r.status===404)throw nerr('not_setup');if(r.status===401)throw nerr('session_expired');
+    if(!r.ok||!j||j.error){throw nerr((j&&j.error)||'gemini_error',j&&j.message)}
+    var txt=String(j.text||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');
+    try{return JSON.parse(txt)}catch(e){throw nerr('invalid_json')}}
+  /* blobs: audio recordings. Gemini is picky about audio type names, so try the close ones in turn. */
+  window.__aiJson=async function(prompt,blobs){var parts=[],alts=[];
+    for(var i=0;i<(blobs||[]).length;i++){var b=blobs[i],ty=(b.type||'audio/webm').split(';')[0];
+      alts.push(ty==='audio/mp4'||ty==='audio/x-m4a'?['audio/mp4','audio/m4a','audio/aac']:ty==='audio/webm'?['audio/webm','audio/ogg']:[ty]);parts.push({mime:ty,data:await b64(b)})}
+    for(var k=0;;k++){var tried=false;parts.forEach(function(p,ix){if(alts[ix]&&alts[ix][k]){p.mime=alts[ix][k];tried=true}});
+      try{return await callFn(prompt,parts)}catch(e){if(!(e.code==='gemini_error'&&/mime|unsupported|format|invalid argument/i.test(e.detail||'')&&alts.some(function(a){return a[k+1]})))throw e}}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
 </script></head><body>
@@ -1898,6 +1917,18 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .nsaved{font-size:13px;color:var(--muted)}
 .nsaved.bad{color:var(--bad);font-weight:600}
 .nempty{padding:28px 18px;text-align:center;color:var(--muted)}
+.nai{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed var(--border);border-radius:14px;background:var(--soft)}
+.nairow{display:flex;flex-wrap:wrap;gap:10px}
+.nairow button{min-height:48px;padding:8px 18px;font-size:15px;font-weight:700}
+.nrecb.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.nrecst{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--ink)}
+.nlvl{width:90px;height:8px;border-radius:99px;background:var(--line);overflow:hidden;flex:none}
+.nlvl i{display:block;height:100%;width:0;background:var(--good);transition:width .1s}
+.nhint{font-size:13px;color:var(--muted)}
+.nsumta{min-height:120px!important}
+.nedit .ngrid textarea[name=body]{min-height:32vh}
+.ntr summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);padding:6px 0}
+.ntr textarea{min-height:160px;font-size:14px!important}
 @media(max-width:640px){.ngrid{grid-template-columns:minmax(0,1fr)}.ntab{max-width:180px;min-width:104px}.ngrid textarea{min-height:36vh}}
 </style>
 <div class="app">
@@ -2404,7 +2435,7 @@ const assignOpts=(sel,first,v)=>{sel.innerHTML=first+assignNames(v).map(n=>`<opt
 const repOpts=(sel,first,v)=>{sel.innerHTML=first+repNames().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');if(v!=null&&[...sel.options].some(o=>o.value===v))sel.value=v};
 
 /* ---------- notes ---------- */
-const NFLD=['customer','contact','at','due','label','body'];
+const NFLD=['customer','contact','at','due','label','body','summary','transcript'];
 const nNow=()=>{const d=new Date();return iso(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const nAt=(ds,h)=>ds+'T'+String(h).padStart(2,'0')+':00';
 const nFmt=v=>{if(!v)return '';const d=new Date(v);if(isNaN(d))return v;const ds=iso(d),tm=d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});return (ds===today()?'Today':ds===addDays(1)?'Tomorrow':ds===addDays(-1)?'Yesterday':fmt(ds))+', '+tm};
@@ -2436,11 +2467,16 @@ function nEditor(){const body=$('#nBody');const id=S.nOpen;NS.del=false;
     <label>Due date &amp; time<input type="datetime-local" name="due"></label>
     <div class="nquick full"><span>Quick due:</span><button type="button" class="small" data-ndue="2h">In 2 hours</button><button type="button" class="small" data-ndue="tom">Tomorrow 8 AM</button><button type="button" class="small" data-ndue="mid">Mid next week</button><button type="button" class="small" data-ndue="">No due date</button></div>
     <label class="full">Tab name <small>(fills itself from your note; type here to change it)</small><input name="label" autocomplete="off"></label>
-    <label class="full">Note<textarea name="body" placeholder="Write your note…"></textarea></label></div>
+    <div class="nai full"><div class="nairow"><button type="button" class="primary nrecb" data-nrec="1">🎙 Listen to a call</button><button type="button" class="nsumb" data-nsum="1">✨ Summarize this note</button></div>
+      <div class="nrecst" id="nRecSt" hidden><span class="nlvl"><i id="nLvl"></i></span><span id="nRecTx"></span></div>
+      <div class="nhint">Put your phone on speaker next to the tablet, tap <b>Listen to a call</b> and keep this screen on. When you tap Stop, AI adds call notes to your note and writes the summary below.</div></div>
+    <label class="full">Note<textarea name="body" placeholder="Write your note…"></textarea></label>
+    <label class="full">Summary<textarea name="summary" class="nsumta" placeholder="Tap ✨ Summarize this note, or listen to a call, and a summary shows up here. You can edit it."></textarea></label>
+    <details class="full ntr"><summary>Call transcript</summary><textarea name="transcript" placeholder="Word-for-word text from calls you listen to shows up here."></textarea></details></div>
     <div class="nfoot"><span class="nsaved" id="nSaved">${id==='__new'?'Starts saving as soon as you type':'Saved'}</span><span style="flex:1"></span>
     ${id==='__new'?'':`<button type="button" class="small" data-nstat="1">${n.status==='done'?'↺ Reopen':'✓ Mark done'}</button><button type="button" class="small danger" data-ndel="1">Delete</button>`}</div></div>`;
   NFLD.forEach(k=>{const el=body.querySelector(`[name=${k}]`);if(el)el.value=n[k]||''});
-  nConFill();nLabelHint();S.nEdFor=id;NS.dirty=false}
+  nConFill();nLabelHint();S.nEdFor=id;NS.dirty=false;if(typeof nRecUi==='function')nRecUi()}
 function nConFill(){const c=$('#nBody [name=customer]')?.value.trim();$('#nConList').innerHTML=c?conList({company:c}).map(x=>`<option value="${esc(x.name)}">${esc([x.role,fmtPhone(x.phone)].filter(Boolean).join(' · '))}</option>`).join(''):''}
 function nLabelHint(){const v=nVals();if(!v)return;const el=$('#nBody [name=label]');el.placeholder=nSum({...v,label:''})+(nWho(v)?' — for '+nWho(v):'')}
 function rNotes(){{const h=customers().map(c=>`<option value="${esc(c.name)}">`).sort().join('');if(h!==NS.cl){NS.cl=h;$('#nCustList').innerHTML=h;nConFill()}}if(S.nOpen&&S.nOpen!=='__new'&&!S.notes.some(x=>x.id===S.nOpen)&&!NS.cache[S.nOpen])S.nOpen=null;
@@ -2453,7 +2489,7 @@ function rNotes(){{const h=customers().map(c=>`<option value="${esc(c.name)}">`)
 function nSaySaved(t,bad){const el=$('#nSaved');if(el){el.textContent=t;el.classList.toggle('bad',!!bad)}}
 async function nSave(){clearTimeout(NS.timer);if(!S.db||!NS.dirty)return;if(NS.saving){await NS.saving;if(!NS.dirty)return}
   const v=nVals();if(!v)return;let id=S.nOpen;const now=new Date().toISOString();
-  if(id==='__new'){if(!['customer','contact','due','label','body'].some(k=>String(v[k]||'').trim()))return;
+  if(id==='__new'){if(!NS.force&&!['customer','contact','due','label','body','summary','transcript'].some(k=>String(v[k]||'').trim()))return;NS.force=false;
     const ref=S.db.collection('notes').doc();id=ref.id;S.nOpen=id;S.nEdFor=id;const ed=$('#nBody .nedit');if(ed)ed.dataset.nid=id;
     NS.cache[id]={...v,status:'open',createdAt:now,...tpBy()};
     const f=ed&&ed.querySelector('.nfoot');if(f&&!f.querySelector('[data-ndel]'))f.insertAdjacentHTML('beforeend','<button type="button" class="small" data-nstat="1">✓ Mark done</button><button type="button" class="small danger" data-ndel="1">Delete</button>')}
@@ -2477,6 +2513,78 @@ $('#nTabs').addEventListener('click',async e=>{const b=e.target.closest('button'
   rNotes();const sel=$('#nTabs [aria-selected=true]');if(sel)sel.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});if(b.dataset.nnew)setTimeout(()=>$('#nBody [name=customer]')?.focus(),50)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)nFlush()});window.addEventListener('pagehide',nFlush);
 $$('.nav').forEach(b=>b.addEventListener('click',nFlush,true));
+
+/* ---------- notes: AI call listening + summary (website: window.__aiJson from ai_shim) ---------- */
+const NR={on:false,id:null,stream:null,rec:null,segs:[],parts:[],pend:[],t0:0,tick:null,rot:null,wake:null,ac:null,an:null,mime:'',busy:false};
+const nTime=()=>new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+function nRecUi(t){const st=$('#nRecSt'),b=$('#nBody [data-nrec]');const mine=S.nOpen===NR.id;
+  if(b){b.classList.toggle('on',NR.on&&mine);b.textContent=NR.on?(mine?'⏹ Stop and write notes':'🎙 Listening on another note'):NR.busy&&mine?'✍️ Writing notes…':'🎙 Listen to a call';b.disabled=(NR.on&&!mine)||NR.busy}
+  const sb=$('#nBody [data-nsum]');if(sb)sb.disabled=NR.busy;
+  if(st){if(t!=null)NR.msg=t;st.hidden=!(mine&&NR.msg);$('#nRecTx').textContent=NR.msg||'';$('#nLvl').parentNode.hidden=!NR.on}}
+function nApply(id,ch){/* put AI results on a note, in the editor if it is open */
+  if(S.nOpen===id&&$('#nBody .nedit')){Object.entries(ch).forEach(([k,v])=>{const el=$(`#nBody [name=${k}]`);if(el)el.value=v});NS.dirty=true;nLabelHint();nTabsDraw();return nSave()}
+  const n=S.notes.find(x=>x.id===id)||NS.cache[id];if(!n||!S.db)return;const doc={...n,...ch,updatedAt:new Date().toISOString()};delete doc.id;NS.cache[id]=doc;S.notes=S.notes.map(x=>x.id===id?{...doc,id}:x);return S.db.collection('notes').doc(id).set(doc)}
+const nGet=(id,k)=>{if(S.nOpen===id){const el=$(`#nBody [name=${k}]`);if(el)return el.value}const n=S.notes.find(x=>x.id===id)||NS.cache[id]||{};return n[k]||''};
+const nWhoTxt=id=>{const c=nGet(id,'customer'),p=nGet(id,'contact');return c||p?' The customer is '+[p,c].filter(Boolean).join(' from ')+'.':''};
+function nAiErr(e){return e&&e.message||'AI couldn’t do that right now. Try again in a minute.'}
+async function nRecStart(){if(!window.__aiJson){toast('Listening to calls works on the website version, where your AI setup lives.');return}
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('This browser can’t record. Try Chrome or Safari.');return}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}catch{toast('The microphone is blocked. Allow the microphone for this site, then try again.');return}
+  if(S.nOpen==='__new'){NS.force=true;NS.dirty=true;const at=$('#nBody [name=at]');if(at&&!at.value)at.value=nNow();await nSave()}
+  if(!S.nOpen||S.nOpen==='__new'){st.getTracks().forEach(t=>t.stop());toast('Couldn’t start the note. Try again.');return}
+  Object.assign(NR,{on:true,id:S.nOpen,stream:st,segs:[],parts:[],pend:[],t0:Date.now(),seq:0});
+  NR.mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(m=>MediaRecorder.isTypeSupported?.(m))||'';
+  try{NR.ac=new (window.AudioContext||window.webkitAudioContext)();NR.an=NR.ac.createAnalyser();NR.an.fftSize=512;NR.ac.createMediaStreamSource(st).connect(NR.an)}catch{NR.an=null}
+  nWake();nSeg();NR.rot=setInterval(()=>{if(NR.rec&&NR.rec.state==='recording')NR.rec.stop()},4*60*1000);
+  NR.tick=setInterval(()=>{const s=Math.floor((Date.now()-NR.t0)/1000);const done=NR.parts.filter(x=>x!=null).length;
+    if(NR.an){const a=new Uint8Array(NR.an.fftSize);NR.an.getByteTimeDomainData(a);let m=0;for(const v of a)m=Math.max(m,Math.abs(v-128));const l=$('#nLvl');if(l)l.style.width=Math.min(100,m*1.6)+'%'}
+    nRecUi('● Listening '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(done?' · '+done+' part'+(done>1?'s':'')+' written':''));if(s>=90*60)nRecStop()},250);
+  nRecUi('● Listening 0:00');toast('Listening. Keep this screen on.')}
+function nSeg(){const r=new MediaRecorder(NR.stream,NR.mime?{mimeType:NR.mime,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});const ch=[],k=NR.seq++;NR.rec=r;
+  r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+  r.onstop=()=>{const b=new Blob(ch,{type:(r.mimeType||NR.mime||'audio/webm').split(';')[0]});if(NR.on)nSeg();if(b.size>2000)NR.pend.push(nTranscribe(k,b,NR.id));else NR.parts[k]=''};
+  r.start(1000)}
+async function nTranscribe(k,b,id){const p=`This is part ${k+1} of a phone call recorded on speakerphone by a Stephensons Rental Equipment rep.${nWhoTxt(id)} Write down what is said, word for word as best you can, with each speaker on a new line labelled "Rep:" or "Customer:" (use a name instead if one is said). Skip silence and hold music. Return JSON {"transcript":"..."}; if no one speaks, return {"transcript":""}.`;
+  for(let i=0;i<3;i++){try{const j=await window.__aiJson(p,[b]);NR.parts[k]=String(j&&j.transcript||'').trim();nApply(id,{transcript:NR.parts.filter(Boolean).join('\n\n')});return}catch(e){NR.err=e;await new Promise(r=>setTimeout(r,4000*(i+1)))}}
+  NR.parts[k]=`[Part ${k+1} of the call couldn’t be written down: ${nAiErr(NR.err)}]`;NR.failed=(NR.failed||[]).concat([b])}
+async function nRecStop(){if(!NR.on)return;NR.on=false;clearInterval(NR.rot);clearInterval(NR.tick);const id=NR.id;
+  await new Promise(res=>{if(NR.rec&&NR.rec.state!=='inactive'){const o=NR.rec.onstop;NR.rec.onstop=()=>{o();res()};NR.rec.stop()}else res()});
+  NR.stream.getTracks().forEach(t=>t.stop());try{NR.ac&&NR.ac.close()}catch{}NR.wake&&NR.wake.release().catch(()=>{});NR.wake=null;
+  NR.busy=true;nRecUi('✍️ Writing down the call…');await Promise.all(NR.pend);
+  const tr=NR.parts.filter(Boolean).join('\n\n');nApply(id,{transcript:tr});
+  if(!tr.replace(/\[Part[^\]]*\]/g,'').trim()){NR.busy=false;nRecUi(NR.failed?'The call couldn’t be written down. '+nAiErr(NR.err):'No talking was picked up. Put the phone on speaker closer to the tablet next time.');return}
+  await nSummarize(id,tr)}
+async function nSummarize(id,callText){if(!window.__aiJson){toast('AI summaries work on the website version, where your AI setup lives.');return}
+  const body=nGet(id,'body'),src=callText||body;if(!src.trim()){toast('Write something in the note first.');return}
+  NR.id=id;NR.busy=true;nRecUi(callText?'✍️ Writing call notes and a summary…':'✍️ Writing a summary…');
+  const nowTxt=new Date().toLocaleString('en-CA',{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const p=`You help a Stephensons Rental Equipment rep keep notes about customers (construction companies renting equipment).${nWhoTxt(id)} It is now ${nowTxt}.
+${callText?'Below is a transcript of a phone call (speech-to-text, so names and numbers may be spelled by sound).':'Below is the rep’s own note.'}
+Return JSON with:
+"notes": ${callText?'an array of short bullet points covering everything useful that was said (equipment, sizes, quantities, dates, sites, prices, problems, promises)':'an empty array'},
+"summary": 2 to 4 plain sentences summing it up,
+"next": an array of next steps for the rep (can be empty),
+"task": the main task in at most 5 words, starting with a verb (like "Quote 60 ft boom lift"),
+"contact": the customer person's name if one is clear, else "",
+"due": when the main task is due as "YYYY-MM-DDTHH:MM" if a day or time was said, else "".
+${callText?'Transcript':'Note'}:
+${src}`;
+  try{const j=await window.__aiJson(p,[]);const ch={};const arr=x=>Array.isArray(x)?x.map(v=>String(v).trim()).filter(Boolean):[];
+    const notes=arr(j.notes),next=arr(j.next);
+    if(callText&&notes.length){const b0=nGet(id,'body').replace(/\s+$/,'');ch.body=(b0?b0+'\n\n':'')+'Call notes ('+nTime()+'):\n'+notes.map(x=>'• '+x).join('\n')}
+    const sm=String(j.summary||'').trim();if(sm||next.length)ch.summary=sm+(next.length?(sm?'\n\n':'')+'Next steps:\n'+next.map(x=>'• '+x).join('\n'):'');
+    if(!nGet(id,'label').trim()&&j.task)ch.label=String(j.task).trim().slice(0,60);
+    if(!nGet(id,'contact').trim()&&j.contact)ch.contact=String(j.contact).trim();
+    if(!nGet(id,'due')&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(String(j.due||'')))ch.due=j.due;
+    await nApply(id,ch);NR.busy=false;nRecUi(callText?'✓ Call notes and summary added '+nTime():'✓ Summary added '+nTime())}
+  catch(e){NR.busy=false;nRecUi('✗ '+nAiErr(e))}}
+async function nWake(){try{if(navigator.wakeLock&&NR.on)NR.wake=await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NR.on)nWake()});
+$('#nBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.nrec){if(NR.on&&S.nOpen===NR.id)nRecStop();else if(!NR.on&&!NR.busy)nRecStart();return}
+  if(b.dataset.nsum&&NR.on){toast('Stop listening first, then summarize.');return}
+  if(b.dataset.nsum&&!NR.busy){const id=S.nOpen;if(!id||id==='__new'){toast('Write something in the note first.');return}nSave().then(()=>nSummarize(id))}});
+window.addEventListener('beforeunload',e=>{if(NR.on){e.preventDefault();e.returnValue=''}});
 
 /* ---------- views ---------- */
 const VIEWS={today:['Today','Follow-ups due and your drive list'],calendar:['Calendar','Your follow-up schedule. Tap a day, drag to reschedule'],notes:['Notes','Write a note. It saves itself into a tab across the top'],tasks:['To-do','Everything you’ve been asked to do, coloured by how soon it’s due'],map:['Map','Every job site, coloured by Stephensons rep'],sites:['Sites','All job sites and stop-ins'],customers:['Customers','A full profile for every customer'],deals:['Deals','Rental opportunities by stage'],competitors:['Competitors','Who supplies equipment on the sites you visit'],reports:['Reports','Activity, pipeline and weekly rep digests'],profile:['My profile','Your name and contact details'],reps:['Stephensons team','Employees, reps and contacts. Only TSC, KAM, SAM and SAE can be assigned to accounts.']};
@@ -4620,6 +4728,8 @@ const timer=null;
 :where(html.glass) .ntab{border-radius:10px}
 :where(html.glass) .ntab i{border-radius:10px}
 :where(html.glass) .nquick button{border-radius:10px}
+:where(html.glass) .nai{border-radius:10px}
+:where(html.glass) .nlvl{border-radius:12px}
 /* ===== Dark glass theme (Dec 2026): dark ground, frosted panels, less rounding, lift + glow on hover, 3D tilt, motion ===== */
 :root.glass.gdark:is([data-theme],:not([data-theme])){color-scheme:dark;
 --bg:#18202a;--card:rgba(255,255,255,.09);--soft:rgba(255,255,255,.065);--line:rgba(255,255,255,.13);--border:rgba(255,255,255,.26);
@@ -4942,7 +5052,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261210011339";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261210011701";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
