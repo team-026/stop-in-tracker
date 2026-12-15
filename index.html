@@ -3333,8 +3333,10 @@ async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim
   if(qm.length)d.siteMore=qm.map(({neu,...c})=>c);
   if(qcon){Object.assign(d,{siteCon:qcon.name,siteConPhone:qcon.phone||'',siteConEmail:qcon.email||'',siteConRole:qcon.role||'',siteConCo:qcon.co||''},qc(company));if(d.contactName&&!d.history.length)d.check=d.check.replace(/,? ?site contact/,'')}
   if(tp)d.check=d.check.replace(/^Quick add:/,'New stop:');
+  const qsm=qSiteMates(d),qsn=note?qSiteNote(qsm,note):null;if(qsn!=null)d.siteNotes=qsn;
   try{const ref=S.db.collection('stops').doc();id=ref.id||'';if(tp)qTpApply(d,tp,id);await ref.set(d);
     for(const sn of subs){const sc=customers().find(x=>x.key===ckey(sn));const e={...d,company:sn,isGC:false,rep:sc?.rep||'',notes:'',check:(tp?'New stop':'Quick add')+': fill in site contact, rentals later',history:[],pastContacts:[],tags:[],photos:[],...qc(sn)};if(e.contactName)e.check=(tp?'New stop':'Quick add')+': fill in rentals later';delete e.isGC;delete e.lastTouch;delete e.nextFollow;await S.db.collection('stops').doc().set(e)}}catch{m.textContent='Couldn’t save. Check your signal and try again.';m.hidden=false;b.disabled=false;b.textContent=bt;return}
+  if(qsn!=null)for(const x of qsm)if(String(x.siteNotes||'')!==qsn)try{await S.db.collection('stops').doc(x.id).update({siteNotes:qsn,updatedAt:now})}catch{}
   for(const c of qm)if(c.neu&&c.co&&customers().some(x=>x.key===ckey(c.co)))await conToCust(c);
   if(tp&&tp.neu&&tp.co)try{await tpSaveCon({key:ckey(tp.co),name:tp.co},tp.neu)}catch{}
   b.disabled=false;b.textContent=bt;S.qsCount=(S.qsCount||0)+1;toast((tp?'Stop saved: ':'Site saved: ')+(addr||'pin only')+(tp?(tp.co?'. Touch point logged for '+tp.co:'. Touch point logged on the site'):'')+(subs.length?` with ${subs.length} subcontractor${subs.length>1?'s':''}`:''));
@@ -3342,6 +3344,9 @@ async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim
   if(again||askH){['#q-address','#q-company','#q-note','#q-pin','#q-phase'].forEach(x=>{$(x).value='';$(x).dataset.auto=''});qSubReset();qConReset();if(tp)qTpReset(true);$('#q-attn').checked=false;$('#qLocMsg').textContent='';$('#qsDone').hidden=false;$('#qsDone').textContent=`✓ ${S.qsCount} site${S.qsCount>1?'s':''} saved.`+(again?' Add the next one.':'');if(askH)$('#qConAsk').scrollIntoView({block:'nearest'});else $('#q-address').focus()}else $('#qsDrawer').hidden=true;
   if(qp&&!addr&&S.mcp&&id){reverseAddr(qp.lat,qp.lng).then(a=>{if(a)S.db.collection('stops').doc(id).update({address:a})}).catch(()=>{})}
   if(!same&&addr&&S.mcp&&id){geocodeAddr(addr).then(p=>{if(p&&p.exact)S.db.collection('stops').doc(id).update({lat:p.lat,lng:p.lng,pinSrc:'auto'})}).catch(()=>{})}}
+function qSiteMates(d){const k=addrKey(d.address),ap=addrApprox(d),hp=hasPin(d);
+  return S.stops.filter(x=>(k.length>5&&!ap&&!addrApprox(x)&&addrKey(x.address)===k)||(hp&&hasPin(x)&&distM(d,x)<35))}
+function qSiteNote(m,note){const old=String(siteVal(m,'siteNotes')||'').trim();if(!old)return note;if(old.split('\n').some(l=>l.replace(/^\d{4}-\d\d-\d\d:\s*/,'').trim()===note))return old;return old+'\n'+today()+': '+note}
 async function qFillAddr(){const qA=$('#q-address'),qP=$('#q-pin'),say=t=>{$('#qLocMsg').textContent=t},p=parsePin(qP.value);if(!p||pinOff(p))return;if(qA.value.trim()&&!qA.dataset.auto)return;
   const tok=++AF.q,pv=qP.value;say('Finding the closest address to the pin…');
   try{const a=await reverseAddr(p.lat,p.lng);if(tok!==AF.q||qP.value!==pv||(qA.value.trim()&&!qA.dataset.auto))return;if(!a){say('No address found at that spot. Type it in if you know it.');return}qA.value=a;qA.dataset.auto='1';say(afAddrMsg(a))}catch(e){if(tok===AF.q)say(geoErr(e))}}
@@ -5441,7 +5446,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215132123";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215132321";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
