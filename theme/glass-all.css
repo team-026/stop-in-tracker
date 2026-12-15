@@ -67,6 +67,16 @@
 :where(html.glass) .donebox{border-radius:12px}
 :where(html.glass.gdark) .donebox{background:rgba(88,192,114,0.20)}
 @media (max-width:640px){:where(html.glass) .cday{border-radius:10px}}
+:where(html.glass.gdark) .cs.st{background:rgba(88,192,114,0.20);color:#acebc5}
+:where(html.glass.gdark) .cs.nc{background:rgba(48,115,232,0.20);color:#7897ed}
+:where(html.glass.gdark) .cs.pl{background:rgba(255,255,255,0.091);color:#d9dee3}
+:where(html.glass.gdark) .cs.pl.over{background:rgba(232,62,48,0.20);color:#ee7f77}
+:where(html.glass.gdark) .calgrid>#calDay{border:1.5px solid rgba(255,255,255,.3)}
+:where(html.glass) .dsum{border-radius:10px}
+:where(html.glass.gdark) .dsum{background:rgba(255,255,255,0.096)}
+:where(html.glass.gdark) .dsum.st>summary b{color:#7feaa7}
+:where(html.glass.gdark) .dsum.nc>summary b{color:#7897ed}
+:where(html.glass.gdark) .actcard>summary .ax{color:var(--accInk,#f4a171)}
 :where(html.glass.gdark) .tasks .tick{border:2px solid rgba(255,255,255,.3)}
 :where(html.glass) .tl2 li.tpedit{border-radius:10px}
 :where(html.glass.gdark) .tl2 li.tpedit{background:rgba(255,255,255,0.104);border:1.5px solid rgba(255,255,255,.3)}

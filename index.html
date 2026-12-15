@@ -1270,7 +1270,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .cpill{display:block;font-size:11px;font-weight:600;line-height:1.25;padding:3px 7px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--tc,#ddd);color:var(--tk,#222);cursor:grab;transition:transform .2s,box-shadow .2s}
 .cpill:hover{transform:translateX(2px)}.cpill.proj{background:transparent;border:1.5px dashed var(--tk,#999);padding:2px 6px;opacity:.75;cursor:pointer}
 .cpill.done{opacity:.55;text-decoration:line-through;cursor:pointer}.cpill.over{box-shadow:inset 0 0 0 1.5px #d92d20}
-.cpill.dragging{opacity:.4}
+.cpill.dragging,.ev.dragging{opacity:.4}.ev[draggable=true]{cursor:grab}
 .cmore{font-size:11px;font-weight:700;color:var(--muted);padding-left:4px}
 .cdots{display:none;gap:3px;flex-wrap:wrap;margin-top:auto}.cdots i{width:7px;height:7px;border-radius:50%;background:var(--tk,#999)}
 .callegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:12px;color:var(--muted)}.callegend span{display:inline-flex;align-items:center;gap:5px}.callegend i{width:10px;height:10px;border-radius:50%;background:var(--tk)}
@@ -1298,6 +1298,43 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 @media(prefers-reduced-motion:reduce){.calgrid.anim,.agenda.swap .ev,.ev.leaving,.donebox{animation:none}}
 @media(max-width:1100px){.calwrap{grid-template-columns:minmax(0,1fr)}.agenda{position:static;max-height:none}}
 @media(max-width:640px){.calcard{padding:14px 10px 12px}.calnav h2{min-width:0;font-size:18px}.calgrid,.caldow{gap:4px}.cday{min-height:54px;border-radius:12px;padding:4px;align-items:center}.cday .cpill,.cday .cmore{display:none}.cdots{display:flex;justify-content:center}.cday .dn{font-size:12.5px}.cday.sel{transform:scale(1.06)}}
+/* daily activity summaries (Dec 2026) */
+.cday{min-height:78px}
+.csum{display:flex;flex-direction:column;gap:3px;margin-top:2px;min-width:0}
+.cs{display:block;font-size:11.5px;font-weight:600;line-height:1.2;padding:2px 6px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cs b{font-size:12.5px}
+.cs.st{background:#dff3e4;color:#14532d}.cs.nc{background:#dbe8ff;color:#1d4ed8}.cs.pl{background:#efede6;color:#3f3f46}.cs.pl.over{background:#fde3e1;color:#9b1c13}
+.cdots i.st{background:#16a34a}.cdots i.nc{background:#2563eb}.cdots i.pl{background:#71717a}.cdots i.over{background:#d92d20}
+.calgrid>#calDay{grid-column:1/-1;margin:4px 0 6px;position:static;max-height:none;box-shadow:0 10px 28px rgba(20,20,20,.14);border:1.5px solid #111;padding:14px 16px}
+.calgrid>#calDay .ahead h2{font-size:19px}
+.dsums{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dsum{border-radius:12px;background:#f6f5f0}
+.dsum>summary{list-style:none;cursor:pointer;padding:6px 11px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dsum>summary::-webkit-details-marker{display:none}
+.dsum>summary::after{content:"▾";font-size:11px;opacity:.6}.dsum[open]>summary::after{content:"▴"}
+.dsum[open]{flex-basis:100%}
+.dsum.st>summary b{color:#15803d}.dsum.nc>summary b{color:#1d4ed8}
+.dsum .dl{padding:0 11px 8px;font-size:13px}
+.dsum .dl>div{padding:5px 0;border-top:1px solid var(--line)}
+.dsum .dl a{color:inherit;font-weight:600}
+.dsum .dl .muted{font-size:12px}
+.dsum .dl.lgl>.ev{margin-top:6px;border-top:0;padding:8px 10px 8px 14px}.dsum .dl.lgl>.ev .et{font-size:13.5px}
+.dnone{font-size:12.5px;color:var(--muted);margin-top:8px}
+.actcard{margin-bottom:14px;padding:0;overflow:hidden}
+.actcard>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 16px}
+.actcard>summary::-webkit-details-marker{display:none}
+.actcard>summary .at{font-weight:700;font-size:14px}
+.actcard>summary .ai{font-size:13.5px;color:var(--muted)}.actcard>summary .ai b{color:var(--ink);font-size:16px}
+.actcard>summary .ax{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--accInk,#b54708)}
+.actbody{padding:0 16px 14px}
+.acttbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.acttbl th,.acttbl td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.acttbl th:first-child,.acttbl td:first-child{text-align:left;white-space:normal}
+.acttbl thead th{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.acttbl td.now{font-weight:700}
+.actlists{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 16px;margin-top:10px}
+.actlists .dsum{background:transparent}
+@media(max-width:640px){.cday{min-height:54px}.csum{display:none}.cdots{display:flex}.actcard>summary{padding:10px 12px}.actbody{padding:0 10px 12px}.acttbl th,.acttbl td{padding:5px 4px;font-size:12.5px}}
 .tasks{list-style:none;margin:0 0 6px;padding:0}.tasks li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
 .tasks li .tx{flex:1;min-width:0}.tasks li .tx b{font-size:14.5px}.tasks li .tx .muted{font-size:12.5px;display:block;margin-top:2px}
 .tasks .tick{flex:none;width:26px;height:26px;min-height:0;min-width:0;padding:0;border-radius:50%;border:2px solid #111;background:transparent;font-size:14px;line-height:1;cursor:pointer}
@@ -2011,6 +2048,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
   <!-- TODAY -->
   <section class="wrap" data-v="today">
     <div id="pinWarn" class="status" hidden style="margin:0 0 14px;background:#fde3e1;color:#9b1c13;border-radius:16px"></div>
+    <details class="card actcard" id="actCard"></details>
     <div class="kpis" id="todayKpis"></div>
     <div class="two">
       <div class="card" id="todayList"></div>
@@ -2750,7 +2788,7 @@ function render(){
   if(S.sw&&!$('#siteWin').hidden)swRefresh();
 }
 const quickBtns=id=>QUICK.map(k=>`<button type="button" class="small" data-ql="${esc(id)}" data-k="${esc(k)}">${esc(k)}</button>`).join('');
-function rToday(){{const off=S.stops.filter(pinOff),w=$('#pinWarn');w.hidden=!off.length;if(off.length)w.innerHTML=`<b>⚠ ${off.length} map pin${off.length>1?'s are':' is'} outside Ontario.</b> Check ${off.map(x=>`<a href="#" data-open="${esc(x.id)}" style="color:inherit;font-weight:600">${esc(x.company||x.address||'a site')}</a>`).join(', ')}.`}
+function rToday(){try{rAct()}catch(err){console.error(err)}{const off=S.stops.filter(pinOff),w=$('#pinWarn');w.hidden=!off.length;if(off.length)w.innerHTML=`<b>⚠ ${off.length} map pin${off.length>1?'s are':' is'} outside Ontario.</b> Check ${off.map(x=>`<a href="#" data-open="${esc(x.id)}" style="color:inherit;font-weight:600">${esc(x.company||x.address||'a site')}</a>`).join(', ')}.`}
   const t=today(),wk=addDays(7),open=S.stops.filter(isOpen);
   const od=open.filter(overdue),td=open.filter(s=>s.nextFollow===t),week=open.filter(s=>s.nextFollow>t&&s.nextFollow<=wk);
   const visits=allTouches().filter(x=>x.date>addDays(-7)&&x.date<=t).length;
@@ -3311,6 +3349,44 @@ document.addEventListener('change',e=>{const t=e.target;if(!(t.matches&&t.matche
   if(t.value==='__stmgr'){e.stopImmediatePropagation();const dflt=[...t.options].find(o=>o.defaultSelected&&o.value!=='__stmgr');t.value=t.dataset.prev??(dflt?dflt.value:t.id==='q-phase'?'':'Active');openStatMgr(t);return}t.dataset.prev=t.value},true);
 applySiteStats([]);$('#qsMore').onclick=()=>qsSave(true);
 
+/* ---------- daily activity (stops made, customers added) ---------- */
+const locDay=v=>{if(!v)return '';const t=String(v);if(/^\d{4}-\d{2}-\d{2}$/.test(t))return t;const d=new Date(t);return isNaN(d)?t.slice(0,10):iso(d)};
+function actIndex(rep){const inRep=r=>!rep||(rep==='__none'?!r:r===rep);
+  const stops={},nc={},ns={},tp={},td={};const put=(o,d,k,v)=>{if(!d)return;(o[d]=o[d]||new Map());const m=o[d];if(!m.has(k))m.set(k,v);return m.get(k)};
+  const seen=new Set();
+  for(const s of S.stops){if(!inRep(s.rep))continue;const m=siteOf(s),sk=m[0].id;
+    for(const h of stopTouches(s)){if(!h.date||/^Status/.test(h.kind||''))continue;tp[h.date]=(tp[h.date]||0)+1;
+      if(VISK.has(h.kind||'')){const e=put(stops,h.date,sk,{m,cos:new Set()});e.cos.add(s.company||'')}}
+    if(!seen.has(sk)){seen.add(sk);for(const v of (siteVal(m,'siteVisits')||[])){if(!v.date)continue;const e=put(stops,v.date,sk,{m,cos:new Set()});(v.spoke||[]).forEach(p=>p&&p.company&&e.cos.add(p.company))}
+      const sd=m.filter(x=>inRep(x.rep)).map(x=>locDay(x.createdAt)).filter(Boolean).sort()[0];if(sd)put(ns,sd,sk,m)}}
+  for(const c of S.custs){if(!inRep(c.rep))continue;for(const h of (c.touches||[]))if(h.date)tp[h.date]=(tp[h.date]||0)+1}
+  for(const c of customers()){if(!inRep(c.rep))continue;const d=[...c.sites.map(x=>locDay(x.createdAt)),locDay(c.doc.createdAt)].filter(Boolean).sort()[0];if(d)put(nc,d,c.key,c)}
+  for(const t of S.tasks){if(t.status==='done'&&t.doneAt){const d=locDay(t.doneAt);td[d]=(td[d]||0)+1}}
+  return {stops,nc,ns,tp,td}}
+const actSum=(A,a,b)=>{const n=o=>Object.entries(o).filter(([d])=>d>=a&&d<=b).reduce((x,[,v])=>x+(typeof v==='number'?v:v.size),0);
+  const days=new Set(Object.keys(A.stops).filter(d=>d>=a&&d<=b));return {stops:n(A.stops),nc:n(A.nc),ns:n(A.ns),tp:n(A.tp),td:n(A.td),days:days.size}};
+S.actOpen=S.actOpen||new Set();
+function actLists(A,d,pre){const st=[...(A.stops[d]?.values()||[])],nc=[...(A.nc[d]?.values()||[])],ns=[...(A.ns[d]?.values()||[])];
+  const one=(k,cls,n,lbl,body)=>`<details class="dsum ${cls}" data-actk="${pre+k}"${S.actOpen.has(pre+k)?' open':''}><summary><b>${n}</b> ${lbl}</summary><div class="dl">${body}</div></details>`;
+  const out=[];
+  if(st.length)out.push(one('st','st',st.length,st.length===1?'stop made':'stops made',st.map(e=>{const cos=[...e.cos].filter(Boolean);const all=[...new Set(e.m.map(x=>x.company).filter(Boolean))];return `<div><a href="#" data-open="${esc(e.m[0].id)}">${esc(siteHead(e.m))}</a><div class="muted">${esc((cos.length?cos:all).slice(0,4).join(', '))}${(cos.length?cos:all).length>4?' +'+((cos.length?cos:all).length-4):''}</div></div>`}).join('')));
+  if(nc.length)out.push(one('nc','nc',nc.length,nc.length===1?'new customer':'new customers',nc.map(c=>`<div><a href="#" data-cust="${esc(c.key)}">${esc(c.name)}</a>${c.sites.length?`<div class="muted">${esc(c.sites.map(x=>x.address||'').filter(Boolean).slice(0,2).join(' · '))}</div>`:''}</div>`).join('')));
+  if(ns.length)out.push(one('ns','ns',ns.length,ns.length===1?'new site':'new sites',ns.map(m=>`<div><a href="#" data-open="${esc(m[0].id)}">${esc(siteHead(m))}</a><div class="muted">${esc([...new Set(m.map(x=>x.company).filter(Boolean))].slice(0,3).join(', '))}</div></div>`).join('')));
+  return out.join('')}
+document.addEventListener('click',e=>{const sm=e.target.closest('details[data-actk]>summary');if(!sm)return;const d=sm.parentElement,k=d.dataset.actk;if(d.open)S.actOpen.delete(k);else S.actOpen.add(k)},true);
+function rAct(){const box=$('#actCard');if(!box)return;if(!S.loaded){box.innerHTML='';return}
+  const A=actIndex(''),t=today(),dt=new Date(t+'T12:00'),wd=(dt.getDay()+6)%7,ws=addDays(-wd,t),lws=addDays(-7,ws),lwe=addDays(-1,ws),ms=t.slice(0,8)+'01',pm=new Date(dt.getFullYear(),dt.getMonth()-1,1,12),pms=iso(pm),pme=addDays(-1,ms);
+  const T=actSum(A,t,t),W=actSum(A,ws,t),LW=actSum(A,lws,lwe),M=actSum(A,ms,t),LM=actSum(A,pms,pme);
+  let op=false;try{op=localStorage.getItem('stopin.actOpen')==='1'}catch{}
+  const avg=(x)=>x.days?(x.stops/x.days).toFixed(1):'0';
+  const row=(l,f)=>`<tr><td>${l}</td>${[T,W,LW,M,LM].map((x,i)=>`<td${i===0?' class="now"':''}>${f(x)}</td>`).join('')}</tr>`;
+  box.open=op;box.innerHTML=`<summary><span class="at">📊 Today</span><span class="ai"><b>${T.stops}</b> stop${T.stops===1?'':'s'}</span><span class="ai"><b>${T.nc}</b> new customer${T.nc===1?'':'s'}</span><span class="ai"><b>${T.tp}</b> touch point${T.tp===1?'':'s'}</span><span class="ai" title="Monday to today">This week <b>${W.stops}</b> stops · <b>${W.nc}</b> new</span><span class="ax">${op?'Hide ▴':'More ▾'}</span></summary>
+  <div class="actbody"><div class="scroll" style="overflow-x:auto"><table class="acttbl"><thead><tr><th></th><th>Today</th><th>This week</th><th>Last week</th><th>This month</th><th>Last month</th></tr></thead><tbody>
+  ${row('📍 Stops made',x=>x.stops)}${row('➕ New customers',x=>x.nc)}${row('🏗 New sites',x=>x.ns)}${row('🤝 Touch points logged',x=>x.tp)}${row('☑️ To-dos done',x=>x.td)}${row('Days out on stops',x=>x.days)}${row('Avg stops per day out',avg)}
+  </tbody></table></div>
+  ${actLists(A,t,'today:')?`<div class="actlists">${actLists(A,t,'today:')}</div>`:'<div class="dnone">No stops or new customers logged yet today.</div>'}
+  <div class="dnone">A stop is a site visit logged on a site (New stop, the site’s Visits tab, or a visit touch point). Weeks start Monday. Tap a day in the Calendar to see any other day.</div></div>`}
+$('#actCard')?.addEventListener('toggle',()=>{const b=$('#actCard');try{localStorage.setItem('stopin.actOpen',b.open?'1':'0')}catch{}const x=b.querySelector('.ax');if(x)x.textContent=b.open?'Hide ▴':'More ▾'});
 /* ---------- calendar ---------- */
 const FTYPES=[['In person','🤝','#ffe2cf','#b54708'],['Phone','📞','#dbe8ff','#1d4ed8'],['Email','✉️','#e9e0ff','#6d28d9'],['Text','💬','#d9f4ec','#0f766e'],['Meeting','📅','#fde2ef','#be185d'],['Task','☑️','#ececec','#3f3f46']];
 const FT=n=>FTYPES.find(t=>t[0]===n)||FTYPES[0];
@@ -3338,27 +3414,38 @@ function rCal(){calInit();const C=S.cal,first=new Date(C.y,C.m,1,12),start=addDa
   repOpts($('#calRep'),'<option value="">All reps</option><option value="__none">No rep yet</option>',C.rep);$('#calDone').checked=C.done;
   const items=calItems(start,end),by={};items.forEach(x=>(by[x.date]=by[x.date]||[]).push(x));
   const ord=x=>(x.done?2:x.proj?1:0);Object.values(by).forEach(l=>l.sort((p,q)=>ord(p)-ord(q)||p.title.localeCompare(q.title)));
-  let h='';for(let i=0;i<42;i++){const d=addDays(i,start),dt=new Date(d+'T12:00'),l=by[d]||[];
-    h+=`<div class="cday${dt.getMonth()!==C.m?' out':''}${dt.getDay()%6===0?' wknd':''}${d===T?' today':''}${d===C.sel?' sel':''}" data-day="${d}" role="button" tabindex="0" aria-label="${esc(dt.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}, ${l.length} item${l.length===1?'':'s'}">
-      <span class="dn">${dt.getDate()}</span>${l.slice(0,3).map(x=>`<span class="cpill${x.proj?' proj':''}${x.done?' done':''}${!x.done&&!x.proj&&x.date<T?' over':''}" style="${tvars(x.type)}" ${x.proj||x.done||x.src==='log'?'':`draggable="true" data-drag="${esc(x.uid)}"`} title="${esc(x.title+(x.company?' · '+x.company:''))}">${FT(x.type)[1]} ${esc(x.title)}</span>`).join('')}${l.length>3?`<span class="cmore">+${l.length-3} more</span>`:''}
-      <span class="cdots">${l.slice(0,4).map(x=>`<i style="${tvars(x.type)};${x.done?'opacity:.4':''}"></i>`).join('')}</span></div>`}
+  const A=actIndex(C.rep);C.A=A;const cd=$('#calDay');if(cd&&cd.parentElement===$('#calGrid'))$('.calwrap').appendChild(cd);
+  let h='';for(let i=0;i<42;i++){const d=addDays(i,start),dt=new Date(d+'T12:00'),l=by[d]||[],ns=A.stops[d]?.size||0,nn=A.nc[d]?.size||0,pl=l.filter(x=>!x.done&&x.src!=='log'),np=pl.length,po=pl.some(x=>!x.proj&&x.date<T);
+    h+=`<div class="cday${dt.getMonth()!==C.m?' out':''}${dt.getDay()%6===0?' wknd':''}${d===T?' today':''}${d===C.sel?' sel':''}" data-day="${d}" role="button" tabindex="0" aria-label="${esc(dt.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}: ${ns} stops made, ${nn} new customers, ${np} planned">
+      <span class="dn">${dt.getDate()}</span><span class="csum">${ns?`<span class="cs st" title="${ns} stop${ns===1?'':'s'} made"><b>${ns}</b> stop${ns===1?'':'s'}</span>`:''}${nn?`<span class="cs nc" title="${nn} customer${nn===1?'':'s'} added"><b>${nn}</b> new</span>`:''}${np?`<span class="cs pl${po?' over':''}" title="${np} follow-up${np===1?'':'s'} or to-do${np===1?'':'s'} due${po?', overdue':''}"><b>${np}</b> due</span>`:''}</span>
+      <span class="cdots">${ns?'<i class="st"></i>':''}${nn?'<i class="nc"></i>':''}${np?`<i class="pl${po?' over':''}"></i>`:''}</span></div>`}
   const g=$('#calGrid');g.innerHTML=h;if(C.anim){g.style.setProperty('--dx',C.anim==='prev'?'-30px':'30px');g.classList.remove('anim');void g.offsetWidth;g.classList.add('anim');C.anim=''}
-  $('#calLegend').innerHTML=FTYPES.map(t=>`<span style="${tvars(t[0])}"><i></i>${t[0]==='Task'?'To-do':t[0]}</span>`).join('')+'<span><i style="background:transparent;border:1.5px dashed #999"></i>Repeats</span>';
+  calPlace();
+  $('#calLegend').innerHTML='<span><i style="background:#16a34a"></i>📍 Stops made</span><span><i style="background:#2563eb"></i>➕ New customers</span><span><i style="background:#71717a"></i>🗓 Follow-ups and to-dos due</span><span style="flex-basis:100%;height:0"></span>'+FTYPES.map(t=>`<span style="${tvars(t[0])}"><i></i>${t[0]==='Task'?'To-do':t[0]}</span>`).join('')+'<span><i style="background:transparent;border:1.5px dashed #999"></i>Repeats</span><span style="flex-basis:100%">Tap a day to see its stops, new customers and plans. Drag a follow-up from the day list onto another day to move it.</span>';
   calDay()}
 function evCard(x,i){const T=today(),od=!x.done&&!x.proj&&x.date<T,ft=FT(x.type);
-  return `<div class="ev${x.done?' done':''}${x.proj?' proj':''}" style="${tvars(x.type)};--i:${i}" data-ev="${esc(x.uid)}">
+  return `<div class="ev${x.done?' done':''}${x.proj?' proj':''}" style="${tvars(x.type)};--i:${i}" data-ev="${esc(x.uid)}"${x.proj||x.done||x.src==='log'?'':` draggable="true" data-drag="${esc(x.uid)}"`}>
     <div class="et">${esc(x.title)}</div>
     <div class="em">${[x.company&&`<a href="#" data-cust="${esc(ckey(x.company))}" style="color:inherit;font-weight:600">${esc(x.company)}</a>`,x.site&&esc(x.site),x.contact&&('with '+esc(x.contact))].filter(Boolean).join(' · ')}</div>
     <div class="chips"><span class="chip ty">${ft[1]} ${esc(x.type)}</span>${x.cat&&x.cat!=='Done'&&x.cat!==x.type?`<span class="chip">${esc(x.cat)}</span>`:''}${x.every?`<span class="chip">↻ ${esc(EVL[x.every]||('Every '+x.every+' days'))}</span>`:''}${od?`<span class="chip ov">${esc(rel(x.date))}</span>`:''}${x.proj?`<span class="chip">Repeats from ${esc(fmt(x.base))}</span>`:''}${x.src==='log'?'<span class="chip">Logged</span>':''}</div>
     ${x.notes?`<div class="em" style="margin-top:6px;color:var(--ink)">${esc(x.notes.slice(0,160))}${x.notes.length>160?'…':''}</div>`:''}
     ${x.src==='log'?'':`<div class="acts">${x.done||x.proj?'':`<button type="button" class="primary" data-evdone="${esc(x.uid)}">✓ Done</button>`}<button type="button" data-evedit="${esc(x.uid)}">${x.proj?'Edit series':x.done?'Open':'Edit'}</button>${(()=>{const st=tkStop({siteId:x.siteId,company:x.company});return st?`<a class="btn" href="${esc(gDir(st))}" target="_blank" rel="noopener" title="${esc(st.address||'Directions')}">Directions</a>`:''})()}</div>`}</div>`}
-function calDay(){const C=S.cal,d=C.sel,T=today(),dt=new Date(d+'T12:00'),l=calItems(d,d).sort((p,q)=>(p.done-q.done)||(!!p.proj-!!q.proj));
+function calDay(){let C=S.cal,d=C.sel,T=today(),dt=new Date(d+'T12:00'),l=calItems(d,d).sort((p,q)=>(p.done-q.done)||(!!p.proj-!!q.proj));
   const over=d===T?calItems('2000-01-01',addDays(-1)).filter(x=>!x.done&&!x.proj&&x.src!=='log'):[];let i=0;
+  const A=C.A||actIndex(C.rep),logs=l.filter(x=>x.src==='log');l=l.filter(x=>x.src!=='log');
+  const lk='cal:log',sums=actLists(A,d,'cal:')+(logs.length?`<details class="dsum lg" data-actk="${lk}"${S.actOpen.has(lk)?' open':''}><summary><b>${logs.length}</b> touch point${logs.length===1?'':'s'} logged</summary><div class="dl lgl">${logs.map(x=>evCard(x,0)).join('')}</div></details>`:'');
   const box=$('#calDay');box.innerHTML=`<div class="ahead"><div><h2>${esc(d===T?'Today':d===addDays(1)?'Tomorrow':dt.toLocaleDateString(undefined,{weekday:'long'}))}</h2><div class="asub">${esc(dt.toLocaleDateString(undefined,{weekday:d===T||d===addDays(1)?'long':undefined,month:'long',day:'numeric',year:'numeric'}))}</div></div><button type="button" class="small primary" data-caladd="${d}">+ Add</button></div>
+    ${sums?`<div class="dsums">${sums}</div>`:(d<=T?'<div class="dnone">No stops or new customers on this day.</div>':'')}
+    ${over.length||l.length?'<div class="agsec">Planned</div>':''}
     ${over.length?`<div class="agsec" style="color:#b42318">Overdue (${over.length})</div>${over.sort((p,q)=>p.date.localeCompare(q.date)).map(x=>evCard(x,i++)).join('')}`:''}
     ${over.length&&l.length?'<div class="agsec">Today</div>':''}
-    ${l.length?l.map(x=>evCard(x,i++)).join(''):`<div class="empty" style="padding:26px 6px"><b>Nothing planned</b>Tap + Add to plan a follow-up on this day.</div>`}`;
+    ${l.length?l.map(x=>evCard(x,i++)).join(''):`<div class="dnone">Nothing planned. Tap + Add to plan a follow-up on this day.</div>`}`;
   if(C.swap){box.classList.remove('swap');void box.offsetWidth;box.classList.add('swap');C.swap=false}else box.classList.remove('swap')}
+function calPlace(){const g=$('#calGrid'),cd=$('#calDay');if(!g||!cd)return;const stacked=window.innerWidth<1100;
+  if(!stacked){if(cd.parentElement!==$('.calwrap'))$('.calwrap').appendChild(cd);return}
+  const cells=[...g.querySelectorAll('.cday')],i=cells.findIndex(c=>c.dataset.day===S.cal.sel);if(i<0){if(cd.parentElement===g)$('.calwrap').appendChild(cd);return}
+  const after=cells[Math.min(cells.length-1,Math.floor(i/7)*7+6)];if(after.nextSibling!==cd)after.after(cd)}
+addEventListener('resize',()=>{if(S.view==='calendar'&&S.cal)calPlace()});
 function calFind(uid){const base=uid.split('@')[0];const C=S.cal;const all=calItems('2000-01-01','2100-12-31');return all.find(x=>x.uid===base)||null}
 function calGo(dir){const C=S.cal;C.m+=dir;if(C.m<0){C.m=11;C.y--}if(C.m>11){C.m=0;C.y++}C.anim=dir<0?'prev':'next';rCal()}
 $('#calPrev').onclick=()=>calGo(-1);$('#calNext').onclick=()=>calGo(1);
@@ -3366,11 +3453,13 @@ $('#calToday').onclick=()=>{const d=new Date(),C=S.cal;const dir=(d.getFullYear(
 $('#calAdd').onclick=()=>openFu(null,S.cal.sel);
 $('#calSrc').onclick=e=>{const b=e.target.closest('[data-csrc]');if(!b)return;S.cal.src=b.dataset.csrc;S.cal.swap=true;rCal()};
 $('#calRep').onchange=()=>{S.cal.rep=$('#calRep').value;S.cal.swap=true;rCal()};$('#calDone').onchange=()=>{S.cal.done=$('#calDone').checked;S.cal.swap=true;rCal()};
-const pickDay=d=>{const C=S.cal;if(!d)return;if(d===C.sel&&window.innerWidth<1100){$('#calDay').scrollIntoView({behavior:'smooth',block:'start'});return}C.sel=d;C.swap=true;const dt=new Date(d+'T12:00');if(dt.getMonth()!==C.m||dt.getFullYear()!==C.y){const dir=dt<new Date(C.y,C.m,1)?-1:1;C.y=dt.getFullYear();C.m=dt.getMonth();C.anim=dir<0?'prev':'next';rCal()}else{$$('#calGrid .cday.sel').forEach(x=>x.classList.remove('sel'));$(`#calGrid [data-day="${d}"]`)?.classList.add('sel');calDay()}};
-$('#calGrid').addEventListener('click',e=>{const p=e.target.closest('.cpill');const c=e.target.closest('[data-day]');if(!c)return;pickDay(c.dataset.day);if(p&&window.innerWidth>=640){const it=calFind(p.dataset.drag||'');if(it)openFu(it)}});
-$('#calGrid').addEventListener('keydown',e=>{const c=e.target.closest('[data-day]');if(!c)return;const k={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(e.key==='Enter'||e.key===' '){e.preventDefault();pickDay(c.dataset.day)}else if(k){e.preventDefault();const d=addDays(k,c.dataset.day);pickDay(d);$(`#calGrid [data-day="${d}"]`)?.focus()}});
-let swX=null;$('#calGrid').addEventListener('touchstart',e=>{swX=e.touches[0].clientX},{passive:true});$('#calGrid').addEventListener('touchend',e=>{if(swX==null)return;const dx=e.changedTouches[0].clientX-swX;swX=null;if(Math.abs(dx)>60)calGo(dx<0?1:-1)},{passive:true});
+const pickDay=d=>{const C=S.cal;if(!d)return;if(d===C.sel&&window.innerWidth<1100){$('#calDay').scrollIntoView({behavior:'smooth',block:'nearest'});return}C.sel=d;C.swap=true;const dt=new Date(d+'T12:00');if(dt.getMonth()!==C.m||dt.getFullYear()!==C.y){const dir=dt<new Date(C.y,C.m,1)?-1:1;C.y=dt.getFullYear();C.m=dt.getMonth();C.anim=dir<0?'prev':'next';rCal()}else{$$('#calGrid .cday.sel').forEach(x=>x.classList.remove('sel'));$(`#calGrid [data-day="${d}"]`)?.classList.add('sel');calPlace();calDay();if(window.innerWidth<1100)requestAnimationFrame(()=>$('#calDay').scrollIntoView({behavior:'smooth',block:'nearest'}))}};
+$('#calGrid').addEventListener('click',e=>{if(e.target.closest('#calDay'))return;const c=e.target.closest('[data-day]');if(!c)return;pickDay(c.dataset.day)});
+$('#calGrid').addEventListener('keydown',e=>{if(e.target.closest('#calDay'))return;const c=e.target.closest('[data-day]');if(!c)return;const k={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(e.key==='Enter'||e.key===' '){e.preventDefault();pickDay(c.dataset.day)}else if(k){e.preventDefault();const d=addDays(k,c.dataset.day);pickDay(d);$(`#calGrid [data-day="${d}"]`)?.focus()}});
+let swX=null;$('#calGrid').addEventListener('touchstart',e=>{swX=e.target.closest('#calDay')?null:e.touches[0].clientX},{passive:true});$('#calGrid').addEventListener('touchend',e=>{if(swX==null)return;const dx=e.changedTouches[0].clientX-swX;swX=null;if(Math.abs(dx)>60)calGo(dx<0?1:-1)},{passive:true});
 // drag to reschedule
+$('#calDay').addEventListener('dragstart',e=>{const p=e.target.closest('[data-drag]');if(!p||e.defaultPrevented)return;e.dataTransfer.setData('text/plain',p.dataset.drag);e.dataTransfer.effectAllowed='move';p.classList.add('dragging');e.stopPropagation()});
+$('#calDay').addEventListener('dragend',e=>{e.target.closest?.('[data-drag]')?.classList.remove('dragging');$$('#calGrid .drop').forEach(x=>x.classList.remove('drop'))});
 $('#calGrid').addEventListener('dragstart',e=>{const p=e.target.closest('[data-drag]');if(!p)return;e.dataTransfer.setData('text/plain',p.dataset.drag);e.dataTransfer.effectAllowed='move';p.classList.add('dragging')});
 $('#calGrid').addEventListener('dragend',e=>{e.target.closest?.('.cpill')?.classList.remove('dragging');$$('#calGrid .drop').forEach(x=>x.classList.remove('drop'))});
 $('#calGrid').addEventListener('dragover',e=>{const c=e.target.closest('[data-day]');if(!c)return;e.preventDefault();$$('#calGrid .drop').forEach(x=>x!==c&&x.classList.remove('drop'));c.classList.add('drop')});
@@ -4578,6 +4667,16 @@ const timer=null;
 :where(html.glass) .donebox{border-radius:12px}
 :where(html.glass.gdark) .donebox{background:rgba(88,192,114,0.20)}
 @media (max-width:640px){:where(html.glass) .cday{border-radius:10px}}
+:where(html.glass.gdark) .cs.st{background:rgba(88,192,114,0.20);color:#acebc5}
+:where(html.glass.gdark) .cs.nc{background:rgba(48,115,232,0.20);color:#7897ed}
+:where(html.glass.gdark) .cs.pl{background:rgba(255,255,255,0.091);color:#d9dee3}
+:where(html.glass.gdark) .cs.pl.over{background:rgba(232,62,48,0.20);color:#ee7f77}
+:where(html.glass.gdark) .calgrid>#calDay{border:1.5px solid rgba(255,255,255,.3)}
+:where(html.glass) .dsum{border-radius:10px}
+:where(html.glass.gdark) .dsum{background:rgba(255,255,255,0.096)}
+:where(html.glass.gdark) .dsum.st>summary b{color:#7feaa7}
+:where(html.glass.gdark) .dsum.nc>summary b{color:#7897ed}
+:where(html.glass.gdark) .actcard>summary .ax{color:var(--accInk,#f4a171)}
 :where(html.glass.gdark) .tasks .tick{border:2px solid rgba(255,255,255,.3)}
 :where(html.glass) .tl2 li.tpedit{border-radius:10px}
 :where(html.glass.gdark) .tl2 li.tpedit{background:rgba(255,255,255,0.104);border:1.5px solid rgba(255,255,255,.3)}
@@ -5144,7 +5243,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261210040036";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215012613";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
