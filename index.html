@@ -2856,6 +2856,13 @@ map.on('dragstart',()=>{if(LOC.on&&LOC.follow){LOC.follow=false;locBtnState()}})
 document.addEventListener('visibilitychange',()=>{if(!LOC.on)return;if(document.hidden){if(LOC.watch!=null)navigator.geolocation.clearWatch(LOC.watch);LOC.watch=null}else if(LOC.watch==null){LOC.watch=navigator.geolocation.watchPosition(locGot,locErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}});
 map.on('popupopen',e=>e.popup.getElement().querySelectorAll('[data-pedit]').forEach(a=>a.onclick=ev=>{ev.preventDefault();openSite(a.dataset.pedit)}));
 
+/* Due today: open the Map tab and pop open that site's pin */
+function tdMap(id){const s=S.stops.find(x=>x.id===id);if(!s)return;const p=hasPin(s)?s:(siteOf(s)||[]).find(hasPin);
+  if(!p){toast('This site has no map pin yet. Opening the site instead.');openSite(id);return}
+  fitted=true;show('map');setTimeout(()=>{map.invalidateSize();map.setView([+p.lat,+p.lng],Math.max(map.getZoom(),15),{animate:false});const mk=markers[p.id]||markers[s.id];
+    if(mk&&pinLayer.hasLayer(mk))mk.openPopup();
+    else{const m=(siteOf(p)||[p]).filter(hasPin);L.popup({maxHeight:320}).setLatLng([+p.lat,+p.lng]).setContent(sitePopupHtml(m.length?m:[p])).openOn(map);toast('This site is hidden by your map filters, so it’s shown on its own.')}},120)}
+
 /* ---------- filters ---------- */
 function fillStatus(sel,extra){const v=sel.value;sel.innerHTML='<option value="">All statuses</option>'+(extra?'<option value="overdue">Follow-up overdue</option><option value="missing">Missing address or pin</option><option value="attn">🚩 Needs attention</option><option value="gaps">⚠ Missing lots of info</option>':'')+Object.entries(STL).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');sel.value=v}
 fillStatus($('#fStatus'),true);fillStatus($('#mStatus'),true);
@@ -2884,7 +2891,7 @@ function rToday(){try{rAct()}catch(err){console.error(err)}if(!S.tsecDone){S.tse
   if(!S.loaded){$('#todayList').innerHTML='<div class="empty"><b>Loading…</b></div>';return}
   const grp=(title,list,sel)=>list.length?`<details class="tsec" data-tsec="${title}"${tsecOpen(title)?' open':''}><summary class="grouphead">${title}<span class="tcnt">${list.length} site${list.length>1?'s':''}</span></summary>`+list.sort((a,b)=>(a.nextFollow||'').localeCompare(b.nextFollow||'')).map(s=>`<div class="todo">
     <input type="checkbox" data-route="${esc(s.id)}" ${S.route.has(s.id)?'checked':''} aria-label="Add ${esc(s.company)} to route">
-    <div><div class="co" data-open="${esc(s.id)}">${esc(s.company)}</div><div class="muted" style="font-size:13.5px">${esc(s.address||'No address yet')}</div>
+    <div><div class="co" ${title==='Due today'?`data-tdmap="${esc(s.id)}" title="Show on map"`:`data-open="${esc(s.id)}"`}>${esc(s.company)}</div><div class="muted"${title==='Due today'?` data-tdmap="${esc(s.id)}" style="font-size:13.5px;cursor:pointer"`:' style="font-size:13.5px"'}>${esc(s.address||'No address yet')}</div>
       <div class="row" style="margin-top:4px">${repChip(s.rep)}${s.contactName?`<span class="muted" style="font-size:13px">${esc(s.contactName)}</span>`:''}${(s.tags||[]).map(tagHtml).join('')}${gapBadge(s)}${missing(s)?flags(s):''}</div></div>
     <div class="due"><b class="${overdue(s)?'over':''}">${esc(rel(s.nextFollow))}</b><br><span class="muted">Last ${esc(fmt(s.lastTouch)||'none')}</span><br><a class="btn small" style="margin-top:6px" href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a></div>
     <div class="ql">${quickBtns(s.id)}</div></div>`).join('')+'</details>':'';
@@ -3896,6 +3903,7 @@ document.addEventListener('change',e=>{const id=e.target.dataset?.route;if(!id)r
 document.addEventListener('click',async e=>{const T=e.target;
   if(T.closest('[data-noopen]')||T.closest('.inl'))return;
   const o=T.closest('[data-open]');if(o){openSite(o.dataset.open);return}
+  {const tm=T.closest('[data-tdmap]');if(tm){e.preventDefault();tdMap(tm.dataset.tdmap);return}}
   const f=T.closest('[data-focus]');if(f){const s=S.stops.find(x=>x.id===f.dataset.focus);if(s&&hasPin(s)){map.setView([+s.lat,+s.lng],Math.max(map.getZoom(),13));markers[s.id]?.openPopup()}else openEd(f.dataset.focus);return}
   const q=T.closest('[data-ql]');if(q){quickLog(q.dataset.ql,q.dataset.k);return}
   const dl=T.closest('[data-deal]');if(dl&&!T.closest('[data-stage]')){openDeal(dl.dataset.deal);return}
@@ -5487,7 +5495,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215170054";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215170756";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
