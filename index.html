@@ -3771,14 +3771,14 @@ try{if(localStorage.getItem('stopin.mtools')){$('#mtoolsBox').hidden=false;$('#m
 var MST={hide:new Set(),only:new Set()};
 var MST_X=[['overdue','Follow-up overdue',s=>overdue(s)],['attn','🚩 Needs attention',s=>isAttn(s)],['missing','Missing address or pin',s=>missing(s)],['gaps','⚠ Missing lots of info',s=>bigGap(s)]];
 try{const v=JSON.parse(localStorage.getItem('stopin.mstat')||'null');if(v){MST.hide=new Set(v.hide||[]);MST.only=new Set(v.only||[])}}catch{}
-function mStatOk(s,statusOnly){if(!MST||!MST_X)return true;if(MST.hide.has(s.status||'Active'))return false;if(statusOnly)return true;for(const [k,,f] of MST_X)if(MST.only.has(k)&&!f(s))return false;return true}
+function mStatOk(s){if(!MST||!MST_X)return true;if(!MST.hide.has(s.status||'Active'))return true;for(const [k,,f] of MST_X)if(MST.only.has(k)&&f(s))return true;return false}
 function mStatDraw(){const keys=Object.keys(STL),shown=keys.filter(k=>!MST.hide.has(k));
-  $('#mStatSum').textContent=(shown.length===keys.length?'All statuses':shown.length?shown.length===1?STL[shown[0]]:shown.length+' of '+keys.length+' statuses':'No statuses')+(MST.only.size?' · '+MST.only.size+' more filter'+(MST.only.size>1?'s':''):'');
-  $('#mStatBox').innerHTML=`<div class="mh">Show these<span><button type="button" data-mstall="1">All</button> · <button type="button" data-mstnone="1">None</button></span></div>${keys.map(k=>`<label><input type="checkbox" data-mst="${esc(k)}" ${MST.hide.has(k)?'':'checked'}>${esc(STL[k])}</label>`).join('')}<hr><div class="mh">Only sites that are</div>${MST_X.map(([k,l])=>`<label><input type="checkbox" data-mstx="${k}" ${MST.only.has(k)?'checked':''}>${esc(l)}</label>`).join('')}`}
+  {const sp=shown.length===keys.length?'All statuses':shown.length?shown.length===1?STL[shown[0]]:shown.length+' of '+keys.length+' statuses':'',xs=MST_X.filter(([k])=>MST.only.has(k)).map(([,l])=>l);$('#mStatSum').textContent=sp&&xs.length?sp+' + '+xs.length+' more':sp||(xs.length?xs.join(' + '):'Nothing shown')}
+  $('#mStatBox').innerHTML=`<div class="mh">Show these<span><button type="button" data-mstall="1">All</button> · <button type="button" data-mstnone="1">None</button></span></div>${keys.map(k=>`<label><input type="checkbox" data-mst="${esc(k)}" ${MST.hide.has(k)?'':'checked'}>${esc(STL[k])}</label>`).join('')}<hr><div class="mh">Also show sites that are</div>${MST_X.map(([k,l])=>`<label><input type="checkbox" data-mstx="${k}" ${MST.only.has(k)?'checked':''}>${esc(l)}</label>`).join('')}`}
 const mStatSave=()=>{try{localStorage.setItem('stopin.mstat',JSON.stringify({hide:[...MST.hide],only:[...MST.only]}))}catch{}mStatDraw();render()};
 $('#mStatBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.mst){t.checked?MST.hide.delete(t.dataset.mst):MST.hide.add(t.dataset.mst)}else if(t.dataset.mstx){t.checked?MST.only.add(t.dataset.mstx):MST.only.delete(t.dataset.mstx)}else return;mStatSave()});
 $('#mStatBox').addEventListener('click',e=>{if(e.target.closest('[data-mstall]')){MST.hide.clear();mStatSave()}else if(e.target.closest('[data-mstnone]')){Object.keys(STL).forEach(k=>MST.hide.add(k));mStatSave()}});
-document.addEventListener('click',e=>{const d=$('#mStatDD');if(d.open&&!d.contains(e.target))d.open=false});
+document.addEventListener('click',e=>{const d=$('#mStatDD');if(d.open&&e.target.isConnected&&!d.contains(e.target))d.open=false});
 mStatDraw();
 
 /* map site list: header + collapse (closed by default) */
@@ -3791,7 +3791,7 @@ try{const v=JSON.parse(localStorage.getItem('stopin.plan')||'null');if(v&&v.date
 const planSave=()=>{try{localStorage.setItem('stopin.plan',JSON.stringify({date:today(),ids:PLAN.picked?[...PLAN.picked]:null,n:PLAN.n}))}catch{}};
 const PLAN_MAX=10;
 function planCands(){const rp=$('#mRep').value,t=today(),wk=addDays(7),seen=new Set(),out=[];
-  for(const s of S.stops){if(!isOpen(s)||!hasPin(s)||!match(s,'',rp,'')||!mStatOk(s,1))continue;const m=siteOf(s),k=m[0].id;if(seen.has(k))continue;seen.add(k);
+  for(const s of S.stops){if(!isOpen(s)||!hasPin(s)||!match(s,'',rp,'')||!mStatOk(s))continue;const m=siteOf(s),k=m[0].id;if(seen.has(k))continue;seen.add(k);
     const open=m.filter(isOpen),due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',att=m.some(isAttn);
     if(!att&&!(due&&due<=wk))continue;const pin=open.find(hasPin)||s;
     const od=due&&due<t?days(t,due):0,b=od?0:due===t?1:att?2:3;
@@ -5413,7 +5413,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215020522";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215020926";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
