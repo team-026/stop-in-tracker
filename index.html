@@ -427,6 +427,14 @@
 .pdpin{width:28px!important;height:28px!important;margin:-14px 0 0 -14px!important;border-radius:50%;background:#1c7ed6;color:#fff;font:700 14px/24px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45)}
 .pdpin.me{background:#fff;color:#1c7ed6;border-color:#1c7ed6;font-size:11px}
 #planBtn[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px}
+</style><style>/* map declutter */
+.mbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.mbar button{min-height:40px}
+#mtoolsBtn[aria-expanded=true]{outline:2px solid var(--acc);outline-offset:2px}
+#legend{gap:4px 14px;margin-top:8px;font-size:12.5px}
+#legend .lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#legend .lg i{width:11px;height:11px;border-radius:50%;display:inline-block}
+@media(max-width:1100px){#map{height:62vh}}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2141,13 +2149,14 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
   <!-- MAP -->
   <section class="wrap" data-v="map" hidden>
     <div class="filters"><input id="mq" type="search" placeholder="Search sites" aria-label="Search sites"><select id="mRep" aria-label="Rep"></select><select id="mStatus" aria-label="Status"></select></div>
-    <div class="card pad" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><span style="font-size:13.5px"><b>Want streets and satellite?</b> Download your sites for Google My Maps (free).</span><span class="row"><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details style="font-size:13px"><summary style="cursor:pointer;color:var(--accInk);font-weight:600">How</summary><ol style="margin:8px 0 0;padding-left:18px;max-width:420px">
+    <div class="mbar"><button type="button" id="planBtn" class="primary">🗓 Plan my day</button><button type="button" id="mtoolsBtn" aria-expanded="false" aria-controls="mtoolsBox">🧰 Map tools<span class="muted" style="font-weight:500"> · search, drop pins, My Maps</span></button></div>
+    <div id="mtoolsBox" hidden><div class="card pad" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><span style="font-size:13.5px"><b>Want streets and satellite?</b> Download your sites for Google My Maps (free).</span><span class="row"><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details style="font-size:13px"><summary style="cursor:pointer;color:var(--accInk);font-weight:600">How</summary><ol style="margin:8px 0 0;padding-left:18px;max-width:420px">
 <li>Go to google.com/mymaps and tap <b>Create a new map</b>.</li><li>In the first layer tap <b>Import</b> and choose the downloaded file.</li><li>Pick <b>Location</b> as the column for the pin and <b>Company</b> as the title.</li><li>Set <b>Base map</b> to <b>Satellite</b>. Use <b>Style</b> to colour pins by Rep or Status.</li><li>To update later, delete the layer and import a fresh download.</li></ol></details></span></div>
     <div class="card pad mtools">
       <div class="acwrap" style="flex:1;min-width:220px"><input id="mapSearch" type="search" autocomplete="off" placeholder="Search an address to drop a pin, e.g. 51 Guelph St, Georgetown" aria-label="Search an address"><div id="mapSearchRes" class="acbox" hidden></div></div>
-      <button type="button" id="planBtn" class="primary">🗓 Plan my day</button><button type="button" id="dropMode" aria-pressed="false">📍 Tap map to drop pins: Off</button>
+      <button type="button" id="dropMode" aria-pressed="false">📍 Tap map to drop pins: Off</button>
       <div class="hint" id="mapSearchMsg" style="width:100%;margin:0"></div>
-    </div>
+    </div></div>
     <div class="mapwrap">
       <div><div class="check" id="mapErr" hidden style="margin-bottom:8px"></div><div id="map" role="region" aria-label="Map of job sites"></div><div class="legend" id="legend"></div></div>
       <div class="card maplist" id="mapList"></div><div class="card maplist" id="planDay" hidden></div>
@@ -2720,7 +2729,7 @@ $('#nBody').addEventListener('click',async e=>{const b=e.target.closest('[data-n
   setTimeout(()=>$('#k-title').focus(),40);toast('Check the to-do, then tap Save to-do')});
 
 /* ---------- views ---------- */
-const VIEWS={today:['Today','Follow-ups due and your drive list'],calendar:['Calendar','Your follow-up schedule. Tap a day, drag to reschedule'],notes:['Notes','Write a note. It saves itself into a tab across the top'],tasks:['To-do','Everything you’ve been asked to do, coloured by how soon it’s due'],map:['Map','Every job site, coloured by Stephensons rep'],sites:['Sites','All job sites and stop-ins'],customers:['Customers','A full profile for every customer'],deals:['Deals','Rental opportunities by stage'],competitors:['Competitors','Who supplies equipment on the sites you visit'],reports:['Reports','Activity, pipeline and weekly rep digests'],profile:['My profile','Your name and contact details'],reps:['Stephensons team','Employees, reps and contacts. Only TSC, KAM, SAM and SAE can be assigned to accounts.']};
+const VIEWS={today:['Today','Follow-ups due and your drive list'],calendar:['Calendar','Your follow-up schedule. Tap a day, drag to reschedule'],notes:['Notes','Write a note. It saves itself into a tab across the top'],tasks:['To-do','Everything you’ve been asked to do, coloured by how soon it’s due'],map:['Map','Every job site, coloured by how soon it’s due'],sites:['Sites','All job sites and stop-ins'],customers:['Customers','A full profile for every customer'],deals:['Deals','Rental opportunities by stage'],competitors:['Competitors','Who supplies equipment on the sites you visit'],reports:['Reports','Activity, pipeline and weekly rep digests'],profile:['My profile','Your name and contact details'],reps:['Stephensons team','Employees, reps and contacts. Only TSC, KAM, SAM and SAE can be assigned to accounts.']};
 function show(v){if(!VIEWS[v])v='today';
   {const pv=S.view;if(pv&&pv!==v){/* leaving a tab: collapse its open sections (keep customers with unsaved typing open) */
     if(pv==='customers'){const keepK=new Set([...$$('#custs form[data-dirty]')].map(f=>f.closest('details')?.dataset.ckey).filter(Boolean));[...S.openC].forEach(k=>{if(!keepK.has(k))S.openC.delete(k)})}
@@ -2740,8 +2749,10 @@ function drawTowns(){townLayer.clearLayers();if(!noTiles||map.getZoom()<8||!town
     L.marker([lat,lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'town',html:'<i></i>'+esc(name),iconSize:null,iconAnchor:[2,7]})}).addTo(townLayer);if(++n>=160)break}}
 map.on('moveend',drawTowns);map.on('zoomend',()=>$('#map').classList.toggle('close',map.getZoom()>=9));
 const pinLayer=L.layerGroup().addTo(map);const markers={};
-function pinIcon(s){const c=repColor(s.rep),o=overdue(s),lead=['Upcoming','Watching'].includes(s.status);
-  return L.divIcon({className:'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:`<svg width="26" height="36" viewBox="0 0 26 36"><path d="M13 35C13 35 2 21.5 2 13a11 11 0 0 1 22 0c0 8.5-11 22-11 22z" fill="${lead?'#fff':c}" stroke="${o?'#c92a2a':lead?c:'#fff'}" stroke-width="${o||lead?3:2}"/><circle cx="13" cy="13" r="4.2" fill="${lead?c:'#fff'}"/></svg>`})}
+const URG={od:['#e03131','Overdue'],wk:['#f59f00','Due this week'],ok:['#2f9e44','Due later'],no:['#868e96','No date set']};
+function siteUrg(m){const open=m.filter(isOpen);const due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'';if(!due)return 'no';const t=today();return due<t?'od':due<=addDays(7)?'wk':'ok'}
+function pinIcon(s,m){const c=URG[siteUrg(m||[s])][0],lead=['Upcoming','Watching'].includes(s.status);
+  return L.divIcon({className:'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:`<svg width="26" height="36" viewBox="0 0 26 36"><path d="M13 35C13 35 2 21.5 2 13a11 11 0 0 1 22 0c0 8.5-11 22-11 22z" fill="${lead?'#fff':c}" stroke="${lead?c:'#fff'}" stroke-width="${lead?3:2}"/><circle cx="13" cy="13" r="4.2" fill="${lead?c:'#fff'}"/></svg>`})}
 function popupHtml(s){return `${isAttn(s)?'<div class="attnb" style="margin-bottom:4px">🚩 Needs attention</div>':''}<b style="font-size:14.5px">${esc(s.company||'Untitled')}</b>${roleBadge(s)}<br>${esc(s.address)}<br>${repChip(s.rep)} · <span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><br>
   ${rentsTxt(s)?'Rentals: '+esc(rentsTxt(s))+'<br>':''}${s.contactName?esc(s.contactName)+(s.contactPhone?' · '+esc(fmtPhone(s.contactPhone)):'')+'<br>':''}
   Last ${esc(fmt(s.lastTouch)||'none')} · <span class="${overdue(s)?'over':''}">Next ${esc(fmt(s.nextFollow)||'not set')}</span><br>
@@ -2858,12 +2869,12 @@ function mapErr(what,err){const n=$('#mapErr');if(n){n.hidden=false;n.textConten
 function rMap(){const me=$('#mapErr');if(me)me.hidden=true;
   repOpts($('#mRep'),'<option value="">All reps</option><option value="__none">No rep yet</option>',$('#mRep').value);
   const q=$('#mq').value.trim().toLowerCase(),list=sorted(S.stops.filter(s=>match(s,q,$('#mRep').value,$('#mStatus').value)));
-  const reps=repNames();$('#legend').innerHTML=reps.map(repChip).join('')+repChip('')+'<span class="chip muted" style="font-weight:500">Hollow pin = to visit or watching · red outline = overdue</span><span class="chip" style="font-weight:600">🚩 Pulsing pin = needs attention</span>';
+  $('#legend').innerHTML=Object.values(URG).map(([c,t])=>`<span class="lg"><i style="background:${c}"></i>${t}</span>`).join('')+'<span class="lg muted">Hollow = to visit / watching</span><span class="lg">🚩 Needs attention</span>';
   $('#mapList').innerHTML=list.length?list.map(s=>`<div class="mapcard${S.route.has(s.id)?' sel':''}"><input type="checkbox" data-route="${esc(s.id)}" ${S.route.has(s.id)?'checked':''} aria-label="Add ${esc(s.company)} to route">
     <div><div style="font-weight:600;cursor:pointer" data-focus="${esc(s.id)}">${esc(s.company)}</div><div class="muted" style="font-size:13px">${esc(s.address||'No address yet')}</div>
     <div class="row" style="margin-top:4px">${repChip(s.rep)}<span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><span class="${overdue(s)?'over':'muted'}" style="font-size:12.5px">Next ${esc(fmt(s.nextFollow)||'not set')}</span>${gapBadge(s)}${missing(s)?flags(s):''}</div></div></div>`).join(''):'<div class="empty"><b>No sites match</b></div>';
   try{pinLayer.clearLayers();const placed=new Set();list.filter(hasPin).forEach(s=>{if(placed.has(s.id))return;const m=(grpOf(s)||[s]).filter(x=>hasPin(x)&&list.includes(x)&&!placed.has(x.id)&&distM(s,x)<35);if(!m.includes(s))m.unshift(s);const lead=m.find(x=>x.isGC)||m[0];m.forEach(x=>placed.add(x.id));
-    let ic=pinIcon(lead);const att=m.some(isAttn);if(att)ic=L.divIcon({className:'pin attnpin attnonly',iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-14],html:'<span class="attnring"></span><span class="attnflag">🚩</span>'+(m.length>1?`<span class="pincount">${m.length}</span>`:'')});else if(m.length>1){ic=L.divIcon({className:att?'pin attnpin':'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
+    let ic=pinIcon(lead,m);const att=m.some(isAttn);if(att)ic=L.divIcon({className:'pin attnpin attnonly',iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-14],html:'<span class="attnring"></span><span class="attnflag">🚩</span>'+(m.length>1?`<span class="pincount">${m.length}</span>`:'')});else if(m.length>1){ic=L.divIcon({className:att?'pin attnpin':'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
     const html=sitePopupHtml(m);
     const mk=L.marker([+lead.lat,+lead.lng],{icon:ic,zIndexOffset:att?1000:0,title:m.map(x=>x.company).join(', ')}).bindPopup(html,{maxHeight:320}).addTo(pinLayer);m.forEach(x=>markers[x.id]=mk)})}catch(err){console.error(err);mapErr('pins',err)}
   try{fitOnce()}catch(err){console.error(err);fitted=false;mapErr('zoom',err)}
@@ -3729,6 +3740,9 @@ function renderTray(){const ids=[...S.route].filter(id=>S.stops.some(s=>s.id===i
   const use=ids.map(id=>S.stops.find(s=>s.id===id)).slice(0,10),dest=use[use.length-1],wp=use.slice(0,-1).map(s=>encodeURIComponent(placeOf(s))).join('%7C');
   $('#trayTxt').textContent=`${ids.length} stop${ids.length>1?'s':''} in route${ids.length>10?' (first 10 used)':''}`;$('#trayGo').href=gDir(dest)+(wp?'&waypoints='+wp:'')}
 $('#trayClear').onclick=()=>{S.route.clear();render()};
+
+$('#mtoolsBtn').onclick=()=>{const b=$('#mtoolsBox'),o=b.hidden;b.hidden=!o;$('#mtoolsBtn').setAttribute('aria-expanded',o);try{localStorage.setItem('stopin.mtools',o?'1':'')}catch{}if(o)setTimeout(()=>$('#mapSearch')?.focus({preventScroll:true}),30);try{map.invalidateSize()}catch{}};
+try{if(localStorage.getItem('stopin.mtools')){$('#mtoolsBox').hidden=false;$('#mtoolsBtn').setAttribute('aria-expanded','true')}}catch{}
 /* ---------- plan my day ---------- */
 const PLAN={open:false,picked:null,start:null,startTxt:'',n:6,layer:L.layerGroup().addTo(map),more:false,asking:false};
 try{const v=JSON.parse(localStorage.getItem('stopin.plan')||'null');if(v&&v.date===today()){PLAN.picked=v.ids?new Set(v.ids):null;PLAN.n=v.n||6}}catch{}
@@ -5357,7 +5371,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215015444";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215015913";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
