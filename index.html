@@ -2785,7 +2785,7 @@ function sitePopupHtml(m){const all=grpOf(m[0])||m,lead=all.find(x=>x.isGC)||m[0
   if(!cn){const x=all.find(x=>x.contactName);if(x){cn=x.contactName;cp=x.contactPhone||'';cr=x.contactRoleFor===x.contactName?(x.contactRole||''):'';cc=all.length>1?x.company:''}}
   const more=(Array.isArray(siteVal(all,'siteMore'))?siteVal(all,'siteMore'):[]).filter(c=>c&&c.name).length,sub=[cr,cc].filter(Boolean).join(' · ');
   const con=cn?`<div class="ppcon"><b>${esc(cn)}</b>${cp?` · <a href="tel:${esc(String(cp).replace(/[^\d+]/g,''))}">${esc(fmtPhone(cp))}</a>`:''}${sub||more?`<div class="muted">${esc(sub)}${more?`${sub?' · ':''}+${more} more`:''}</div>`:''}</div>`:'<div class="ppcon muted">None yet</div>';
-  return `<div class="pp">${all.some(isAttn)?'<div class="attnb ppattn">🚩 Needs attention</div>':''}<div class="pphead">${esc(siteHead(all))}</div><div class="ppptype">${siteVal(all,'projType')?esc(siteVal(all,'projType')):'<span class="muted">Project type unknown</span>'}</div>
+  return `<div class="pp">${all.some(isAttn)?'<div class="attnb ppattn">🚩 Needs attention</div>':''}<div class="pphead">${esc(siteHead(all))}</div><div class="ppptype">${siteVal(all,'projType')?esc(siteVal(all,'projType')):'<span class="muted">Project type unknown</span>'}<span class="muted" style="font-size:.9em"> · Last touch ${(()=>{let d='';for(const x of all){if(x.lastTouch>d)d=x.lastTouch;for(const h of stopTouches(x))if(h.date>d)d=h.date}for(const v of (siteVal(all,'siteVisits')||[]))if(v.date>d)d=v.date;return d?esc(fmt(d)):'none'})()}</span></div>
   <div class="pplbl">Companies on site</div><div class="ppcos">${cos.join('')||'<span class="muted">None yet</span>'}</div>
   <div class="pplbl">Site contact</div>${con}
   <div class="ppbtns"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">Directions</a><a class="btn small ppopen" href="#" data-pedit="${esc(lead.id)}" data-tagdone="1">Open</a></div></div>`}
@@ -5413,7 +5413,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215020926";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215021131";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
