@@ -455,6 +455,20 @@ html.glass.gdark .mstatbox{background:#1d2631}
 #mapList{padding:0}
 .mlhead{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 14px;font-weight:700;font-size:15px;cursor:pointer;position:sticky;top:0;z-index:2;background:inherit;border-bottom:1px solid var(--line)}
 .mapwrap.listoff .mlhead{border-bottom:0}
+</style><style>/* pin fixes + compact popup */
+#map.zsmall .pin svg{transform:scale(.72);transform-origin:50% 100%}
+#map.zsmall .attnonly .attnflag svg{transform-origin:6px 26px}
+.attnonly .pincount{top:-10px;right:-10px}
+.leaflet-popup-content{margin:9px 12px}
+.pp{min-width:180px;max-width:250px}
+.pp .ppptype{margin-bottom:4px}
+.pp .ppcos{align-items:center;margin-top:2px}
+.pp .ppco{font-size:12px;padding:1px 7px}
+.ppil{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-right:2px}
+.ppconrow{display:flex;gap:6px;align-items:baseline;margin-top:4px}
+.ppconrow .ppcon{font-size:12.5px;min-width:0}
+.pp .ppbtns{margin-top:7px;gap:5px}
+.pp .ppbtns .btn{min-height:26px;padding:3px 8px;font-size:12px}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2767,11 +2781,11 @@ Promise.resolve(window.__TOWNS__).then(t=>{towns=t;drawTowns()}).catch(()=>{});
 function drawTowns(){townLayer.clearLayers();if(!noTiles||map.getZoom()<8||!towns.length)return;const b=map.getBounds(),used=new Set();let n=0;
   for(const [name,lat,lng] of towns){if(!b.contains([lat,lng]))continue;const pt=map.latLngToContainerPoint([lat,lng]),k=Math.floor(pt.x/110)+':'+Math.floor(pt.y/22);if(used.has(k))continue;used.add(k);
     L.marker([lat,lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'town',html:'<i></i>'+esc(name),iconSize:null,iconAnchor:[2,7]})}).addTo(townLayer);if(++n>=160)break}}
-map.on('moveend',drawTowns);map.on('zoomend',()=>$('#map').classList.toggle('close',map.getZoom()>=9));
+map.on('moveend',drawTowns);map.on('zoomend',()=>$('#map').classList.toggle('close',map.getZoom()>=9));map.on('zoomend',()=>$('#map').classList.toggle('zsmall',map.getZoom()<=11));
 const pinLayer=L.layerGroup().addTo(map);const markers={};
 const URG={od:['#e03131','Overdue'],wk:['#f59f00','Due this week'],ok:['#2f9e44','Due later'],no:['#868e96','No date set']};
 function siteUrg(m){const open=m.filter(isOpen);const due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'';if(!due)return 'no';const t=today();return due<t?'od':due<=addDays(7)?'wk':'ok'}
-const attnFlag=c=>`<span class="attnring" style="background:${c}73"></span><span class="attnflag"><svg width="26" height="28" viewBox="0 0 26 28" style="vertical-align:middle"><path d="M6 2v24" stroke="#333" stroke-width="2.6" stroke-linecap="round"/><path d="M7 3h15l-4 5.5 4 5.5H7z" fill="${c}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></span>`;
+const attnFlag=c=>`<span class="attnring" style="background:${c}73;left:-6px;top:14px"></span><span class="attnflag" style="left:0;top:0;width:auto;line-height:0;font-size:0"><svg width="26" height="28" viewBox="0 0 26 28" style="vertical-align:middle"><path d="M6 2v24" stroke="#333" stroke-width="2.6" stroke-linecap="round"/><path d="M7 3h15l-4 5.5 4 5.5H7z" fill="${c}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></span>`;
 function pinIcon(s,m){const c=URG[siteUrg(m||[s])][0],lead=['Upcoming','Watching'].includes(s.status);
   return L.divIcon({className:'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:`<svg width="26" height="36" viewBox="0 0 26 36"><path d="M13 35C13 35 2 21.5 2 13a11 11 0 0 1 22 0c0 8.5-11 22-11 22z" fill="${lead?'#fff':c}" stroke="${lead?c:'#fff'}" stroke-width="${lead?3:2}"/><circle cx="13" cy="13" r="4.2" fill="${lead?c:'#fff'}"/></svg>`})}
 function popupHtml(s){return `${isAttn(s)?'<div class="attnb" style="margin-bottom:4px">🚩 Needs attention</div>':''}<b style="font-size:14.5px">${esc(s.company||'Untitled')}</b>${roleBadge(s)}<br>${esc(s.address)}<br>${repChip(s.rep)} · <span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><br>
@@ -2786,8 +2800,8 @@ function sitePopupHtml(m){const all=grpOf(m[0])||m,lead=all.find(x=>x.isGC)||m[0
   const more=(Array.isArray(siteVal(all,'siteMore'))?siteVal(all,'siteMore'):[]).filter(c=>c&&c.name).length,sub=[cr,cc].filter(Boolean).join(' · ');
   const con=cn?`<div class="ppcon"><b>${esc(cn)}</b>${cp?` · <a href="tel:${esc(String(cp).replace(/[^\d+]/g,''))}">${esc(fmtPhone(cp))}</a>`:''}${sub||more?`<div class="muted">${esc(sub)}${more?`${sub?' · ':''}+${more} more`:''}</div>`:''}</div>`:'<div class="ppcon muted">None yet</div>';
   return `<div class="pp">${all.some(isAttn)?'<div class="attnb ppattn">🚩 Needs attention</div>':''}<div class="pphead">${esc(siteHead(all))}</div><div class="ppptype">${siteVal(all,'projType')?esc(siteVal(all,'projType')):'<span class="muted">Project type unknown</span>'}<span class="muted" style="font-size:.9em"> · Last touch ${(()=>{let d='';for(const x of all){if(x.lastTouch>d)d=x.lastTouch;for(const h of stopTouches(x))if(h.date>d)d=h.date}for(const v of (siteVal(all,'siteVisits')||[]))if(v.date>d)d=v.date;return d?esc(fmt(d)):'none'})()}</span></div>
-  <div class="pplbl">Companies on site</div><div class="ppcos">${cos.join('')||'<span class="muted">None yet</span>'}</div>
-  <div class="pplbl">Site contact</div>${con}
+  <div class="ppcos"><span class="ppil">On site</span>${cos.join('')||'<span class="muted">None yet</span>'}</div>
+  <div class="ppconrow"><span class="ppil">Contact</span>${con}</div>
   <div class="ppbtns"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">Directions</a><a class="btn small ppopen" href="#" data-pedit="${esc(lead.id)}" data-tagdone="1">Open</a></div></div>`}
 let fitted=false;
 function fitAll(){const pts=S.stops.filter(hasPin).map(s=>[+s.lat,+s.lng]).filter(([a,b])=>Number.isFinite(a)&&Number.isFinite(b));if(!pts.length)return false;map.invalidateSize();if(map.getSize().x<50||map.getSize().y<50)return false;map.fitBounds(pts,{padding:[40,40],maxZoom:13});return true}
@@ -2897,7 +2911,7 @@ function rMap(){const me=$('#mapErr');if(me)me.hidden=true;
     <div class="row" style="margin-top:4px"><span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><span class="${overdue(s)?'over':'muted'}" style="font-size:12.5px">Next ${esc(fmt(s.nextFollow)||'not set')}</span>${gapBadge(s)}${missing(s)?flags(s):''}</div></div></div>`).join(''):'<div class="empty"><b>No sites match</b></div>';
   {const op=mlOpen(),box=$('#mapList');box.innerHTML=`<button type="button" class="mlhead" data-mltog="1" aria-expanded="${op}"><span>Job sites <span class="muted" style="font-weight:500">(${list.length})</span></span><span class="muted" style="font-weight:500">${op?'Hide ▴':'Show ▾'}</span></button>`+(op?box.innerHTML:'');mlLayout()}
   try{pinLayer.clearLayers();const placed=new Set();list.filter(hasPin).forEach(s=>{if(placed.has(s.id))return;const m=(grpOf(s)||[s]).filter(x=>hasPin(x)&&list.includes(x)&&!placed.has(x.id)&&distM(s,x)<35);if(!m.includes(s))m.unshift(s);const lead=m.find(x=>x.isGC)||m[0];m.forEach(x=>placed.add(x.id));
-    let ic=pinIcon(lead,m);const att=m.some(isAttn);if(att)ic=L.divIcon({className:'pin attnpin attnonly',iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-14],html:attnFlag(URG[siteUrg(m)][0])+(m.length>1?`<span class="pincount">${m.length}</span>`:'')});else if(m.length>1){ic=L.divIcon({className:att?'pin attnpin':'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
+    let ic=pinIcon(lead,m);const att=m.some(isAttn);if(att)ic=L.divIcon({className:'pin attnpin attnonly',iconSize:[26,28],iconAnchor:[6,26],popupAnchor:[4,-24],html:attnFlag(URG[siteUrg(m)][0])+(m.length>1?`<span class="pincount">${m.length}</span>`:'')});else if(m.length>1){ic=L.divIcon({className:att?'pin attnpin':'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
     const html=sitePopupHtml(m);
     const mk=L.marker([+lead.lat,+lead.lng],{icon:ic,zIndexOffset:att?1000:0,title:m.map(x=>x.company).join(', ')}).bindPopup(html,{maxHeight:320}).addTo(pinLayer);m.forEach(x=>markers[x.id]=mk)})}catch(err){console.error(err);mapErr('pins',err)}
   try{fitOnce()}catch(err){console.error(err);fitted=false;mapErr('zoom',err)}
@@ -5413,7 +5427,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215021131";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215021737";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
