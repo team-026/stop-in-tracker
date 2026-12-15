@@ -3333,7 +3333,7 @@ async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim
   if(qm.length)d.siteMore=qm.map(({neu,...c})=>c);
   if(qcon){Object.assign(d,{siteCon:qcon.name,siteConPhone:qcon.phone||'',siteConEmail:qcon.email||'',siteConRole:qcon.role||'',siteConCo:qcon.co||''},qc(company));if(d.contactName&&!d.history.length)d.check=d.check.replace(/,? ?site contact/,'')}
   if(tp)d.check=d.check.replace(/^Quick add:/,'New stop:');
-  const qsm=qSiteMates(d),qsn=note?qSiteNote(qsm,note):null;if(qsn!=null)d.siteNotes=qsn;
+  const qsm=qSiteMates(d),qsn=note?qSiteNote(qsm,note):null;if(qsn!=null)d.siteNotes=qsn;if(note)d.qnSite=T;
   try{const ref=S.db.collection('stops').doc();id=ref.id||'';if(tp)qTpApply(d,tp,id);await ref.set(d);
     for(const sn of subs){const sc=customers().find(x=>x.key===ckey(sn));const e={...d,company:sn,isGC:false,rep:sc?.rep||'',notes:'',check:(tp?'New stop':'Quick add')+': fill in site contact, rentals later',history:[],pastContacts:[],tags:[],photos:[],...qc(sn)};if(e.contactName)e.check=(tp?'New stop':'Quick add')+': fill in rentals later';delete e.isGC;delete e.lastTouch;delete e.nextFollow;await S.db.collection('stops').doc().set(e)}}catch{m.textContent='Couldn’t save. Check your signal and try again.';m.hidden=false;b.disabled=false;b.textContent=bt;return}
   if(qsn!=null)for(const x of qsm)if(String(x.siteNotes||'')!==qsn)try{await S.db.collection('stops').doc(x.id).update({siteNotes:qsn,updatedAt:now})}catch{}
@@ -3344,6 +3344,19 @@ async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim
   if(again||askH){['#q-address','#q-company','#q-note','#q-pin','#q-phase'].forEach(x=>{$(x).value='';$(x).dataset.auto=''});qSubReset();qConReset();if(tp)qTpReset(true);$('#q-attn').checked=false;$('#qLocMsg').textContent='';$('#qsDone').hidden=false;$('#qsDone').textContent=`✓ ${S.qsCount} site${S.qsCount>1?'s':''} saved.`+(again?' Add the next one.':'');if(askH)$('#qConAsk').scrollIntoView({block:'nearest'});else $('#q-address').focus()}else $('#qsDrawer').hidden=true;
   if(qp&&!addr&&S.mcp&&id){reverseAddr(qp.lat,qp.lng).then(a=>{if(a)S.db.collection('stops').doc(id).update({address:a})}).catch(()=>{})}
   if(!same&&addr&&S.mcp&&id){geocodeAddr(addr).then(p=>{if(p&&p.exact)S.db.collection('stops').doc(id).update({lat:p.lat,lng:p.lng,pinSrc:'auto'})}).catch(()=>{})}}
+const QM={t:0,busy:false};
+function qnMigSoon(){clearTimeout(QM.t);QM.t=setTimeout(qnMig,3000)}
+async function qnMig(){if(QM.busy||!S.db||!S.loaded||!swMine())return;QM.busy=true;
+  try{const T=today(),now=new Date().toISOString(),seen=new Set();let sites=0,notes=0;
+    const isQ=x=>!x.qnSite&&/^(Quick add|New stop)\b/.test(String(x.source||''))&&/^\d{4}-\d\d-\d\d: \S/.test(String(x.notes||''));
+    for(const s of S.stops){if(seen.has(s.id)||!isQ(s))continue;const m=siteOf(s);m.forEach(x=>seen.add(x.id));
+      const src=m.filter(isQ).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+      let sn=String(siteVal(m,'siteNotes')||'').trim();const has=t=>sn.split('\n').some(l=>l.replace(/^\d{4}-\d\d-\d\d:\s*/,'').trim()===t);let add=0;
+      for(const x of src){const l=String(x.notes).split('\n')[0],dt=l.slice(0,10),t=l.slice(12).trim();if(t&&!has(t)){sn=sn?sn+'\n'+dt+': '+t:t;add++}}
+      for(const x of m){const u={updatedAt:now};if(add&&String(x.siteNotes||'').trim()!==sn)u.siteNotes=sn;if(src.includes(x))u.qnSite=T;if(Object.keys(u).length>1)try{await S.db.collection('stops').doc(x.id).update(u)}catch{}}
+      if(add){sites++;notes+=add}}
+    if(sites)toast(`Copied ${notes} older quick note${notes>1?'s':''} into Site notes on ${sites} site${sites>1?'s':''}.`)}
+  finally{QM.busy=false}}
 function qSiteMates(d){const k=addrKey(d.address),ap=addrApprox(d),hp=hasPin(d);
   return S.stops.filter(x=>(k.length>5&&!ap&&!addrApprox(x)&&addrKey(x.address)===k)||(hp&&hasPin(x)&&distM(d,x)<35))}
 function qSiteNote(m,note){const old=String(siteVal(m,'siteNotes')||'').trim();if(!old)return note;if(old.split('\n').some(l=>l.replace(/^\d{4}-\d\d-\d\d:\s*/,'').trim()===note))return old;return old+'\n'+today()+': '+note}
@@ -4071,7 +4084,7 @@ $('#ed').onsubmit=async e=>{e.preventDefault();const msg=$('#edMsg');
   if(prev&&(prev.status||'Active')!==d.status)hist.push({date:today(),kind:`Status: ${STL[prev.status||'Active']} → ${STL[d.status]}`,note:''});
   const pc=[...(prev?.pastContacts||[])];if(prev?.contactName&&prev.contactName!==d.contactName)pc.push({name:prev.contactName,phone:prev.contactPhone||'',email:prev.contactEmail||'',until:today()});
   Object.assign(d,{history:hist,pastContacts:pc,tags:S.edTags,photos:S.edPhotos,lat:pin?pin.lat:'',lng:pin?pin.lng:'',pinSrc:pin&&(pin.auto||$('#f-pin').dataset.auto)?'auto':'',addrFromPin:d.address&&$('#f-address').dataset.auto?(prev?.addrFromPin||today()):'',updatedAt:new Date().toISOString(),createdAt:prev?.createdAt||new Date().toISOString()});
-  if(prev?.source)d.source=prev.source;if(prev?.isGC)d.isGC=true;if(prev)SCF.forEach(f=>{if(d[f]==null&&prev[f]!=null)d[f]=prev[f]});if(prev&&d.siteVisits==null&&prev.siteVisits!=null)d.siteVisits=prev.siteVisits;
+  if(prev?.source)d.source=prev.source;if(prev?.qnSite)d.qnSite=prev.qnSite;if(prev?.isGC)d.isGC=true;if(prev)SCF.forEach(f=>{if(d[f]==null&&prev[f]!=null)d[f]=prev[f]});if(prev&&d.siteVisits==null&&prev.siteVisits!=null)d.siteVisits=prev.siteVisits;
   const sibs=prev?(grpOf(prev)||[]).filter(x=>x.id!==prev.id):S.stops.filter(x=>(addrKey(x.address).length>5&&addrKey(x.address)===addrKey(d.address))||(pin&&hasPin(x)&&distM(x,pin)<35));
   if(!prev&&sibs.length)SITEF.forEach(f=>{if(!d[f])d[f]=siteVal(sibs,f)});
   const sc0=d.siteCon||'';let scNew=false;if(d.contactName&&d.siteCon!==d.contactName&&(!sc0||(prev&&sc0===prev.contactName&&(!d.siteConCo||ckey(d.siteConCo)===ckey(prev.company))))){Object.assign(d,{siteCon:d.contactName,siteConPhone:d.contactPhone,siteConEmail:d.contactEmail,siteConRole:'',siteConCo:d.company});scNew=!prev}
@@ -4785,7 +4798,7 @@ const timer=null;
   const [db,dl,as,di]=await Promise.all(['db','downloads','assets','dictation'].map(n=>c.use(n).catch(()=>null)));S.dl=dl;S.assets=as;S.dict=di;c.use('mcp').then(m=>{S.mcp=m}).catch(()=>{});
   if(di){wireDict(di);$$('[data-mic]').forEach(b=>b.hidden=false)}
   if(!db){clearTimeout(timer);fail('Sign in to Claude to load and save your stops.');return}S.db=db;
-  db.collection('stops').onSnapshot(snap=>{clearTimeout(timer);S.loaded=true;S.stops=snap.docs.map(d=>({id:d.id,...d.data()}));render();autoAddrSoon()},err=>{clearTimeout(timer);fail('Error: '+(err?.code||'unknown'))});
+  db.collection('stops').onSnapshot(snap=>{clearTimeout(timer);S.loaded=true;S.stops=snap.docs.map(d=>({id:d.id,...d.data()}));render();autoAddrSoon();qnMigSoon()},err=>{clearTimeout(timer);fail('Error: '+(err?.code||'unknown'))});
   db.collection('reps').onSnapshot(snap=>{S.reps=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.name);saeOnce();render()},()=>{});
   db.collection('customers').onSnapshot(snap=>{S.custs=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection('settings').onSnapshot(snap=>{{const me=snap.docs.find(x=>x.id==='me');if(swMine()){S.me=me?me.data():null;try{localStorage.setItem('stopInTracker.me',JSON.stringify(S.me||{}))}catch{}}drawWelcome()}const d=snap.docs.find(x=>x.id==='tags');const v=d?d.data():null;S.tagLib=v&&Array.isArray(v.list)?v.list:null;const ptd=snap.docs.find(x=>x.id==='projtypes');const ptv=ptd?ptd.data():null;S.ptLib=ptv&&Array.isArray(ptv.list)?ptv.list:null;{const rd=snap.docs.find(x=>x.id==='roles'),rv=rd?rd.data():null;S.roleLib=rv&&Array.isArray(rv.list)?rv.list:null;S.rlVer=(S.rlVer||0)+1;setTimeout(()=>{fillCrSels();drawRoleMgr()},0)}const ssd=snap.docs.find(x=>x.id==='sitestatuses');const ssv=ssd?ssd.data():null;S.siteStats=ssv&&Array.isArray(ssv.list)?ssv.list:[];applySiteStats(S.siteStats);const sp=snap.docs.find(x=>x.id==='suppliers');const sv=sp?sp.data():null;S.supLib=sv&&Array.isArray(sv.list)?sv.list:null;rebuildComps();render()},()=>{});
@@ -5446,7 +5459,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215132321";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215165052";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
