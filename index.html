@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Stop-In Tracker</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#191a18"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Stop-Ins"><style>[hidden]{display:none!important}#localBar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;padding:7px 12px;background:#1b1b1b;color:#f4efe6;font:500 13px/1.3 Inter,system-ui,sans-serif;position:relative;z-index:1000}#localBar button,#localBar label{background:#fff;color:#1b1b1b;border:0;border-radius:999px;padding:5px 12px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;min-height:0}</style><style>.leaflet-control-layers{border:0!important;border-radius:14px!important;box-shadow:0 4px 16px rgba(0,0,0,.18)!important;font:500 13px Inter,system-ui,sans-serif}.leaflet-control-layers-expanded{padding:6px 10px!important}.leaflet-control-layers label{display:flex!important;align-items:center;gap:7px;margin:3px 0!important;cursor:pointer}.leaflet-control-layers input{width:auto!important;height:auto!important;margin:0!important;min-height:0!important;flex:none;accent-color:#1b1b1b}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Stop-In Tracker</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#191a18"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Stop-Ins"><style>[hidden]{display:none!important}#localBar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;padding:7px 12px;background:#1b1b1b;color:#f4efe6;font:500 13px/1.3 Inter,system-ui,sans-serif;position:relative;z-index:1000}#localBar button,#localBar label{background:#fff;color:#1b1b1b;border:0;border-radius:999px;padding:5px 12px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;min-height:0}.swunk{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.swunk label{font-size:.85em;margin:0}.swunk input{flex:1;min-width:140px;min-height:30px}
+</style><style>.leaflet-control-layers{border:0!important;border-radius:14px!important;box-shadow:0 4px 16px rgba(0,0,0,.18)!important;font:500 13px Inter,system-ui,sans-serif}.leaflet-control-layers-expanded{padding:6px 10px!important}.leaflet-control-layers label{display:flex!important;align-items:center;gap:7px;margin:3px 0!important;cursor:pointer}.leaflet-control-layers input{width:auto!important;height:auto!important;margin:0!important;min-height:0!important;flex:none;accent-color:#1b1b1b}
 /* compact Customers on site cards */
 .swc.swmini{padding:8px 12px;margin-top:8px;border-radius:14px}
 .swc.swmini .swchd{gap:4px 8px}
@@ -2948,8 +2949,8 @@ $('#siteList').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&
 /* ---------- customers ---------- */
 function customers(){
   const m=new Map();
-  for(const s of S.stops){const k=ckey(s.company);if(!m.has(k))m.set(k,{key:k,name:s.company||'Company unknown',sites:[]});m.get(k).sites.push(s)}
-  for(const c of S.custs)if(!m.has(c.id))m.set(c.id,{key:c.id,name:c.name||c.id,sites:[]});
+  for(const s of S.stops){if(!String(s.company||'').trim())continue;const k=ckey(s.company);if(!m.has(k))m.set(k,{key:k,name:s.company||'Company unknown',sites:[]});m.get(k).sites.push(s)}
+  for(const c of S.custs)if(!m.has(c.id)&&!(c.id==='unnamed'&&!String(c.name||'').trim()))m.set(c.id,{key:c.id,name:c.name||c.id,sites:[]});
   for(const d of S.deals){const k=ckey(d.company);if(d.company&&!m.has(k))m.set(k,{key:k,name:d.company,sites:[]})}
   for(const d of S.tasks){const k=ckey(d.company);if(d.company&&!m.has(k))m.set(k,{key:k,name:d.company,sites:[]})}
   return [...m.values()].map(c=>{const doc=S.custs.find(x=>x.id===c.key)||{};const rep=doc.rep||c.sites.map(s=>s.rep).find(Boolean)||'';
@@ -4292,11 +4293,12 @@ const swOpt=(v,l,cur)=>`<option value="${esc(v)}" ${String(cur??'')===String(v)?
 function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
   const bg=bigGap(x);
   return `<div class="swc swmini${x.isGC?' gc':''}${bg?' gap':''}" data-swc="${id}">
-    <div class="swchd"><a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company||'Company unknown')}<small>Profile ›</small></a>${x.isGC?'<span class="gcb">GC</span>':''}${bg?`<span class="gapb" title="Missing: ${esc(gaps(x).join(', '))}">⚠ ${gaps(x).length} missing</span>`:''}
+    <div class="swchd">${String(x.company||'').trim()?`<a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company)}<small>Profile ›</small></a>`:`<span class="swcname muted">No contractor yet</span>`}${x.isGC?'<span class="gcb">GC</span>':''}${bg?`<span class="gapb" title="Missing: ${esc(gaps(x).join(', '))}">⚠ ${gaps(x).length} missing</span>`:''}
       <label class="gctog"><input type="checkbox" data-swgc="${id}" ${x.isGC?'checked':''}> GC</label></div>
+    ${String(x.company||'').trim()?'':`<div class="swunk"><label for="swunk-${id}">Contractor</label><input id="swunk-${id}" data-swunk="${id}" list="custList" placeholder="Who is the contractor?" autocomplete="off" enterkeyhint="done"><button type="button" class="small primary" data-swunkok="${id}">Save</button></div>`}
     <div class="swcon"><label for="swcon-${id}">Site contact</label><input id="swcon-${id}" data-swcon="${id}" value="${esc(x.contactName||'')}" placeholder="Type to search their contacts" autocomplete="off" enterkeyhint="search">${x.contactPhone?`<a class="btn small" href="tel:${esc(String(x.contactPhone).replace(/[^\d+]/g,''))}">📞 ${esc(fmtPhone(x.contactPhone))}</a>`:''}</div>
     <div class="swnewcon" data-swnewcon="${id}" hidden></div>
-    <div class="swcacts"><button type="button" class="small" data-swfull="${id}">✏️ Edit customer’s info</button><span class="sp"></span><button type="button" class="small danger" data-swdel="${id}">Remove from site</button></div>
+    <div class="swcacts"><button type="button" class="small" data-swfull="${id}">✏️ Edit customer’s info</button><span class="sp"></span>${String(x.company||'').trim()||S.sw.ids.length>1?`<button type="button" class="small danger" data-swdel="${id}">Remove from site</button>`:''}</div>
   </div>`}
 function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();return}
   const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),pinS=m.find(hasPin),lead=pinS||m[0],fl=[...new Set(m.map(flags).filter(Boolean))];
@@ -4378,8 +4380,17 @@ async function swSaveCust(el){const card=el.closest('[data-swc]');if(!card||!S.d
 async function swSetGC(cb){if(!S.db)return;const id=cb.dataset.swgc,m=swMembers(),now=new Date().toISOString();
   try{for(const x of m){const v=cb.checked?x.id===id:(x.id===id?false:!!x.isGC);if(!!x.isGC!==v)await S.db.collection('stops').doc(x.id).update({isGC:v,updatedAt:now})}
     toast(cb.checked?`${swFind(id)?.company||'Customer'} marked as the GC`:'GC cleared');setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}catch{toast('Couldn’t save that. Try again.');cb.checked=!cb.checked}}
+async function swSetCo(id,co,extra){const x=swFind(id);if(!x||!S.db)return false;const m=swMembers(),c=customers().find(y=>y.key===ckey(co)),name=c?c.name:co;
+  if(m.some(y=>y.id!==id&&ckey(y.company)===ckey(name))){toast(name+' is already on this site.');return false}
+  const u={company:name,updatedAt:new Date().toISOString()};if(!x.rep&&c?.rep)u.rep=c.rep;if(!x.firstCall&&c?.doc?.firstCall)u.firstCall=c.doc.firstCall;if(!x.secondCall&&c?.doc?.secondCall)u.secondCall=c.doc.secondCall;Object.assign(u,extra||{});
+  try{await S.db.collection('stops').doc(id).update(u);toast(name+' set as the contractor');return true}catch{toast('Couldn’t save that. Try again.');return false}}
 async function swAdd(f){const msg=$('#swAddMsg'),co=f.co.value.trim(),m=swMembers();if(!co){msg.textContent='Type the customer’s name first.';msg.classList.add('warn');return}if(!S.db)return;
   const c=customers().find(x=>x.key===ckey(co)),name=c?c.name:co;if(m.some(x=>ckey(x.company)===ckey(name))){msg.textContent=name+' is already on this site.';msg.classList.add('warn');return}
+  const blank=m.find(x=>!String(x.company||'').trim());
+  if(blank){const now=new Date().toISOString(),ex={};if(f.cn.value.trim()&&!blank.contactName)ex.contactName=f.cn.value.trim();if(f.cp.value.trim()&&!blank.contactPhone)ex.contactPhone=f.cp.value.trim();if(f.gc.checked)ex.isGC=true;
+    if(!await swSetCo(blank.id,name,ex)){msg.textContent='Couldn’t add them. Check your connection and try again.';msg.classList.add('warn');return}
+    if(f.gc.checked)for(const x of m)if(x.isGC&&x.id!==blank.id)await S.db.collection('stops').doc(x.id).update({isGC:false,updatedAt:now});
+    S.sw.adding=false;setTimeout(()=>{swDraw();const n=document.querySelector(`#swBox [data-swc="${CSS.escape(blank.id)}"]`);if(n){n.scrollIntoView({block:'start'});n.classList.add('hl')}},60);return}
   const now=new Date().toISOString(),t=today(),pinS=m.find(hasPin),d={};FIELDS.forEach(k=>d[k]='');
   Object.assign(d,{company:name,address:siteVal(m,'address'),status:'Active',rep:c?.rep||'',firstCall:c?.doc?.firstCall||'',secondCall:c?.doc?.secondCall||'',contactName:f.cn.value.trim(),contactPhone:f.cp.value.trim(),lastTouch:t,nextFollow:midNext(t),
     history:[{date:t,kind:'Visit',contact:f.cn.value.trim(),note:'',...tpBy()}],pastContacts:[],tags:[],photos:[],lat:pinS?+pinS.lat:'',lng:pinS?+pinS.lng:'',createdAt:now,updatedAt:now});
@@ -4395,6 +4406,7 @@ $('#swBox').addEventListener('change',async e=>{const t=e.target;if(t.dataset.sw
       toast('Site status set to '+ph);setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}catch{toast('Couldn’t save that. Try again.')}})()}
   else if(t.dataset.swattn){setSiteAttn(swMembers(),t.checked)}
   else if(t.dataset.swroute){swMembers().forEach(x=>t.checked?S.route.add(x.id):S.route.delete(x.id));renderTray();toast(t.checked?'Added to your route':'Taken off your route')}});
+$('#swBox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.swunk){e.preventDefault();document.querySelector(`#swBox [data-swunkok="${CSS.escape(e.target.dataset.swunk)}"]`)?.click()}});
 $('#swBox').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='swAddF')swAdd(e.target)});
 $('#swBox').addEventListener('click',async e=>{const T=e.target;
   const tr=T.closest('[data-swtagrm]');if(tr){const id=tr.closest('[data-swc]').dataset.swc,x=swFind(id);if(!x||!S.db)return;try{await S.db.collection('stops').doc(id).update({tags:(x.tags||[]).filter(y=>y!==tr.dataset.swtagrm),updatedAt:new Date().toISOString()});toast('Tag removed')}catch{toast('Couldn’t save that. Try again.')}setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30);return}
@@ -4404,7 +4416,9 @@ $('#swBox').addEventListener('click',async e=>{const T=e.target;
   if(T.closest('[data-swaddx]')){S.sw.adding=false;swDraw();return}
   const fe=T.closest('[data-swfull]');if(fe){openEd(fe.dataset.swfull);return}
   if(T.closest('[data-ql]')){setTimeout(swRefresh,500);return}
-  const dl=T.closest('[data-swdel]');if(dl){const id=dl.dataset.swdel;if(dl.dataset.armed!=='1'){dl.dataset.armed='1';dl.textContent=S.sw.ids.length>1?'Tap again to remove':'Only customer here: tap again to delete the site';setTimeout(()=>{if(dl.isConnected){dl.dataset.armed='';dl.textContent='Remove from site'}},4000);return}
+  const uk=T.closest('[data-swunkok]');if(uk){const id=uk.dataset.swunkok,v=document.querySelector(`#swBox [data-swunk="${CSS.escape(id)}"]`)?.value.trim();if(!v){toast('Type the contractor’s name first');return}if(await swSetCo(id,v))setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30);return}
+  const dl=T.closest('[data-swdel]');if(dl){const id=dl.dataset.swdel;if(dl.dataset.armed!=='1'){dl.dataset.armed='1';dl.textContent='Tap again to remove';setTimeout(()=>{if(dl.isConnected){dl.dataset.armed='';dl.textContent='Remove from site'}},4000);return}
+    if(S.sw.ids.length<=1){const nm=swFind(id)?.company||'Customer';try{await S.db.collection('stops').doc(id).update({company:'',isGC:false,contactName:'',contactPhone:'',contactEmail:'',contactRole:'',firstCall:'',secondCall:'',updatedAt:new Date().toISOString()});toast(nm+' removed. The site was kept.');setTimeout(swDraw,30)}catch{toast('Couldn’t save that. Try again.')}return}
     try{const nm=swFind(id)?.company||'Customer';await S.db.collection('stops').doc(id).delete();S.route.delete(id);S.sw.ids=S.sw.ids.filter(x=>x!==id);toast(S.sw.ids.length?nm+' removed from this site':'Site deleted');if(S.sw.ids.length)setTimeout(swDraw,30);else closeSite()}catch{toast('Couldn’t delete. Try again.')}return}
   const ds=T.closest('[data-swdelsite]');if(ds){const m=swMembers();if(ds.dataset.armed!=='1'){ds.dataset.armed='1';ds.textContent=m.length>1?`Tap again to delete the site and its ${m.length} customer records`:'Tap again to delete this site';setTimeout(()=>{if(ds.isConnected){ds.dataset.armed='';ds.textContent='🗑 Delete this site'}},4000);return}
     try{for(const x of m){await S.db.collection('stops').doc(x.id).delete();S.route.delete(x.id)}S.sw.ids=[];toast('Site deleted. Customer profiles were kept.');closeSite()}catch{toast('Couldn’t delete. Try again.')}return}
@@ -5427,7 +5441,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215021737";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215132123";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
