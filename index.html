@@ -2000,6 +2000,14 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .swvchk input{width:18px;height:18px;margin:0}
 .swvcon{margin-top:6px;display:grid;gap:6px}
 .swvcon select{height:32px;padding:3px 10px;font-size:13.5px}
+.tplist{display:grid;gap:6px;margin-top:8px}
+.tprow{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:transparent;color:inherit;font:inherit;cursor:pointer;min-height:48px}
+.tprow b{display:block;font-size:14.5px;font-weight:600;line-height:1.25}
+.tprow .tpm{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.3}
+.tprow:hover,.tprow:focus-visible{border-color:var(--acc,#2f6fed)}
+.tpnewsite{margin-top:10px;font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tpsel{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center}
+.tpsel>div{flex:1;min-width:0}.tpsel b{display:block;font-size:15px}.tpsel .tpm{font-size:12.5px;color:var(--muted)}
 .swvlist{margin-top:6px}
 @media(max-width:640px){#swBox .swtabs{display:grid;grid-template-columns:1fr 1fr;gap:0}#swBox .swtabs button{padding:7px 4px}}
 
@@ -2438,6 +2446,30 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <div id="qsDone" class="qsdone" hidden></div>
     <div class="swnewcon" id="qConAsk" hidden style="margin-top:14px"></div>
     <div class="formacts"><button class="primary" type="submit" id="qsSave">Save</button><button type="button" id="qsMore">Save + add another</button><span style="flex:1"></span><button type="button" id="qsCancel">Close</button></div>
+  </form>
+</div>
+<div class="drawer" id="tpDrawer" hidden>
+  <form id="tpEd" novalidate>
+    <div class="row" style="justify-content:space-between"><h2>New stop</h2><button type="button" class="ghost small" id="tpX" aria-label="Close">✕</button></div>
+    <p class="hint" style="margin:4px 0 0">Log a touch point on a site you already have. Tick who you spoke to and it’s on their customer profile too.</p>
+    <div id="t-pick"><label class="l" for="t-find">Site or customer</label>
+      <input id="t-find" class="qbig" type="search" autocomplete="off" placeholder="Search address, site name or company">
+      <div class="hint" id="t-sort" style="margin-top:6px"></div>
+      <div id="t-list" class="tplist"></div>
+      <div class="tpnewsite">Not in the list? <button type="button" class="small" id="tpNewSite">+ Add a new site</button></div></div>
+    <div id="t-site" class="tpsel" hidden></div>
+    <div id="t-body" hidden>
+      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:1 1 140px;min-width:0"><label class="l" for="t-date">Date</label><input id="t-date" type="date"></div>
+        <div style="flex:1 1 120px;min-width:0"><label class="l" for="t-kind">Type</label><select id="t-kind"></select></div>
+        <div style="flex:1 1 140px;min-width:0"><label class="l" for="t-next">Next follow-up <span class="muted">(optional)</span></label><input id="t-next" type="date"></div></div>
+      <div class="hint" style="margin-top:4px">Leave Next follow-up blank to use the site’s visit frequency.</div>
+      <label class="l">Who did you speak to?</label><div class="swvc" id="t-who"></div>
+      <div class="hint" id="t-whohint" style="margin-top:4px"></div>
+      <label class="l" for="t-note">Notes <span class="muted">(optional)</span></label><div class="withmic"><textarea id="t-note" style="min-height:90px" placeholder="What happened, what they need, next step"></textarea><button type="button" class="mic" data-mic="t-note" aria-label="Dictate notes" hidden>🎤</button></div>
+      <div class="hint" id="t-by" style="margin-top:6px"></div></div>
+    <div class="status" id="tpMsg" hidden></div>
+    <div class="formacts"><button class="primary" type="submit" id="tpSave" disabled>Log touch point</button><span style="flex:1"></span><button type="button" id="tpCancel">Close</button></div>
   </form>
 </div>
 <div class="stmgr" id="roleMgr" hidden role="dialog" aria-modal="true" aria-labelledby="rmHd"><div class="stmbox" id="roleMgrBox"></div></div>
@@ -3314,6 +3346,68 @@ function qTpApply(d,tp,id){const by=tpBy(),vid=swVid(),{date,kind,contact,note}=
   d.lastTouch=date;if(tp.next)d.nextFollow=tp.next;
   if(contact&&d.company&&!d.contactName&&!tp.neu){const c=conList({company:d.company}).find(x=>cacNorm(x.name)===cacNorm(contact));if(c)Object.assign(d,{contactName:c.name,contactPhone:c.phone||'',contactEmail:c.email||''})}}
 const openNewStop=()=>{openQuick();qMode('new')};
+/* ---------- New stop = log a touch point on an existing site ---------- */
+const TP={ids:null,here:null,asked:false};
+function tpSites(){const seen=new Set(),out=[];for(const s of S.stops){const m=siteOf(s),k=m[0].id;if(seen.has(k))continue;seen.add(k);
+    const cos=[...new Set(m.map(x=>x.company).filter(Boolean))],due=m.filter(isOpen).map(x=>x.nextFollow).filter(Boolean).sort()[0]||'';
+    out.push({k,m,head:siteHead(m),name:siteVal(m,'siteName'),cos,open:m.some(isOpen),due,last:lastStop(m),
+      hay:[siteHead(m),siteVal(m,'siteName'),...cos,...m.map(x=>x.contactName||'')].join(' ').toLowerCase()})}
+  return out}
+function tpDist(t){if(!TP.here)return null;let b=null;for(const x of t.m)if(hasPin(x)){const d=distM(TP.here,x);if(b==null||d<b)b=d}return b}
+const tpKm=d=>d==null?'':d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(d<10000?1:0)+' km';
+function tpList(){const q=$('#t-find').value.trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);
+  let L=tpSites().filter(t=>words.length?words.every(w=>t.hay.includes(w)):t.open);
+  L.forEach(t=>t.d=tpDist(t));
+  L.sort((a,b)=>(b.open?1:0)-(a.open?1:0)||(TP.here?((a.d??1e12)-(b.d??1e12)):0)||String(a.due||'9').localeCompare(String(b.due||'9'))||a.head.localeCompare(b.head));
+  $('#t-sort').textContent=words.length?(L.length?'':'No sites match. Try part of the address or the company name.'):(TP.here?'Closest sites first.':'Sites due soonest first. Allow location to see the closest ones first.');
+  const T=today();
+  $('#t-list').innerHTML=L.slice(0,words.length?15:8).map(t=>`<button type="button" class="tprow" data-tpick="${esc(t.k)}"><b>${esc(t.head)}${t.name&&t.name!==t.head?' <span class="muted" style="font-weight:400">· '+esc(t.name)+'</span>':''}</b><span class="tpm">${esc(t.cos.join(', ')||'No contractor yet')}${t.d!=null?' · '+tpKm(t.d):''}${t.due?' · '+(t.due<T?'<span style="color:var(--bad,#c0392b)">Overdue</span>':'Due '+esc(fmt(t.due))):''}${t.last?' · Last stop '+esc(fmt(t.last)):''}${t.open?'':' · Closed'}</span></button>`).join('')}
+function tpHere(){if(TP.asked||!('geolocation' in navigator))return;TP.asked=true;
+  if(LOC.last&&Date.now()-LOC.last.t<120000){TP.here={lat:LOC.last.ll[0],lng:LOC.last.ll[1]};return}
+  navigator.geolocation.getCurrentPosition(p=>{TP.here={lat:p.coords.latitude,lng:p.coords.longitude};if(!$('#tpDrawer').hidden&&!TP.ids)tpList()},()=>{},{enableHighAccuracy:false,maximumAge:120000,timeout:9000})}
+const tpMem=()=>(TP.ids||[]).map(swFind).filter(Boolean);
+function tpPick(k){const s=swFind(k);if(!s)return;const m=siteOf(s);TP.ids=m.map(x=>x.id);
+  const cos=[...new Set(m.map(x=>x.company).filter(Boolean))];
+  $('#t-site').innerHTML=`<div><b>${esc(siteHead(m))}</b><span class="tpm">${esc(cos.join(', ')||'No contractor yet')}</span></div><button type="button" class="small" data-tpchg>Change</button>`;
+  const withCo=m.filter(x=>x.company);
+  $('#t-who').innerHTML=withCo.map(x=>{const c={key:ckey(x.company),name:x.company};const one=withCo.length===1;return `<div class="swvrow" data-vrow="${esc(x.id)}"><label class="swvchk"><input type="checkbox" data-vc="${esc(x.id)}" ${one?'checked':''}> ${esc(c.name)}${x.isGC&&withCo.length>1?'<span class="gcb">GC</span>':''}</label><div class="swvcon" ${one?'':'hidden'}>${tpConSel(c,x.contactName||'')}${tpNewBox(c)}</div></div>`}).join('')||'<div class="muted" style="font-size:13.5px">No contractor on this site yet.</div>';
+  tpHint();$('#t-pick').hidden=true;$('#t-site').hidden=false;$('#t-body').hidden=false;$('#tpSave').disabled=false;$('#tpMsg').hidden=true}
+function tpHint(){const v=VISK.has($('#t-kind').value);$('#t-whohint').textContent=v?'Nobody around? Leave everyone unticked and it still counts as a stop on the site.':'Tick the company you spoke to. Calls, emails and texts are logged on their profile.';$('#tpSave').textContent=v?'Log stop':'Log touch point'}
+function tpUnpick(){TP.ids=null;$('#t-pick').hidden=false;$('#t-site').hidden=true;$('#t-body').hidden=true;$('#tpSave').disabled=true;$('#tpMsg').hidden=true;tpList();setTimeout(()=>$('#t-find').focus(),30)}
+function openTpStop(){if(!S.db){toast('Still loading. Try again in a moment.');return}
+  $('#t-kind').innerHTML=TKINDS.map(k=>`<option>${k}</option>`).join('');$('#t-kind').value='Visit';$('#t-date').value=today();$('#t-next').value='';$('#t-note').value='';$('#t-find').value='';
+  const b=tpBy();$('#t-by').textContent=b.by?'👤 Logged by '+b.by:'';$('#tpSave').disabled=true;
+  $('#tpDrawer').hidden=false;TP.asked=false;tpHere();tpUnpick()}
+$('#t-find').addEventListener('input',tpList);
+$('#t-kind').addEventListener('change',tpHint);
+$('#tpEd').addEventListener('click',e=>{const T=e.target;const pk=T.closest('[data-tpick]');if(pk){tpPick(pk.dataset.tpick);return}
+  if(T.closest('[data-tpchg]')){tpUnpick();return}});
+$('#tpEd').addEventListener('change',e=>{const t=e.target;$('#tpMsg').hidden=true;
+  if(t.dataset.vc!=null){const r=t.closest('[data-vrow]');r.querySelector('.swvcon').hidden=!t.checked;return}
+  if(t.matches('#t-who select.tpcon')){const b=t.closest('[data-vrow]').querySelector('.tpnew');b.hidden=t.value!=='__new';if(!b.hidden)setTimeout(()=>b.querySelector('[name=ncn]').focus(),30)}});
+['#tpX','#tpCancel'].forEach(x=>$(x).onclick=()=>{$('#tpDrawer').hidden=true});
+$('#tpNewSite').onclick=()=>{$('#tpDrawer').hidden=true;openNewStop()};
+$('#tpEd').addEventListener('submit',async e=>{e.preventDefault();const msg=$('#tpMsg'),bad=t=>{msg.textContent=t;msg.hidden=false};msg.hidden=true;
+  const m=tpMem();if(!m.length){bad('Pick a site first.');return}
+  const date=$('#t-date').value,kind=$('#t-kind').value||'Visit',isV=VISK.has(kind),note=$('#t-note').value.trim(),nxt=$('#t-next').value;
+  if(!date){bad('Pick the date.');$('#t-date').focus();return}
+  const picked=[];for(const r of $$('#t-who [data-vrow]')){if(!r.querySelector('[data-vc]').checked)continue;const x=swFind(r.dataset.vrow);if(!x)continue;const pk=tpConRead(r);if(!pk){bad('Add the new contact’s name, or pick someone else.');return}picked.push({x,pk})}
+  if(!isV&&!picked.length){bad('Tick the company you spoke to, so the '+kind.toLowerCase()+' is logged on their profile.');return}
+  const btn=$('#tpSave');btn.disabled=true;
+  try{const by=tpBy(),vid=swVid(),now=new Date().toISOString(),L=lastStop(m);
+    for(const p of picked)if(p.pk.neu)await tpSaveCon({key:ckey(p.x.company),name:p.x.company},p.pk.neu);
+    const visits=isV?[...(siteVal(m,'siteVisits')||[]),{id:vid,date,note,spoke:picked.map(p=>({id:p.x.id,company:p.x.company||'',contact:p.pk.contact})),...by}].sort((a,b)=>String(a.date).localeCompare(String(b.date))):null;
+    let nx='';
+    for(const x of m){const p=picked.find(q=>q.x.id===x.id),u={updatedAt:now};if(visits)u.siteVisits=visits;
+      if(p){u.history=[...(x.history||[]),{date,kind:isV?'Visit':kind,contact:p.pk.contact,note,...(isV?{visitId:vid}:{}),...by}];if(!x.lastTouch||date>=x.lastTouch)u.lastTouch=date}
+      if(nxt&&(isV||p)){u.nextFollow=nxt;if(x.followEvery)u.followStart=nxt}
+      else if(isV?(!L||date>=L):(p&&(!x.lastTouch||date>=x.lastTouch))){if(x.followEvery){u.followStart=date;u.nextFollow=nextSched(x.followEvery,date,date)}else{const nf=x.nextFollow&&x.nextFollow>date?x.nextFollow:addDays(14,date);if(nf!==x.nextFollow)u.nextFollow=nf}}
+      if(Object.keys(u).length<2)continue;
+      await S.db.collection('stops').doc(x.id).update(u);const n=u.nextFollow??x.nextFollow;if(isOpen(x)&&n&&(!nx||n<nx))nx=n}
+    const nw=picked.filter(p=>p.pk.neu).map(p=>p.pk.neu.name+' added to '+p.x.company+(/s$/i.test(p.x.company||'')?'’':'’s')+' contacts');
+    toast((isV?'Stop logged at '+siteHead(m):kind+' logged')+(picked.length?'. Touch point added for '+picked.map(p=>p.x.company).join(', '):'')+(nx?'. Next follow-up '+fmt(nx):'')+'.'+(nw.length?' '+nw.join('. ')+'.':''));
+    $('#tpDrawer').hidden=true}
+  catch(err){console.error(err);bad('Couldn’t log that. Try again.')}finally{btn.disabled=false}});
 function openQuick(){qMode('quick');fillPT($('#q-projType'),'');$('#q-phase').value='';$('#q-phase').dataset.prev='';qSubReset();$('#q-attn').checked=false;$('#qConAsk').hidden=true;$('#qConAsk').innerHTML='';S.qAsk=null;qConReset();$('#custList').innerHTML=customers().map(c=>`<option value="${esc(c.name)}">`).join('');['#q-address','#q-company','#q-note','#q-pin'].forEach(x=>{$(x).value='';$(x).dataset.auto=''});$('#qLocMsg').textContent='';$('#qsMsg').hidden=true;$('#qsDone').hidden=true;S.qsCount=0;$('#qsDrawer').hidden=false;setTimeout(()=>$('#q-address').focus(),40)}
 $('#quickBtn').onclick=openQuick;$('#quickFab').onclick=openQuick;['#qsX','#qsCancel'].forEach(x=>$(x).onclick=()=>{$('#qsDrawer').hidden=true});
 async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim();m.hidden=true;
@@ -4097,7 +4191,7 @@ $('#f-sitePhase').addEventListener('change',()=>{if(!S.editing)$('#f-status').va
 $('#f-sitePick').addEventListener('change',()=>{const id=$('#f-sitePick').value;if(id==='__new'){$('#contactAsk').hidden=false;$('#f-address').focus();return}
   openEd(id);$('#f-lastTouch').value=today();$('#custHint').textContent='You picked an existing site, so you\'re now updating it. Saving logs today as a visit.';$('#custHint').hidden=false});
 const closeEd=()=>{$('#drawer').hidden=true;S.editing=null};
-$('#newBtn').onclick=openNewStop;['#edCancel','#edX'].forEach(x=>$(x).onclick=closeEd);
+$('#newBtn').onclick=openTpStop;['#edCancel','#edX'].forEach(x=>$(x).onclick=closeEd);
 $$('.drawer').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.hidden=true}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#pickBanner').hidden)endPick();else $$('.drawer').forEach(d=>d.hidden=true)}});
 const schedFill=()=>{const ev=$('#f-followEvery').value;if(!ev)return;if(!$('#f-followStart').value)$('#f-followStart').value=$('#f-nextFollow').value||today();$('#f-nextFollow').value=nextSched(ev,$('#f-followStart').value,addDays(-1))};
@@ -5495,7 +5589,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215170756";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215180627";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
