@@ -3989,7 +3989,12 @@ const AW={t:0,busy:false};
 function autoWeeklySoon(){clearTimeout(AW.t);AW.t=setTimeout(autoWeekly,2500)}
 function awDays(from,n){const out=[];let d=from;while(out.length<n){const w=new Date(d+'T12:00').getDay();if(w&&w<6)out.push(d);d=addDays(1,d)}return out}
 async function autoWeekly(){if(AW.busy||!S.db||!S.loaded||!swMine())return;AW.busy=true;let n=0;
-  try{const T=today(),seen=new Set(),jobs=[],late=[];
+  try{/* site creation counts as a touch point (Rick, Dec 15): a site with no touch gets lastTouch + history "Site created" on its creation day */
+    for(const s of S.stops){if(String(s.lastTouch||'').trim()||(s.history||[]).some(h=>h&&h.date)||aaBusy(s))continue;
+      if(window.__cloud?.shareInfo&&window.__cloud.shareInfo(s.id).owner)continue;
+      const c=s.createdAt?new Date(s.createdAt):null,d=c&&!isNaN(c)?iso(c):today();
+      try{await S.db.collection('stops').doc(s.id).update({lastTouch:d,history:[...(s.history||[]),{date:d,kind:'Site created',note:''}],updatedAt:new Date().toISOString()})}catch{}}
+    const T=today(),seen=new Set(),jobs=[],late=[];
     for(const s of S.stops){if(seen.has(s.id))continue;const m=siteOf(s);m.forEach(x=>seen.add(x.id));
       const todo=m.filter(x=>isOpen(x)&&!String(x.followEvery||'').trim()&&!x.followAuto&&!aaBusy(x));if(!todo.length)continue;
       const src=m.find(x=>!todo.includes(x)&&(x.followAuto||String(x.followEvery||'').trim()));
@@ -5463,7 +5468,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215132619";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215134851";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
