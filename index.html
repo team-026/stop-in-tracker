@@ -403,7 +403,31 @@
       try{return await callFn(prompt,parts)}catch(e){if(!(e.code==='gemini_error'&&/mime|unsupported|format|invalid argument/i.test(e.detail||'')&&alts.some(function(a){return a[k+1]})))throw e}}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
-</script></head><body>
+</script><style>/* plan my day */
+#planDay{padding:0;display:flex;flex-direction:column}
+#planDay .pdhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 4px}
+#planDay .pdhead b{font-size:16px}
+#planDay .pdsum{padding:0 14px;font-size:13.5px}
+#planDay .pdstart{padding:2px 14px 8px;font-size:12.5px}
+#planDay .pdstart a{color:var(--accInk);font-weight:600}
+#planDay .pdrow{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:2px 10px;align-items:center;padding:9px 14px;border-top:1px solid var(--line)}
+#planDay .pdrow input{width:22px;height:22px;margin:0;accent-color:var(--acc)}
+#planDay .pdn{width:24px;height:24px;border-radius:50%;background:#1c7ed6;color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+#planDay .pdn.off{background:transparent;border:1px dashed var(--line);color:var(--muted,#888)}
+#planDay .pdt{font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#planDay .pds{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#planDay .pdu{font-weight:700}
+#planDay .pdu.od{color:#c92a2a}#planDay .pdu.td{color:#d9480f}#planDay .pdu.wk{color:#2b8a3e}
+#planDay details.pdmore{border-top:1px solid var(--line)}
+#planDay details.pdmore>summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:13.5px;color:var(--accInk)}
+#planDay .pdacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);margin-top:auto}
+#planDay .pdacts .btn.primary{flex:1 1 220px;justify-content:center;text-align:center;min-height:44px}
+#planDay .pdacts select{width:auto;min-height:36px;padding:4px 8px}
+#planDay .pdempty{padding:18px 14px}
+.pdpin{width:28px!important;height:28px!important;margin:-14px 0 0 -14px!important;border-radius:50%;background:#1c7ed6;color:#fff;font:700 14px/24px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45)}
+.pdpin.me{background:#fff;color:#1c7ed6;border-color:#1c7ed6;font-size:11px}
+#planBtn[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px}
+</style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2121,12 +2145,12 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 <li>Go to google.com/mymaps and tap <b>Create a new map</b>.</li><li>In the first layer tap <b>Import</b> and choose the downloaded file.</li><li>Pick <b>Location</b> as the column for the pin and <b>Company</b> as the title.</li><li>Set <b>Base map</b> to <b>Satellite</b>. Use <b>Style</b> to colour pins by Rep or Status.</li><li>To update later, delete the layer and import a fresh download.</li></ol></details></span></div>
     <div class="card pad mtools">
       <div class="acwrap" style="flex:1;min-width:220px"><input id="mapSearch" type="search" autocomplete="off" placeholder="Search an address to drop a pin, e.g. 51 Guelph St, Georgetown" aria-label="Search an address"><div id="mapSearchRes" class="acbox" hidden></div></div>
-      <button type="button" id="dropMode" aria-pressed="false">📍 Tap map to drop pins: Off</button>
+      <button type="button" id="planBtn" class="primary">🗓 Plan my day</button><button type="button" id="dropMode" aria-pressed="false">📍 Tap map to drop pins: Off</button>
       <div class="hint" id="mapSearchMsg" style="width:100%;margin:0"></div>
     </div>
     <div class="mapwrap">
       <div><div class="check" id="mapErr" hidden style="margin-bottom:8px"></div><div id="map" role="region" aria-label="Map of job sites"></div><div class="legend" id="legend"></div></div>
-      <div class="card maplist" id="mapList"></div>
+      <div class="card maplist" id="mapList"></div><div class="card maplist" id="planDay" hidden></div>
     </div>
     <div class="card pad" id="dropBox" style="margin-top:16px"></div>
   </section>
@@ -2843,6 +2867,7 @@ function rMap(){const me=$('#mapErr');if(me)me.hidden=true;
     const html=sitePopupHtml(m);
     const mk=L.marker([+lead.lat,+lead.lng],{icon:ic,zIndexOffset:att?1000:0,title:m.map(x=>x.company).join(', ')}).bindPopup(html,{maxHeight:320}).addTo(pinLayer);m.forEach(x=>markers[x.id]=mk)})}catch(err){console.error(err);mapErr('pins',err)}
   try{fitOnce()}catch(err){console.error(err);fitted=false;mapErr('zoom',err)}
+  try{if(typeof PLAN!=='undefined'&&PLAN.open)planDraw()}catch(err){console.error(err)}
 }
 function rSites(){
   repOpts($('#fRep'),'<option value="">All reps</option><option value="__none">No rep yet</option>',$('#fRep').value);
@@ -3704,6 +3729,69 @@ function renderTray(){const ids=[...S.route].filter(id=>S.stops.some(s=>s.id===i
   const use=ids.map(id=>S.stops.find(s=>s.id===id)).slice(0,10),dest=use[use.length-1],wp=use.slice(0,-1).map(s=>encodeURIComponent(placeOf(s))).join('%7C');
   $('#trayTxt').textContent=`${ids.length} stop${ids.length>1?'s':''} in route${ids.length>10?' (first 10 used)':''}`;$('#trayGo').href=gDir(dest)+(wp?'&waypoints='+wp:'')}
 $('#trayClear').onclick=()=>{S.route.clear();render()};
+/* ---------- plan my day ---------- */
+const PLAN={open:false,picked:null,start:null,startTxt:'',n:6,layer:L.layerGroup().addTo(map),more:false,asking:false};
+try{const v=JSON.parse(localStorage.getItem('stopin.plan')||'null');if(v&&v.date===today()){PLAN.picked=v.ids?new Set(v.ids):null;PLAN.n=v.n||6}}catch{}
+const planSave=()=>{try{localStorage.setItem('stopin.plan',JSON.stringify({date:today(),ids:PLAN.picked?[...PLAN.picked]:null,n:PLAN.n}))}catch{}};
+const PLAN_MAX=10;
+function planCands(){const rp=$('#mRep').value,t=today(),wk=addDays(7),seen=new Set(),out=[];
+  for(const s of S.stops){if(!isOpen(s)||!hasPin(s)||!match(s,'',rp,''))continue;const m=siteOf(s),k=m[0].id;if(seen.has(k))continue;seen.add(k);
+    const open=m.filter(isOpen),due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',att=m.some(isAttn);
+    if(!att&&!(due&&due<=wk))continue;const pin=open.find(hasPin)||s;
+    const od=due&&due<t?days(t,due):0,b=od?0:due===t?1:att?2:3;
+    const gc=m.find(x=>x.isGC),cos=[...new Set([gc,...m].filter(Boolean).map(x=>x.company).filter(Boolean))];
+    out.push({k,m,pin,lat:+pin.lat,lng:+pin.lng,due,od,att,b,head:siteHead(m),cos})}
+  return out.sort((x,y)=>x.b-y.b||y.od-x.od||String(x.due||'9').localeCompare(String(y.due||'9'))||x.head.localeCompare(y.head))}
+function planOrder(list,start){if(list.length<2)return list.slice();const d=(a,b)=>distM(a,b);let rest=list.slice(),path=[],cur=start;
+  if(!cur){path.push(rest.shift());cur=path[0]}
+  while(rest.length){let bi=0;for(let i=1;i<rest.length;i++)if(d(cur,rest[i])<d(cur,rest[bi]))bi=i;cur=rest.splice(bi,1)[0];path.push(cur)}
+  const pts=start?[start,...path]:path,fix=1;let imp=true,guard=0;
+  while(imp&&guard++<50){imp=false;for(let i=fix;i<pts.length-1;i++)for(let j=i+1;j<pts.length;j++){const a=pts[i-1],b=pts[i],c=pts[j],e=pts[j+1];
+    const before=d(a,b)+(e?d(c,e):0),after=d(a,c)+(e?d(b,e):0);if(after+1<before){pts.splice(i,j-i+1,...pts.slice(i,j+1).reverse());imp=true}}}
+  return start?pts.slice(1):pts}
+const planPlace=c=>{const s=c.pin;return s.address&&!addrApprox(s)?s.address:c.lat+','+c.lng};
+function planUrg(c){return c.od?`<span class="pdu od">${c.od} day${c.od>1?'s':''} overdue</span>`:c.due===today()?'<span class="pdu td">Due today</span>':c.due?`<span class="pdu wk">Due ${esc(rel(c.due))}</span>`:''}
+function planDraw(){const box=$('#planDay');$('#mapList').hidden=PLAN.open;box.hidden=!PLAN.open;$('#planBtn').setAttribute('aria-pressed',PLAN.open);PLAN.layer.clearLayers();if(!PLAN.open)return;
+  const cands=planCands(),keys=new Set(cands.map(c=>c.k));
+  let pick=PLAN.picked?cands.filter(c=>PLAN.picked.has(c.k)):cands.slice(0,PLAN.n);
+  const route=planOrder(pick,PLAN.start),rest=cands.filter(c=>!pick.includes(c));
+  let km=0;route.forEach((c,i)=>{const prev=i?route[i-1]:PLAN.start;c.leg=prev?distM(prev,c)/1000:null;km+=c.leg||0});
+  const nOd=route.filter(c=>c.od).length;
+  const row=(c,i)=>`<div class="pdrow"><input type="checkbox" data-pd="${esc(c.k)}" ${i!=null?'checked':''} aria-label="${i!=null?'Take off':'Add to'} today’s route"><span class="pdn${i!=null?'':' off'}">${i!=null?i+1:''}</span><div style="min-width:0"><div class="pdt" data-pdopen="${esc(c.k)}" title="Open this site">${c.att?'🚩 ':''}${esc(c.head)}</div><div class="pds">${planUrg(c)}${c.cos.length?' · '+esc(c.cos.slice(0,2).join(', '))+(c.cos.length>2?' +'+(c.cos.length-2):''):''}${c.leg!=null&&i!=null?' · '+c.leg.toFixed(1)+' km':''}</div></div></div>`;
+  const wp=route.slice(0,-1).map(c=>encodeURIComponent(planPlace(c))).join('%7C'),last=route[route.length-1];
+  const url=last?'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(planPlace(last))+(wp?'&waypoints='+wp:''):'';
+  box.innerHTML=`<div class="pdhead"><b>🗓 Plan my day</b><button type="button" class="small ghost" id="pdClose">Close</button></div>
+  ${cands.length?`<div class="pdsum"><b>${route.length} stop${route.length===1?'':'s'}</b>${nOd?` · <span class="over">${nOd} overdue</span>`:''}${km?` · about ${Math.round(km)} km in a straight line`:''}</div>
+  <div class="pdstart muted">${esc(PLAN.startTxt||'')} <a href="#" data-pdloc="1">Use my location again</a></div>
+  ${route.map((c,i)=>row(c,i)).join('')||'<div class="pdempty muted">No stops ticked. Tick some below.</div>'}
+  ${rest.length?`<details class="pdmore"${PLAN.more?' open':''}><summary>More due this week or flagged (${rest.length})</summary>${rest.map(c=>row(c,null)).join('')}</details>`:''}
+  <div class="pdacts">${url?`<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">🚗 Open route in Google Maps</a>`:''}<button type="button" class="small" id="pdFit">Show on map</button><label class="muted" style="font-size:12.5px;display:flex;gap:6px;align-items:center">Pick top<select id="pdN">${[3,4,5,6,8,10].map(n=>`<option${n===PLAN.n?' selected':''}>${n}</option>`).join('')}</select></label>${PLAN.picked?'<button type="button" class="small ghost" id="pdReset">Re-pick</button>':''}</div>`
+  :`<div class="pdempty"><b>Nothing overdue, flagged or due this week.</b><div class="muted" style="margin-top:4px">Sites need a map pin and a next follow-up date to show up here.</div></div>`}`;
+  const det=box.querySelector('details.pdmore');if(det)det.ontoggle=()=>PLAN.more=det.open;
+  // map overlay
+  const ll=route.map(c=>[c.lat,c.lng]);if(PLAN.start){ll.unshift([PLAN.start.lat,PLAN.start.lng]);L.marker(ll[0],{icon:L.divIcon({className:'pdpin me',html:'You',iconSize:[28,28]}),zIndexOffset:2000,interactive:false}).addTo(PLAN.layer)}
+  if(ll.length>1)L.polyline(ll,{color:'#1c7ed6',weight:4,opacity:.85,dashArray:'8 8',interactive:false}).addTo(PLAN.layer);
+  route.forEach((c,i)=>L.marker([c.lat,c.lng],{icon:L.divIcon({className:'pdpin',html:String(i+1),iconSize:[28,28]}),zIndexOffset:3000,title:(i+1)+'. '+c.head}).on('click',()=>openSite(c.m[0].id,true)).addTo(PLAN.layer));
+  PLAN.route=route}
+function planFit(){const r=PLAN.route||[];const ll=r.map(c=>[c.lat,c.lng]);if(PLAN.start)ll.push([PLAN.start.lat,PLAN.start.lng]);if(!ll.length)return;try{map.fitBounds(L.latLngBounds(ll).pad(.15),{maxZoom:14})}catch{}}
+function planLocate(fit){if(LOC.last&&Date.now()-LOC.last.t<120000){PLAN.start={lat:LOC.last.ll[0],lng:LOC.last.ll[1]};PLAN.startTxt='Starting from where you are.';planDraw();if(fit)planFit();return}
+  if(!('geolocation' in navigator)){PLAN.start=null;PLAN.startTxt='Starting at the most urgent stop.';planDraw();if(fit)planFit();return}
+  PLAN.startTxt='Finding your location…';planDraw();
+  navigator.geolocation.getCurrentPosition(p=>{PLAN.start={lat:p.coords.latitude,lng:p.coords.longitude};PLAN.startTxt='Starting from where you are.';planDraw();if(fit)planFit()},
+    ()=>{PLAN.start=null;PLAN.startTxt='Couldn’t get your location, so it starts at the most urgent stop.';planDraw();if(fit)planFit()},{enableHighAccuracy:false,maximumAge:300000,timeout:9000})}
+$('#planBtn').onclick=()=>{PLAN.open=!PLAN.open;if(PLAN.open){planLocate(true);if(innerWidth<1100)setTimeout(()=>$('#planDay').scrollIntoView({behavior:'smooth',block:'start'}),60)}else planDraw()};
+$('#planDay').addEventListener('click',e=>{const T=e.target;
+  if(T.closest('#pdClose')){PLAN.open=false;planDraw();return}
+  if(T.closest('#pdFit')){planFit();$('#map').scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(T.closest('#pdReset')){PLAN.picked=null;planSave();planDraw();planFit();return}
+  if(T.closest('[data-pdloc]')){e.preventDefault();LOC.last=LOC.on?LOC.last:null;planLocate(true);return}
+  const o=T.closest('[data-pdopen]');if(o){openSite(o.dataset.pdopen,true);return}});
+$('#planDay').addEventListener('change',e=>{const T=e.target;
+  if(T.id==='pdN'){PLAN.n=+T.value;PLAN.picked=null;planSave();planDraw();planFit();return}
+  const k=T.dataset.pd;if(!k)return;const cur=PLAN.picked||new Set((PLAN.route||[]).map(c=>c.k));
+  if(T.checked){if(cur.size>=PLAN_MAX){T.checked=false;toast('Google Maps takes up to '+PLAN_MAX+' stops. Untick one first.');return}cur.add(k)}else cur.delete(k);
+  PLAN.picked=cur;planSave();planDraw()});
+
 
 /* ---------- global clicks ---------- */
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset?.inl)inlineSave(el);if(el.dataset?.gcset!=null)setGC(el)});
@@ -5269,7 +5357,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215014530";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215015444";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
