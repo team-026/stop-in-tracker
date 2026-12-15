@@ -35,7 +35,7 @@
   var foreign={};
   var SHR={stops:1,customers:1};
   /* follow-up schedules stay personal: on someone else's shared site/customer I keep my own (saved as my 'sharefollow' rows), and theirs is left untouched */
-  var FOLLOWF=['nextFollow','followEvery','followStart','followTitle','followType','followCat','followContact','followNote'],origF={};
+  var FOLLOWF=['nextFollow','followEvery','followStart','followAuto','followTitle','followType','followCat','followContact','followNote'],origF={};
   function pickF(d){var o={};FOLLOWF.forEach(function(f){if(d&&d[f]!==undefined&&d[f]!=='')o[f]=d[f]});return o}
   async function loadForeign(out,who){foreign={};if(!who||who==='all')return;var me=who===uid;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+who+'&data->shareWith=cs.'+encodeURIComponent('["'+who+'"]'))).json();
       rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id])return;var fk=x.coll+'/'+x.id,d=x.data||{},ov=out.sharefollow&&out.sharefollow[x.coll+'~'+x.id];
