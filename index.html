@@ -449,6 +449,12 @@ details.mstat[open]>summary{outline:2px solid var(--acc);outline-offset:1px}
 .mstatbox input{width:20px;height:20px;margin:0;accent-color:var(--acc)}
 .mstatbox hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 html.glass.gdark .mstatbox{background:#1d2631}
+</style><style>/* map list header */
+.mapwrap.listoff{grid-template-columns:minmax(0,1fr)}
+.mapwrap.listoff #mapList{height:auto;min-height:0;max-height:none}
+#mapList{padding:0}
+.mlhead{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 14px;font-weight:700;font-size:15px;cursor:pointer;position:sticky;top:0;z-index:2;background:inherit;border-bottom:1px solid var(--line)}
+.mapwrap.listoff .mlhead{border-bottom:0}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2765,6 +2771,7 @@ map.on('moveend',drawTowns);map.on('zoomend',()=>$('#map').classList.toggle('clo
 const pinLayer=L.layerGroup().addTo(map);const markers={};
 const URG={od:['#e03131','Overdue'],wk:['#f59f00','Due this week'],ok:['#2f9e44','Due later'],no:['#868e96','No date set']};
 function siteUrg(m){const open=m.filter(isOpen);const due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'';if(!due)return 'no';const t=today();return due<t?'od':due<=addDays(7)?'wk':'ok'}
+const attnFlag=c=>`<span class="attnring" style="background:${c}73"></span><span class="attnflag"><svg width="26" height="28" viewBox="0 0 26 28" style="vertical-align:middle"><path d="M6 2v24" stroke="#333" stroke-width="2.6" stroke-linecap="round"/><path d="M7 3h15l-4 5.5 4 5.5H7z" fill="${c}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></span>`;
 function pinIcon(s,m){const c=URG[siteUrg(m||[s])][0],lead=['Upcoming','Watching'].includes(s.status);
   return L.divIcon({className:'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:`<svg width="26" height="36" viewBox="0 0 26 36"><path d="M13 35C13 35 2 21.5 2 13a11 11 0 0 1 22 0c0 8.5-11 22-11 22z" fill="${lead?'#fff':c}" stroke="${lead?c:'#fff'}" stroke-width="${lead?3:2}"/><circle cx="13" cy="13" r="4.2" fill="${lead?c:'#fff'}"/></svg>`})}
 function popupHtml(s){return `${isAttn(s)?'<div class="attnb" style="margin-bottom:4px">🚩 Needs attention</div>':''}<b style="font-size:14.5px">${esc(s.company||'Untitled')}</b>${roleBadge(s)}<br>${esc(s.address)}<br>${repChip(s.rep)} · <span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><br>
@@ -2884,12 +2891,13 @@ function rMap(){const me=$('#mapErr');if(me)me.hidden=true;
   repOpts($('#mRep'),'<option value="">All reps</option><option value="__none">No rep yet</option>',$('#mRep').value);
   const q=$('#mq').value.trim().toLowerCase(),list=sorted(S.stops.filter(s=>match(s,q,$('#mRep').value,'')&&mStatOk(s)));
   {const rv=$('#mRep').value,sub=$('#mtoolsSub');if(sub)sub.textContent=rv?' · Rep: '+(rv==='__none'?'No rep yet':rv):' · search, drop pins, rep filter, My Maps'}
-  $('#legend').innerHTML=Object.values(URG).map(([c,t])=>`<span class="lg"><i style="background:${c}"></i>${t}</span>`).join('')+'<span class="lg muted">Hollow = to visit / watching</span><span class="lg">🚩 Needs attention</span>';
+  $('#legend').innerHTML=Object.values(URG).map(([c,t])=>`<span class="lg"><i style="background:${c}"></i>${t}</span>`).join('')+'<span class="lg muted">Hollow = to visit / watching</span><span class="lg">⚑ Flag = needs attention (same colours)</span>';
   $('#mapList').innerHTML=list.length?list.map(s=>`<div class="mapcard${S.route.has(s.id)?' sel':''}"><input type="checkbox" data-route="${esc(s.id)}" ${S.route.has(s.id)?'checked':''} aria-label="Add ${esc(s.company)} to route">
     <div><div style="font-weight:600;cursor:pointer" data-focus="${esc(s.id)}">${esc(s.company)}</div><div class="muted" style="font-size:13px">${esc(s.address||'No address yet')}</div>
     <div class="row" style="margin-top:4px"><span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><span class="${overdue(s)?'over':'muted'}" style="font-size:12.5px">Next ${esc(fmt(s.nextFollow)||'not set')}</span>${gapBadge(s)}${missing(s)?flags(s):''}</div></div></div>`).join(''):'<div class="empty"><b>No sites match</b></div>';
+  {const op=mlOpen(),box=$('#mapList');box.innerHTML=`<button type="button" class="mlhead" data-mltog="1" aria-expanded="${op}"><span>Job sites <span class="muted" style="font-weight:500">(${list.length})</span></span><span class="muted" style="font-weight:500">${op?'Hide ▴':'Show ▾'}</span></button>`+(op?box.innerHTML:'');mlLayout()}
   try{pinLayer.clearLayers();const placed=new Set();list.filter(hasPin).forEach(s=>{if(placed.has(s.id))return;const m=(grpOf(s)||[s]).filter(x=>hasPin(x)&&list.includes(x)&&!placed.has(x.id)&&distM(s,x)<35);if(!m.includes(s))m.unshift(s);const lead=m.find(x=>x.isGC)||m[0];m.forEach(x=>placed.add(x.id));
-    let ic=pinIcon(lead,m);const att=m.some(isAttn);if(att)ic=L.divIcon({className:'pin attnpin attnonly',iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-14],html:'<span class="attnring"></span><span class="attnflag">🚩</span>'+(m.length>1?`<span class="pincount">${m.length}</span>`:'')});else if(m.length>1){ic=L.divIcon({className:att?'pin attnpin':'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
+    let ic=pinIcon(lead,m);const att=m.some(isAttn);if(att)ic=L.divIcon({className:'pin attnpin attnonly',iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-14],html:attnFlag(URG[siteUrg(m)][0])+(m.length>1?`<span class="pincount">${m.length}</span>`:'')});else if(m.length>1){ic=L.divIcon({className:att?'pin attnpin':'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
     const html=sitePopupHtml(m);
     const mk=L.marker([+lead.lat,+lead.lng],{icon:ic,zIndexOffset:att?1000:0,title:m.map(x=>x.company).join(', ')}).bindPopup(html,{maxHeight:320}).addTo(pinLayer);m.forEach(x=>markers[x.id]=mk)})}catch(err){console.error(err);mapErr('pins',err)}
   try{fitOnce()}catch(err){console.error(err);fitted=false;mapErr('zoom',err)}
@@ -3772,6 +3780,11 @@ $('#mStatBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.mst){
 $('#mStatBox').addEventListener('click',e=>{if(e.target.closest('[data-mstall]')){MST.hide.clear();mStatSave()}else if(e.target.closest('[data-mstnone]')){Object.keys(STL).forEach(k=>MST.hide.add(k));mStatSave()}});
 document.addEventListener('click',e=>{const d=$('#mStatDD');if(d.open&&!d.contains(e.target))d.open=false});
 mStatDraw();
+
+/* map site list: header + collapse (closed by default) */
+function mlOpen(){try{return localStorage.getItem('stopin.mlist')==='1'}catch{return false}}
+function mlLayout(){let po=false;try{po=PLAN.open}catch{}const w=document.querySelector('.mapwrap'),off=!mlOpen()&&!po;if(w&&w.classList.contains('listoff')!==off){w.classList.toggle('listoff',off);setTimeout(()=>{try{map.invalidateSize()}catch{}},30)}}
+$('#mapList').addEventListener('click',e=>{if(!e.target.closest('[data-mltog]'))return;try{localStorage.setItem('stopin.mlist',mlOpen()?'':'1')}catch{}render()});
 /* ---------- plan my day ---------- */
 const PLAN={open:false,picked:null,start:null,startTxt:'',n:6,layer:L.layerGroup().addTo(map),more:false,asking:false};
 try{const v=JSON.parse(localStorage.getItem('stopin.plan')||'null');if(v&&v.date===today()){PLAN.picked=v.ids?new Set(v.ids):null;PLAN.n=v.n||6}}catch{}
@@ -3794,7 +3807,7 @@ function planOrder(list,start){if(list.length<2)return list.slice();const d=(a,b
   return start?pts.slice(1):pts}
 const planPlace=c=>{const s=c.pin;return s.address&&!addrApprox(s)?s.address:c.lat+','+c.lng};
 function planUrg(c){return c.od?`<span class="pdu od">${c.od} day${c.od>1?'s':''} overdue</span>`:c.due===today()?'<span class="pdu td">Due today</span>':c.due?`<span class="pdu wk">Due ${esc(rel(c.due))}</span>`:''}
-function planDraw(){const box=$('#planDay');$('#mapList').hidden=PLAN.open;box.hidden=!PLAN.open;$('#planBtn').setAttribute('aria-pressed',PLAN.open);PLAN.layer.clearLayers();if(!PLAN.open)return;
+function planDraw(){const box=$('#planDay');$('#mapList').hidden=PLAN.open;mlLayout();box.hidden=!PLAN.open;$('#planBtn').setAttribute('aria-pressed',PLAN.open);PLAN.layer.clearLayers();if(!PLAN.open)return;
   const cands=planCands(),keys=new Set(cands.map(c=>c.k));
   let pick=PLAN.picked?cands.filter(c=>PLAN.picked.has(c.k)):cands.slice(0,PLAN.n);
   const route=planOrder(pick,PLAN.start),rest=cands.filter(c=>!pick.includes(c));
@@ -5400,7 +5413,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215020209";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215020522";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
