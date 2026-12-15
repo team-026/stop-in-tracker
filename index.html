@@ -2563,7 +2563,7 @@ const gapBadge=s=>{if(!bigGap(s))return '';const g=gaps(s);return `<span class="
 const pinOff=s=>hasPin(s)&&!(+s.lat>41.6&&+s.lat<46.2&&+s.lng>-83.2&&+s.lng<-76.3);
 const flags=s=>(s.address?'':'<span class="flag">⚠ No address</span>')+(hasPin(s)?(pinOff(s)?'<span class="flag" style="background:#fde3e1;color:#9b1c13">⚠ Pin is outside Ontario</span>':''):'<span class="flag">⚠ No map pin</span>');
 const tagHtml=t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}">${esc(t)}</span>`;
-const placeOf=s=>s.address||(hasPin(s)?s.lat+','+s.lng:s.company);
+const placeOf=s=>hasPin(s)&&(!s.address||addrApprox(s))?(+s.lat)+','+(+s.lng):(s.address||s.company); /* nav: pin GPS unless the address was typed (not Near…/from pin) */
 const gSat=s=>hasPin(s)?`https://www.google.com/maps/@?api=1&map_action=map&center=${+s.lat},${+s.lng}&zoom=19&basemap=satellite`:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.address||s.company||'');
 const gDir=s=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(placeOf(s));
 const compsOf=s=>{const t=[s.firstCall,s.secondCall,s.rentalCo].filter(x=>x&&!/^\s*unknown\s*$/i.test(x)).join(' ; ');const m=COMPS.filter(([,r])=>r.test(t)).map(([n])=>n);return m.length?m:(t.trim()?['Other']:[])};
@@ -5487,7 +5487,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215165101";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215170054";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
