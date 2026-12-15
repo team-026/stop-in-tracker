@@ -1335,6 +1335,22 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .actlists{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 16px;margin-top:10px}
 .actlists .dsum{background:transparent}
 @media(max-width:640px){.cday{min-height:54px}.csum{display:none}.cdots{display:flex}.actcard>summary{padding:10px 12px}.actbody{padding:0 10px 12px}.acttbl th,.acttbl td{padding:5px 4px;font-size:12.5px}}
+/* compact Today tab (Dec 15) */
+#todayKpis{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:14px}
+#todayKpis .kpi{padding:8px 10px;border-radius:14px;min-width:0}
+#todayKpis .kpi span{font-size:11.5px!important;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+#todayKpis .kpi b{font-size:22px!important;line-height:1.1!important;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsec>summary{list-style:none;cursor:pointer;user-select:none}
+.tsec>summary::-webkit-details-marker{display:none}
+.tsec>summary .tcnt{margin-left:auto;font-weight:500;color:var(--muted);font-size:13px;white-space:nowrap}
+.tsec>summary .tcnt::after{content:" \25BE";font-size:11px;opacity:.7}.tsec[open]>summary .tcnt::after{content:" \25B4"}
+.tsec.card{padding:10px 14px;margin-bottom:10px}
+.tsec.card>summary{display:flex;align-items:center;gap:8px;min-height:34px}
+.tsec.card>summary h2{margin:0;font-size:16px}
+.tsec.card>summary button{min-height:0;padding:4px 10px;font-size:12.5px}
+.tsec.card[open]>summary{margin-bottom:6px}
+#todayList>details.tsec>summary.grouphead{padding:10px 14px;gap:8px}
+@media(max-width:640px){#todayKpis{gap:4px}#todayKpis .kpi{padding:6px 5px;border-radius:10px;text-align:center}#todayKpis .kpi span{font-size:9.5px!important;white-space:normal;line-height:1.15;height:2.3em;display:flex;align-items:center;justify-content:center}#todayKpis .kpi b{font-size:16px!important}}
 .tasks{list-style:none;margin:0 0 6px;padding:0}.tasks li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
 .tasks li .tx{flex:1;min-width:0}.tasks li .tx b{font-size:14.5px}.tasks li .tx .muted{font-size:12.5px;display:block;margin-top:2px}
 .tasks .tick{flex:none;width:26px;height:26px;min-height:0;min-width:0;padding:0;border-radius:50%;border:2px solid #111;background:transparent;font-size:14px;line-height:1;cursor:pointer}
@@ -2053,12 +2069,12 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <div class="two">
       <div class="card" id="todayList"></div>
       <div>
-        <div class="card pad attncard" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🚩 Needs attention</h2><button type="button" class="small" id="attnAddBtn">+ Add</button></div>
-          <div id="attnAddRow" hidden style="margin-top:10px"><input id="attnAdd" data-cac="1" autocomplete="off" placeholder="Type a customer’s name" aria-label="Add a customer to Needs attention"></div>
-          <div id="attnList" style="margin-top:8px"></div></div>
-        <div class="card pad" style="margin-bottom:16px"><h2>Customers due a touch point</h2><div id="custDue"></div></div>
-        <div class="card pad" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Open to-dos</h2><button type="button" class="small" data-tasknew="">+ To-do</button></div><div id="todayTasks" style="margin-top:8px"></div></div>
-        <div class="card pad"><h2>Open deals</h2><div id="todayDeals"></div></div>
+        <details class="card tsec attncard" data-tsec="attn"><summary><h2>🚩 Needs attention</h2><span class="tcnt" id="cntAttn"></span><button type="button" class="small" id="attnAddBtn">+ Add</button></summary>
+          <div id="attnAddRow" hidden style="margin-top:6px"><input id="attnAdd" data-cac="1" autocomplete="off" placeholder="Type a customer’s name" aria-label="Add a customer to Needs attention"></div>
+          <div id="attnList" style="margin-top:6px"></div></details>
+        <details class="card tsec" data-tsec="custdue"><summary><h2>Customers due a touch point</h2><span class="tcnt" id="cntCustDue"></span></summary><div id="custDue"></div></details>
+        <details class="card tsec" data-tsec="todos"><summary><h2>Open to-dos</h2><span class="tcnt" id="cntTodos"></span><button type="button" class="small" data-tasknew="">+ To-do</button></summary><div id="todayTasks"></div></details>
+        <details class="card tsec" data-tsec="deals"><summary><h2>Open deals</h2><span class="tcnt" id="cntDeals"></span></summary><div id="todayDeals"></div></details>
       </div>
     </div>
   </section>
@@ -2788,30 +2804,30 @@ function render(){
   if(S.sw&&!$('#siteWin').hidden)swRefresh();
 }
 const quickBtns=id=>QUICK.map(k=>`<button type="button" class="small" data-ql="${esc(id)}" data-k="${esc(k)}">${esc(k)}</button>`).join('');
-function rToday(){try{rAct()}catch(err){console.error(err)}{const off=S.stops.filter(pinOff),w=$('#pinWarn');w.hidden=!off.length;if(off.length)w.innerHTML=`<b>⚠ ${off.length} map pin${off.length>1?'s are':' is'} outside Ontario.</b> Check ${off.map(x=>`<a href="#" data-open="${esc(x.id)}" style="color:inherit;font-weight:600">${esc(x.company||x.address||'a site')}</a>`).join(', ')}.`}
+function rToday(){try{rAct()}catch(err){console.error(err)}if(!S.tsecDone){S.tsecDone=1;tsecInit()}{const off=S.stops.filter(pinOff),w=$('#pinWarn');w.hidden=!off.length;if(off.length)w.innerHTML=`<b>⚠ ${off.length} map pin${off.length>1?'s are':' is'} outside Ontario.</b> Check ${off.map(x=>`<a href="#" data-open="${esc(x.id)}" style="color:inherit;font-weight:600">${esc(x.company||x.address||'a site')}</a>`).join(', ')}.`}
   const t=today(),wk=addDays(7),open=S.stops.filter(isOpen);
   const od=open.filter(overdue),td=open.filter(s=>s.nextFollow===t),week=open.filter(s=>s.nextFollow>t&&s.nextFollow<=wk);
   const visits=allTouches().filter(x=>x.date>addDays(-7)&&x.date<=t).length;
   const pipe=S.deals.filter(d=>['lead','quoted'].includes(d.stage)).reduce((a,d)=>a+(+d.value||0),0);
-  $('#todayKpis').innerHTML=[['Overdue',od.length,'bad'],['Due today',td.length,'acc'],['Due in next 7 days',week.length,''],['Visits last 7 days',visits,'good'],['Open pipeline',money(pipe),'']].map(([l,v,c])=>`<div class="card kpi ${v&&c?c:''}"><span>${l}</span><b>${v}</b></div>`).join('');
+  $('#todayKpis').innerHTML=[['Overdue',od.length,'bad','Overdue'],['Due today',td.length,'acc','Due today'],['Next 7 days',week.length,'','Due in next 7 days'],['Visits 7d',visits,'good','Visits in the last 7 days'],['Pipeline',money(pipe),'','Open pipeline']].map(([l,v,c,t])=>`<div class="card kpi ${v&&c?c:''}" title="${t}"><span>${l}</span><b>${v}</b></div>`).join('');
   if(!S.loaded){$('#todayList').innerHTML='<div class="empty"><b>Loading…</b></div>';return}
-  const grp=(title,list,sel)=>list.length?`<div class="grouphead">${title}<span>${list.length} site${list.length>1?'s':''}</span></div>`+list.sort((a,b)=>(a.nextFollow||'').localeCompare(b.nextFollow||'')).map(s=>`<div class="todo">
+  const grp=(title,list,sel)=>list.length?`<details class="tsec" data-tsec="${title}"${tsecOpen(title)?' open':''}><summary class="grouphead">${title}<span class="tcnt">${list.length} site${list.length>1?'s':''}</span></summary>`+list.sort((a,b)=>(a.nextFollow||'').localeCompare(b.nextFollow||'')).map(s=>`<div class="todo">
     <input type="checkbox" data-route="${esc(s.id)}" ${S.route.has(s.id)?'checked':''} aria-label="Add ${esc(s.company)} to route">
     <div><div class="co" data-open="${esc(s.id)}">${esc(s.company)}</div><div class="muted" style="font-size:13.5px">${esc(s.address||'No address yet')}</div>
       <div class="row" style="margin-top:4px">${repChip(s.rep)}${s.contactName?`<span class="muted" style="font-size:13px">${esc(s.contactName)}</span>`:''}${(s.tags||[]).map(tagHtml).join('')}${gapBadge(s)}${missing(s)?flags(s):''}</div></div>
     <div class="due"><b class="${overdue(s)?'over':''}">${esc(rel(s.nextFollow))}</b><br><span class="muted">Last ${esc(fmt(s.lastTouch)||'none')}</span><br><a class="btn small" style="margin-top:6px" href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a></div>
-    <div class="ql">${quickBtns(s.id)}</div></div>`).join(''):'';
+    <div class="ql">${quickBtns(s.id)}</div></div>`).join('')+'</details>':'';
   const html=grp('Overdue',od)+grp('Due today',td)+grp('Next 7 days',week);
   $('#todayList').innerHTML=html||`<div class="empty"><b>You're all caught up</b>No follow-ups are due in the next 7 days. ${open.length?'Your next one is '+esc(rel(open.map(s=>s.nextFollow).filter(Boolean).sort()[0]||''))+'.':''}</div>`;
   const cd=customers().filter(c=>c.doc.followEvery&&c.next&&c.next<=wk).sort((a,b)=>a.next.localeCompare(b.next));
-  $('#custDue').innerHTML=cd.length?cd.map(c=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><a href="#" data-cust="${esc(c.key)}" style="color:inherit;font-weight:600">${esc(c.name)}</a><span class="${c.next<t?'over':'muted'}" style="font-size:13px">${esc(rel(c.next))}</span></div>`).join(''):'<p class="muted" style="margin:0;font-size:14px">Set a “Touch point every” schedule on a customer profile and they’ll show here when due.</p>';
+  $('#cntCustDue').textContent=cd.length;$('#custDue').innerHTML=cd.length?cd.map(c=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><a href="#" data-cust="${esc(c.key)}" style="color:inherit;font-weight:600">${esc(c.name)}</a><span class="${c.next<t?'over':'muted'}" style="font-size:13px">${esc(rel(c.next))}</span></div>`).join(''):'<p class="muted" style="margin:0;font-size:14px">Set a “Touch point every” schedule on a customer profile and they’ll show here when due.</p>';
   {const al=customers().filter(c=>c.doc.needsAttn).sort((a,b)=>String(a.doc.attnSince||'').localeCompare(String(b.doc.attnSince||''))||a.name.localeCompare(b.name));
    const sseen=new Set(),asl=[];for(const s of S.stops){if(!s.siteAttn)continue;const m=siteOf(s);if(sseen.has(m[0].id))continue;sseen.add(m[0].id);asl.push(m)}
    asl.sort((a,b)=>siteAttnSince(a).localeCompare(siteAttnSince(b))||siteHead(a).localeCompare(siteHead(b)));
    const sh=asl.map(m=>{const sn=siteAttnSince(m),cs=[...new Set(m.map(x=>x.company).filter(Boolean))];return `<div class="attnrow"><div><span class="attnkind">Site</span><a href="#" data-open="${esc(m[0].id)}" style="color:inherit;font-weight:600">${esc(siteHead(m))}</a><div class="muted" style="font-size:12.5px">${sn?'Flagged '+esc(fmt(sn)):''}${sn&&cs.length?' · ':''}${esc(cs.slice(0,3).join(', '))}${cs.length>3?' +'+(cs.length-3):''}</div></div><button type="button" class="small" data-siteattnoff="${esc(m[0].id)}" title="Take off the list">✓ Done</button></div>`}).join('');
-   $('#attnList').innerHTML=(al.length||asl.length)?sh+al.map(c=>`<div class="attnrow"><div><a href="#" data-cust="${esc(c.key)}" style="color:inherit;font-weight:600">${esc(c.name)}</a><div class="muted" style="font-size:12.5px">${c.doc.attnSince?'Flagged '+esc(fmt(c.doc.attnSince))+' · ':''}${c.sites.length} site${c.sites.length===1?'':'s'}${c.next?' · next '+esc(rel(c.next)):''}</div></div><button type="button" class="small" data-attnoff="${esc(c.key)}" data-cname="${esc(c.name)}" title="Take off the list">✓ Done</button></div>`).join(''):'<div class="muted" style="font-size:13.5px">Nothing flagged. Tap + Add, or tick “Needs attention” on a site or a customer’s profile.</div>'}
-  const ot=S.tasks.filter(x=>x.status!=='done');$('#todayTasks').innerHTML=ot.length?taskList(ot,1):'<div class="muted" style="font-size:13.5px">No open to-dos. Tap + To-do when a customer asks you for something.</div>';
-  const od2=S.deals.filter(d=>['lead','quoted'].includes(d.stage));
+   $('#cntAttn').textContent=al.length+asl.length;$('#attnList').innerHTML=(al.length||asl.length)?sh+al.map(c=>`<div class="attnrow"><div><a href="#" data-cust="${esc(c.key)}" style="color:inherit;font-weight:600">${esc(c.name)}</a><div class="muted" style="font-size:12.5px">${c.doc.attnSince?'Flagged '+esc(fmt(c.doc.attnSince))+' · ':''}${c.sites.length} site${c.sites.length===1?'':'s'}${c.next?' · next '+esc(rel(c.next)):''}</div></div><button type="button" class="small" data-attnoff="${esc(c.key)}" data-cname="${esc(c.name)}" title="Take off the list">✓ Done</button></div>`).join(''):'<div class="muted" style="font-size:13.5px">Nothing flagged. Tap + Add, or tick “Needs attention” on a site or a customer’s profile.</div>'}
+  const ot=S.tasks.filter(x=>x.status!=='done');$('#cntTodos').textContent=ot.length;$('#todayTasks').innerHTML=ot.length?taskList(ot,1):'<div class="muted" style="font-size:13.5px">No open to-dos. Tap + To-do when a customer asks you for something.</div>';
+  const od2=S.deals.filter(d=>['lead','quoted'].includes(d.stage));$('#cntDeals').textContent=od2.length;
   $('#todayDeals').innerHTML=od2.length?od2.map(d=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer" data-deal="${esc(d.id)}"><span><b style="font-size:14px">${esc(d.title)}</b><br><span class="muted" style="font-size:13px">${esc(d.company)} · ${esc(STAGES.find(x=>x[0]===d.stage)?.[1])}</span></span><span style="font-weight:700">${d.value?money(d.value):''}</span></div>`).join(''):'<p class="muted" style="margin:0;font-size:14px">No open deals yet.</p>';
 }
 function mapErr(what,err){const n=$('#mapErr');if(n){n.hidden=false;n.textContent='The map hit a problem drawing '+what+' ('+(err&&err.message||err)+'). Tap the ⤢ button to retry, and send me this message if it keeps happening.'}}
@@ -3349,6 +3365,14 @@ document.addEventListener('change',e=>{const t=e.target;if(!(t.matches&&t.matche
   if(t.value==='__stmgr'){e.stopImmediatePropagation();const dflt=[...t.options].find(o=>o.defaultSelected&&o.value!=='__stmgr');t.value=t.dataset.prev??(dflt?dflt.value:t.id==='q-phase'?'':'Active');openStatMgr(t);return}t.dataset.prev=t.value},true);
 applySiteStats([]);$('#qsMore').onclick=()=>qsSave(true);
 
+/* collapsible Today sections: closed by default, open/closed remembered */
+const tsecGet=()=>{try{return JSON.parse(localStorage.getItem('stopin.tsec')||'{}')}catch{return {}}};
+const tsecOpen=k=>!!tsecGet()[k];
+const tsecSet=(k,v)=>{const o=tsecGet();o[k]=v;try{localStorage.setItem('stopin.tsec',JSON.stringify(o))}catch{}};
+document.addEventListener('click',e=>{const sm=e.target.closest('details.tsec>summary');if(!sm)return;const d=sm.parentElement;
+  const b=e.target.closest('button');if(b){e.preventDefault();if(b.id==='attnAddBtn'&&!d.open){d.open=true;tsecSet(d.dataset.tsec,true)}return}
+  tsecSet(d.dataset.tsec,!d.open)},true);
+function tsecInit(){$$('details.tsec[data-tsec]').forEach(d=>{if(!d.closest('#todayList'))d.open=tsecOpen(d.dataset.tsec)})}
 /* ---------- daily activity (stops made, customers added) ---------- */
 const locDay=v=>{if(!v)return '';const t=String(v);if(/^\d{4}-\d{2}-\d{2}$/.test(t))return t;const d=new Date(t);return isNaN(d)?t.slice(0,10):iso(d)};
 function actIndex(rep){const inRep=r=>!rep||(rep==='__none'?!r:r===rep);
@@ -4677,6 +4701,8 @@ const timer=null;
 :where(html.glass.gdark) .dsum.st>summary b{color:#7feaa7}
 :where(html.glass.gdark) .dsum.nc>summary b{color:#7897ed}
 :where(html.glass.gdark) .actcard>summary .ax{color:var(--accInk,#f4a171)}
+:where(html.glass) #todayKpis .kpi{border-radius:10px}
+@media (max-width:640px){:where(html.glass) #todayKpis .kpi{border-radius:8px}}
 :where(html.glass.gdark) .tasks .tick{border:2px solid rgba(255,255,255,.3)}
 :where(html.glass) .tl2 li.tpedit{border-radius:10px}
 :where(html.glass.gdark) .tl2 li.tpedit{background:rgba(255,255,255,0.104);border:1.5px solid rgba(255,255,255,.3)}
@@ -5243,7 +5269,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215012613";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261215014530";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){

@@ -77,6 +77,8 @@
 :where(html.glass.gdark) .dsum.st>summary b{color:#7feaa7}
 :where(html.glass.gdark) .dsum.nc>summary b{color:#7897ed}
 :where(html.glass.gdark) .actcard>summary .ax{color:var(--accInk,#f4a171)}
+:where(html.glass) #todayKpis .kpi{border-radius:10px}
+@media (max-width:640px){:where(html.glass) #todayKpis .kpi{border-radius:8px}}
 :where(html.glass.gdark) .tasks .tick{border:2px solid rgba(255,255,255,.3)}
 :where(html.glass) .tl2 li.tpedit{border-radius:10px}
 :where(html.glass.gdark) .tl2 li.tpedit{background:rgba(255,255,255,0.104);border:1.5px solid rgba(255,255,255,.3)}
