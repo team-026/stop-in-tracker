@@ -1441,6 +1441,25 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .acbox button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:transparent;min-height:0;padding:10px 14px;font-size:14px;font-weight:500;border-bottom:1px solid var(--line)}.acbox button:hover,.acbox button:focus{background:#f4f3ee}.acbox button small{display:block;color:var(--muted);font-size:12px}
 .acbox .acnote{padding:7px 14px;font-size:11.5px;color:var(--muted)}
 .mtools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+/* territory shading */
+#terrCard{flex-direction:column;align-items:stretch;gap:8px}
+#terrCard .trow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#terrCard .trow>label{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;white-space:nowrap;margin:0}
+#terrCard input[type=checkbox]{width:auto;margin:0}
+#terrCard input[type=color]{width:44px;height:34px;padding:2px;border-radius:8px;cursor:pointer}
+#terrCard input[type=range]{width:130px;accent-color:var(--acc)}
+#terrCard .tname{flex:1;min-width:180px}
+#terrCard .tcl{font-size:13px;margin:0}#terrCard .tcl summary{cursor:pointer;font-weight:600;color:var(--accInk)}
+#terrCard .tcrow{display:flex;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line,#e5e7eb)}
+#terrCard .tcrow b{min-width:22px}#terrCard .tcrow span{flex:1;font-variant-numeric:tabular-nums}
+#terrCard .tcrow button{min-width:38px;padding:4px 8px}
+#terrTap[aria-pressed=true]{background:#0f766e;color:#fff;border-color:#0f766e}
+.tcorner{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--tc,#1d4ed8);color:#111;font:700 12px/20px system-ui,sans-serif;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:grab}
+.tmid{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.9);border:2px dashed var(--tc,#1d4ed8);color:var(--tc,#1d4ed8);font:700 15px/15px system-ui,sans-serif;text-align:center;cursor:pointer}
+.tname-wm{pointer-events:none!important;white-space:nowrap;text-align:center;font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:1;display:flex;align-items:center;justify-content:center}
+.tname-wm span{transform:translate(-50%,-50%);position:absolute;left:0;top:0;text-shadow:0 0 3px rgba(255,255,255,.6)}
+
+#mSearchBar{margin-bottom:8px;gap:8px}#mSearchBar #mapSearchMsg:empty{display:none}#dropMode{white-space:nowrap;padding:6px 10px;font-size:13px}
 #dropMode[aria-pressed=true]{background:#6d28d9;color:#fff;border-color:#6d28d9}
 .dpin{width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#6d28d9;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 .droprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -2192,14 +2211,15 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
   <!-- MAP -->
   <section class="wrap" data-v="map" hidden>
     <div class="filters"><input id="mq" type="search" placeholder="Search sites" aria-label="Search sites"><select id="mStatus" aria-label="Status" hidden></select><details class="mstat" id="mStatDD"><summary id="mStatSum">All statuses</summary><div class="mstatbox" id="mStatBox"></div></details></div>
-    <div class="mbar"><button type="button" id="planBtn" class="primary">🗓 Plan my day</button><button type="button" id="mtoolsBtn" aria-expanded="false" aria-controls="mtoolsBox">🧰 Map tools<span class="muted" style="font-weight:500" id="mtoolsSub"> · search, drop pins, rep filter, My Maps</span></button></div>
-    <div id="mtoolsBox" hidden><div class="card pad mtools" id="mRepWrap"><label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600">Show one rep’s sites<select id="mRep" aria-label="Rep"></select></label></div><div class="card pad" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><span style="font-size:13.5px"><b>Want streets and satellite?</b> Download your sites for Google My Maps (free).</span><span class="row"><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details style="font-size:13px"><summary style="cursor:pointer;color:var(--accInk);font-weight:600">How</summary><ol style="margin:8px 0 0;padding-left:18px;max-width:420px">
-<li>Go to google.com/mymaps and tap <b>Create a new map</b>.</li><li>In the first layer tap <b>Import</b> and choose the downloaded file.</li><li>Pick <b>Location</b> as the column for the pin and <b>Company</b> as the title.</li><li>Set <b>Base map</b> to <b>Satellite</b>. Use <b>Style</b> to colour pins by Rep or Status.</li><li>To update later, delete the layer and import a fresh download.</li></ol></details></span></div>
-    <div class="card pad mtools">
-      <div class="acwrap" style="flex:1;min-width:220px"><input id="mapSearch" type="search" autocomplete="off" placeholder="Search an address to drop a pin, e.g. 51 Guelph St, Georgetown" aria-label="Search an address"><div id="mapSearchRes" class="acbox" hidden></div></div>
-      <button type="button" id="dropMode" aria-pressed="false">📍 Tap map to drop pins: Off</button>
+    <div class="mbar"><button type="button" id="planBtn" class="primary">🗓 Plan my day</button><button type="button" id="mtoolsBtn" aria-expanded="false" aria-controls="mtoolsBox">🧰 Map tools<span class="muted" style="font-weight:500" id="mtoolsSub"> · territory, rep filter, My Maps</span></button></div>
+    <div class="mtools" id="mSearchBar">
+      <div class="acwrap" style="flex:1;min-width:200px"><input id="mapSearch" type="search" autocomplete="off" placeholder="Search an address to drop a pin" aria-label="Search an address"><div id="mapSearchRes" class="acbox" hidden></div></div>
+      <button type="button" id="dropMode" class="small" aria-pressed="false" title="When ticked, tapping the map drops a pin">☐ Drop pins</button>
       <div class="hint" id="mapSearchMsg" style="width:100%;margin:0"></div>
-    </div></div>
+    </div>
+    <div id="mtoolsBox" hidden><div class="card pad mtools" id="terrCard"></div><div class="card pad mtools" id="mRepWrap"><label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600">Show one rep’s sites<select id="mRep" aria-label="Rep"></select></label></div><div class="card pad" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><span style="font-size:13.5px"><b>Want streets and satellite?</b> Download your sites for Google My Maps (free).</span><span class="row"><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details style="font-size:13px"><summary style="cursor:pointer;color:var(--accInk);font-weight:600">How</summary><ol style="margin:8px 0 0;padding-left:18px;max-width:420px">
+<li>Go to google.com/mymaps and tap <b>Create a new map</b>.</li><li>In the first layer tap <b>Import</b> and choose the downloaded file.</li><li>Pick <b>Location</b> as the column for the pin and <b>Company</b> as the title.</li><li>Set <b>Base map</b> to <b>Satellite</b>. Use <b>Style</b> to colour pins by Rep or Status.</li><li>To update later, delete the layer and import a fresh download.</li></ol></details></span></div>
+</div>
     <div class="mapwrap">
       <div><div class="check" id="mapErr" hidden style="margin-bottom:8px"></div><div id="map" role="region" aria-label="Map of job sites"></div><div class="legend" id="legend"></div></div>
       <div class="card maplist" id="mapList"></div><div class="card maplist" id="planDay" hidden></div>
@@ -2944,7 +2964,7 @@ function mapErr(what,err){const n=$('#mapErr');if(n){n.hidden=false;n.textConten
 function rMap(){const me=$('#mapErr');if(me)me.hidden=true;
   repOpts($('#mRep'),'<option value="">All reps</option><option value="__none">No rep yet</option>',$('#mRep').value);
   const q=$('#mq').value.trim().toLowerCase(),list=sorted(S.stops.filter(s=>match(s,q,$('#mRep').value,'')&&mStatOk(s)));
-  {const rv=$('#mRep').value,sub=$('#mtoolsSub');if(sub)sub.textContent=rv?' · Rep: '+(rv==='__none'?'No rep yet':rv):' · search, drop pins, rep filter, My Maps'}
+  {const rv=$('#mRep').value,sub=$('#mtoolsSub');if(sub)sub.textContent=rv?' · Rep: '+(rv==='__none'?'No rep yet':rv):' · territory, rep filter, My Maps'}
   $('#legend').innerHTML=Object.values(URG).map(([c,t])=>`<span class="lg"><i style="background:${c}"></i>${t}</span>`).join('')+'<span class="lg muted">Hollow = to visit / watching</span><span class="lg">⚑ Flag = needs attention (same colours)</span>';
   $('#mapList').innerHTML=list.length?list.map(s=>`<div class="mapcard${S.route.has(s.id)?' sel':''}"><input type="checkbox" data-route="${esc(s.id)}" ${S.route.has(s.id)?'checked':''} aria-label="Add ${esc(s.company)} to route">
     <div><div style="font-weight:600;cursor:pointer" data-focus="${esc(s.id)}">${esc(s.company)}</div><div class="muted" style="font-size:13px">${esc(s.address||'No address yet')}</div>
@@ -3898,7 +3918,7 @@ function renderTray(){const ids=[...S.route].filter(id=>S.stops.some(s=>s.id===i
   $('#trayTxt').textContent=`${ids.length} stop${ids.length>1?'s':''} in route${ids.length>10?' (first 10 used)':''}`;$('#trayGo').href=gDir(dest)+(wp?'&waypoints='+wp:'')}
 $('#trayClear').onclick=()=>{S.route.clear();render()};
 
-$('#mtoolsBtn').onclick=()=>{const b=$('#mtoolsBox'),o=b.hidden;b.hidden=!o;$('#mtoolsBtn').setAttribute('aria-expanded',o);try{localStorage.setItem('stopin.mtools',o?'1':'')}catch{}if(o)setTimeout(()=>$('#mapSearch')?.focus({preventScroll:true}),30);try{map.invalidateSize()}catch{}};
+$('#mtoolsBtn').onclick=()=>{const b=$('#mtoolsBox'),o=b.hidden;b.hidden=!o;$('#mtoolsBtn').setAttribute('aria-expanded',o);try{localStorage.setItem('stopin.mtools',o?'1':'')}catch{}try{map.invalidateSize()}catch{}};
 try{if(localStorage.getItem('stopin.mtools')){$('#mtoolsBox').hidden=false;$('#mtoolsBtn').setAttribute('aria-expanded','true')}}catch{}
 
 /* map status tick boxes */
@@ -4235,7 +4255,7 @@ const latFix=v=>+(+v).toFixed(6);
 function drawDrops(){try{dropLayer.clearLayers();S.mpins.forEach(p=>{if(!Number.isFinite(+p.lat))return;L.marker([+p.lat,+p.lng],{icon:dIcon,title:p.title||'Dropped pin'}).bindPopup(`<b>${esc(p.title||'Dropped pin')}</b>${p.note?`<div style="margin-top:4px">${esc(p.note)}</div>`:''}<div class="muted" style="font-size:12px;margin-top:4px">${(+p.lat).toFixed(5)}, ${(+p.lng).toFixed(5)}${pinOff(p)?' · <b style="color:#b42318">outside Ontario</b>':''}</div><div class="row" style="gap:6px;margin-top:8px"><button type="button" class="small primary" data-dsite="${esc(p.id)}">Make it a site</button><button type="button" class="small" data-dzoom="${esc(p.id)}">Zoom in</button><button type="button" class="small danger" data-ddel="${esc(p.id)}">Delete</button></div>`).addTo(dropLayer)})}catch(err){console.error(err)}
   const b=$('#dropBox');if(!b)return;const L2=[...S.mpins].sort((a,c)=>String(c.createdAt||'').localeCompare(String(a.createdAt||'')));
   b.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Dropped pins (${L2.length})</h2><span class="hint" style="margin:0">Purple pins on the map. Separate from your sites.</span></div>`+(L2.length?L2.map(p=>`<div class="droprow" data-drow="${esc(p.id)}"><div><input value="${esc(p.title||'')}" data-dtitle="${esc(p.id)}" placeholder="Title" aria-label="Pin title"><textarea data-dnote="${esc(p.id)}" placeholder="Note" aria-label="Pin note">${esc(p.note||'')}</textarea><div class="muted" style="font-size:12px">${(+p.lat).toFixed(5)}, ${(+p.lng).toFixed(5)}${p.found?' · '+esc(p.found):''}${pinOff(p)?' · <b style="color:#b42318">⚠ outside Ontario</b>':''}</div></div>
-    <div class="acts"><button type="button" data-dcenter="${esc(p.id)}">Center</button><button type="button" class="primary" data-dsite="${esc(p.id)}">Make it a site</button><button type="button" class="danger" data-ddel="${esc(p.id)}">Delete</button></div></div>`).join(''):'<div class="muted" style="font-size:13.5px;margin-top:8px">No dropped pins yet. Search an address above, or turn on “Tap map to drop pins” and tap the map.</div>')}
+    <div class="acts"><button type="button" data-dcenter="${esc(p.id)}">Center</button><button type="button" class="primary" data-dsite="${esc(p.id)}">Make it a site</button><button type="button" class="danger" data-ddel="${esc(p.id)}">Delete</button></div></div>`).join(''):'<div class="muted" style="font-size:13.5px;margin-top:8px">No dropped pins yet. Search an address above the map, or tick “Drop pins” and tap the map.</div>')}
 async function savePin(lat,lng,title,note,found){if(!S.db){toast('Saving isn’t available here');return false}
   try{await S.db.collection('mappins').doc().set({lat:latFix(lat),lng:latFix(lng),title:title||'',note:note||'',found:found||'',createdAt:new Date().toISOString()});toast('Pin dropped');return true}catch{toast('Couldn’t save the pin');return false}}
 function pinQuick(p,say){openQuick();$('#q-pin').value=(+p.lat).toFixed(6)+', '+(+p.lng).toFixed(6);$('#q-pin').dataset.auto='';if(p.found){$('#q-address').value=p.found;$('#q-address').dataset.auto='1'}if(p.note||p.title)$('#q-note').value=[p.title,p.note].filter(Boolean).join(': ');$('#qLocMsg').textContent=say+' Pick a site status and tap Save. Everything else is optional.';if(!p.found)qFillAddr();setTimeout(()=>$('#q-phase').focus(),60)}
@@ -4245,8 +4265,8 @@ function dropAsk(lat,lng,title,found){if(tmpDrop){map.removeLayer(tmpDrop);tmpDr
   const [ti,no]=el.querySelectorAll('input,textarea'),[sv,qk,cx]=el.querySelectorAll('button');
   cx.onclick=()=>{map.closePopup()};qk.onclick=()=>{const t=ti.value.trim(),n=no.value.trim();map.closePopup();pinQuick({lat,lng,title:t,note:n,found},'Pin placed where you tapped.')};sv.onclick=async()=>{sv.disabled=true;if(await savePin(lat,lng,ti.value.trim(),no.value.trim(),found)){const t=tmpDrop;tmpDrop=null;map.closePopup();t&&map.removeLayer(t)}else sv.disabled=false};
   tmpDrop.bindPopup(el,{minWidth:230}).openPopup();tmpDrop.on('popupclose',()=>{if(tmpDrop){map.removeLayer(tmpDrop);tmpDrop=null}});setTimeout(()=>ti.focus(),60)}
-$('#dropMode').onclick=()=>{S.dropMode=!S.dropMode;$('#dropMode').setAttribute('aria-pressed',S.dropMode);$('#dropMode').textContent='📍 Tap map to drop pins: '+(S.dropMode?'On':'Off');$('#map').style.cursor=S.dropMode?'crosshair':'';if(S.dropMode)toast('Tap anywhere on the map to drop a pin')};
-map.on('click',e=>{if(picking||!S.dropMode)return;dropAsk(e.latlng.lat,e.latlng.lng,'','')});
+$('#dropMode').onclick=()=>{S.dropMode=!S.dropMode;if(S.dropMode&&TR.tap)trTap(false);$('#dropMode').setAttribute('aria-pressed',S.dropMode);$('#dropMode').textContent=(S.dropMode?'☑':'☐')+' Drop pins';$('#map').style.cursor=S.dropMode?'crosshair':'';if(S.dropMode)toast('Tap anywhere on the map to drop a pin')};
+map.on('click',e=>{if(picking||!S.dropMode||TR.tap)return;dropAsk(e.latlng.lat,e.latlng.lng,'','')});
 // address search: free OpenStreetMap search, at most one request a second
 let msT=0,msLast=0,msSeq=0;const msSay=t=>{$('#mapSearchMsg').textContent=t||''};
 async function mapSearch(q){const my=++msSeq;if(!S.mcp){msSay('Address search works when the tracker is open in the Claude desktop app.');return}
@@ -4270,6 +4290,87 @@ document.addEventListener('click',async e=>{const T=e.target;
 document.addEventListener('change',async e=>{const t=e.target.closest('[data-dtitle],[data-dnote]');if(!t||!S.db)return;const id=t.dataset.dtitle||t.dataset.dnote;
   try{await S.db.collection('mappins').doc(id).update(t.dataset.dtitle?{title:t.value.trim()}:{note:t.value.trim()});toast('Pin updated')}catch{toast('Couldn’t save that')}});
 drawDrops();
+/* ---------- territory shading (Map tools) ---------- */
+const TR={edit:null,draft:null,tap:false,timer:0,del:false,layer:null,edLayer:null,sel:''};S.terrs=S.terrs||[];
+try{map.createPane('terrPane').style.zIndex=350;map.createPane('terrName').style.zIndex=360;map.getPane('terrName').style.pointerEvents='none'}catch{}
+TR.layer=L.layerGroup().addTo(map);TR.edLayer=L.layerGroup().addTo(map);
+const trDef=()=>({name:'My territory',fill:'#2563eb',line:'#1d4ed8',opacity:.2,pts:[],show:true});
+const trHex=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:'#1d4ed8';
+const trRgba=(h,a)=>{h=trHex(h);return `rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${a})`};
+function trCentre(pts){if(pts.length<3){let a=0,b=0;pts.forEach(q=>{a+=q[0];b+=q[1]});return [a/pts.length,b/pts.length]}
+  let A=0,x=0,y=0;for(let i=0;i<pts.length;i++){const [y1,x1]=pts[i],[y2,x2]=pts[(i+1)%pts.length],c=x1*y2-x2*y1;A+=c;x+=(x1+x2)*c;y+=(y1+y2)*c}
+  if(Math.abs(A)<1e-12){let a=0,b=0;pts.forEach(q=>{a+=q[0];b+=q[1]});return [a/pts.length,b/pts.length]}return [y/(3*A),x/(3*A)]}
+function trOrder(pts){const c=trCentre(pts);return [...pts].sort((p,q)=>Math.atan2(p[0]-c[0],p[1]-c[1])-Math.atan2(q[0]-c[0],q[1]-c[1]))}
+function trList(){const L2=S.terrs.map(t=>TR.edit===t.id&&TR.draft?{...TR.draft,id:t.id}:t);if(TR.edit&&TR.draft&&!L2.some(t=>t.id===TR.edit))L2.push({...TR.draft,id:TR.edit});return L2}
+function trLabelSize(t){try{const b=L.latLngBounds(t.pts),w=map.latLngToContainerPoint(b.getNorthEast()).x-map.latLngToContainerPoint(b.getSouthWest()).x;const n=Math.max(4,String(t.name||'').length);return Math.max(11,Math.min(72,Math.round(w*.7/(n*.68))))}catch{return 16}}
+function drawTerrs(){try{TR.layer.clearLayers();trList().forEach(t=>{const pts=(t.pts||[]).filter(q=>Number.isFinite(+q[0])&&Number.isFinite(+q[1]));if(!pts.length)return;if(t.show===false&&TR.edit!==t.id)return;
+    const line=trHex(t.line),op=Math.max(0,Math.min(1,+t.opacity||0));
+    if(pts.length>=3)L.polygon(pts,{pane:'terrPane',color:line,weight:2.5,opacity:.9,fillColor:trHex(t.fill),fillOpacity:op,interactive:false}).addTo(TR.layer);
+    else if(pts.length===2)L.polyline(pts,{pane:'terrPane',color:line,weight:2.5,interactive:false}).addTo(TR.layer);
+    if(t.name&&pts.length>=3){const fs=trLabelSize(t);L.marker(trCentre(pts),{pane:'terrName',interactive:false,keyboard:false,icon:L.divIcon({className:'tname-wm',iconSize:[0,0],html:`<span style="font-size:${fs}px;color:${trRgba(line,.5)}">${esc(t.name)}</span>`})}).addTo(TR.layer)}});
+  drawTerrEdit()}catch(err){console.error(err)}}
+map.on('zoomend',()=>{if(trList().some(t=>t.name))drawTerrs()});
+function drawTerrEdit(){TR.edLayer.clearLayers();const d=TR.draft;if(!TR.edit||!d)return;const col=trHex(d.line);
+  d.pts.forEach((q,i)=>{const mk=L.marker(q,{draggable:true,zIndexOffset:2000,title:'Corner '+(i+1)+' (drag to move)',icon:L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],popupAnchor:[0,-12],html:`<div class="tcorner" style="--tc:${col}">${i+1}</div>`})}).addTo(TR.edLayer);
+    mk.on('drag',e=>{const ll=e.target.getLatLng();d.pts[i]=[latFix(ll.lat),latFix(ll.lng)];trLive()});
+    mk.on('dragend',()=>{trSaveSoon();drawTerrs();trCard()});
+    const el=document.createElement('div');el.innerHTML=`<b>Corner ${i+1}</b><div class="muted" style="font-size:12px;margin:2px 0 6px">Drag it to move it.</div><button type="button" class="small danger">Remove corner</button>`;
+    el.querySelector('button').onclick=()=>{map.closePopup();d.pts.splice(i,1);trChanged()};mk.bindPopup(el,{minWidth:150})});
+  if(d.pts.length>=2)d.pts.forEach((q,i)=>{if(d.pts.length===2&&i===1)return;const r=d.pts[(i+1)%d.pts.length],m=[(q[0]+r[0])/2,(q[1]+r[1])/2];
+    L.marker(m,{zIndexOffset:1500,title:'Add a corner on this line',icon:L.divIcon({className:'',iconSize:[20,20],iconAnchor:[10,10],html:`<div class="tmid" style="--tc:${col}">+</div>`})}).on('click',()=>{d.pts.splice(i+1,0,[latFix(m[0]),latFix(m[1])]);trChanged();toast('Corner added. Drag it where you want it.')}).addTo(TR.edLayer)})}
+let trLiveT=0;function trLive(){if(trLiveT)return;trLiveT=requestAnimationFrame(()=>{trLiveT=0;try{TR.layer.clearLayers();const keep=TR.edLayer;TR.edLayer=L.layerGroup();drawTerrs();TR.edLayer.clearLayers();TR.edLayer=keep;
+  // move the + handles with the corners
+  const d=TR.draft,mids=[];keep.eachLayer(l=>{if(l.options.title==='Add a corner on this line')mids.push(l)});let k=0;d.pts.forEach((q,i)=>{if(d.pts.length===2&&i===1)return;const r=d.pts[(i+1)%d.pts.length];mids[k]&&mids[k].setLatLng([(q[0]+r[0])/2,(q[1]+r[1])/2]);k++})}catch(err){console.error(err)}})}
+function trChanged(){trSaveSoon();drawTerrs();trCard()}
+function trSaveSoon(){clearTimeout(TR.timer);TR.timer=setTimeout(trSave,600);trSay('Saving…')}
+async function trSave(){clearTimeout(TR.timer);const d=TR.draft,id=TR.edit;if(!d||!id)return;if(!S.db){trSay('Saving isn’t available here');return}
+  const doc={name:d.name||'',fill:trHex(d.fill),line:trHex(d.line),opacity:+(+d.opacity).toFixed(2),pts:d.pts.map(q=>[latFix(q[0]),latFix(q[1])]),show:d.show!==false,createdAt:d.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+  try{await S.db.collection('territories').doc(id).set(doc);d.createdAt=doc.createdAt;trSay('Saved ✓')}catch{trSay('Couldn’t save. Check your connection.')}}
+const trSay=t=>{const e=$('#trMsg');if(e)e.textContent=t||''};
+function trTap(on){TR.tap=on;if(on&&S.dropMode)$('#dropMode').click();$('#map').style.cursor=on?'crosshair':(S.dropMode?'crosshair':'');trCard();if(on)toast('Tap the map to add corners')}
+map.on('click',e=>{if(!TR.tap||!TR.edit||picking)return;TR.draft.pts.push([latFix(e.latlng.lat),latFix(e.latlng.lng)]);trChanged()});
+function trEdit(id){if(TR.edit&&TR.edit!==id)trSave();
+  if(id==='__new'){const ref=S.db?S.db.collection('territories').doc():null;id=ref?ref.id:'t'+Date.now();TR.draft=trDef();TR.draft.name=S.terrs.length?'Territory '+(S.terrs.length+1):'My territory'}
+  else{const t=S.terrs.find(x=>x.id===id);if(!t)return;TR.draft={...trDef(),...t,pts:(t.pts||[]).map(q=>[+q[0],+q[1]])};delete TR.draft.id}
+  TR.edit=id;TR.sel=id;TR.del=false;map.removeLayer(dropLayer);drawTerrs();trCard();
+  if(TR.draft.pts.length)try{map.fitBounds(L.latLngBounds(TR.draft.pts).pad(.25))}catch{}else if(S.mpins.length)trSay('Tip: tap “Use my dropped pins as corners”.')}
+async function trDone(){await trSave();TR.edit=null;TR.draft=null;if(TR.tap)trTap(false);if(!map.hasLayer(dropLayer))dropLayer.addTo(map);drawTerrs();trCard()}
+function trCard(){const c=$('#terrCard');if(!c)return;const T=trList();
+  if(!TR.edit){const sel=T.find(t=>t.id===TR.sel)||T[0];c.innerHTML=`<div class="trow"><b style="font-size:14px">🗺 Territory shading</b>${T.length?`<select id="trPick" aria-label="Territory">${T.map(t=>`<option value="${esc(t.id)}" ${sel&&sel.id===t.id?'selected':''}>${esc(t.name||'Unnamed territory')}</option>`).join('')}</select>
+    <label><input type="checkbox" id="trShow" ${sel&&sel.show!==false?'checked':''}> Show on map</label><button type="button" class="small primary" id="trEditBtn">Edit</button>`:'<span class="muted" style="font-size:13.5px">Shade the area you cover. Use your dropped corner pins.</span>'}<button type="button" class="small" id="trNew">+ New territory</button></div>`;return}
+  const d=TR.draft,n=d.pts.length;
+  c.innerHTML=`<div class="trow"><b style="font-size:14px">🗺 Editing territory</b><input class="tname" id="trName" value="${esc(d.name)}" placeholder="Territory name (shown on the map)" aria-label="Territory name"><button type="button" class="small primary" id="trDoneBtn">Done</button></div>
+  <div class="trow"><label>Shading <input type="color" id="trFill" value="${trHex(d.fill)}"></label><label>Line <input type="color" id="trLine" value="${trHex(d.line)}"></label><label>Opacity <input type="range" id="trOp" min="0" max="80" step="1" value="${Math.round((+d.opacity||0)*100)}"><span id="trOpV" style="min-width:34px">${Math.round((+d.opacity||0)*100)}%</span></label></div>
+  <div class="trow">${S.mpins.length?`<button type="button" class="small" id="trFromPins">Use my ${S.mpins.length} dropped pin${S.mpins.length===1?'':'s'} as corners</button>`:''}<button type="button" class="small" id="trTap" aria-pressed="${TR.tap}">📍 Tap map to add corners: ${TR.tap?'On':'Off'}</button>${n>=4?'<button type="button" class="small" id="trAuto" title="Reorders the corners around the middle so the lines don’t cross">Fix crossed lines</button>':''}</div>
+  <div class="hint" style="margin:0">${n<3?`${n} corner${n===1?'':'s'} so far. Add at least 3 to shade the area.`:'Drag a numbered corner to move it. Tap a <b>+</b> on a line to add a corner there. Tap a corner to remove it.'} Lines join the corners in number order. <span id="trMsg" class="muted"></span></div>
+  ${n?`<details class="tcl" id="trCl"${TR.clOpen?' open':''}><summary>Corners (${n})</summary>${d.pts.map((q,i)=>`<div class="tcrow"><b>${i+1}</b><span>${(+q[0]).toFixed(5)}, ${(+q[1]).toFixed(5)}</span><button type="button" class="small" data-trup="${i}" ${i?'':'disabled'} aria-label="Move up">↑</button><button type="button" class="small" data-trdn="${i}" ${i<n-1?'':'disabled'} aria-label="Move down">↓</button><button type="button" class="small danger" data-trrm="${i}" aria-label="Remove corner">✕</button></div>`).join('')}</details>`:''}
+  <div class="trow" style="justify-content:flex-end"><label style="font-weight:500"><input type="checkbox" id="trShowE" ${d.show!==false?'checked':''}> Show when not editing</label><button type="button" class="small danger" id="trDel">${TR.del?'Tap again to delete':'Delete territory'}</button></div>`}
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest||!T.closest('#terrCard'))return;const d=TR.draft;
+  if(T.closest('#trNew')){if(!S.db){toast('Saving isn’t available here');return}trEdit('__new');return}
+  if(T.closest('#trEditBtn')){trEdit($('#trPick').value);return}
+  if(T.closest('#trDoneBtn')){trDone();return}
+  if(T.closest('#trTap')){trTap(!TR.tap);return}
+  if(T.closest('#trFromPins')){const have=new Set(d.pts.map(q=>q[0].toFixed(5)+','+q[1].toFixed(5)));const add=S.mpins.filter(p=>Number.isFinite(+p.lat)).map(p=>[latFix(p.lat),latFix(p.lng)]).filter(q=>!have.has(q[0].toFixed(5)+','+q[1].toFixed(5)));
+    if(!add.length){toast('Those pins are already corners');return}d.pts=trOrder([...d.pts,...add]);trChanged();try{map.fitBounds(L.latLngBounds(d.pts).pad(.25))}catch{}toast(add.length+' corner'+(add.length===1?'':'s')+' added. Drag any corner to adjust.');return}
+  if(T.closest('#trAuto')){d.pts=trOrder(d.pts);trChanged();toast('Corners reordered around the middle');return}
+  const up=T.closest('[data-trup]'),dn=T.closest('[data-trdn]'),rm=T.closest('[data-trrm]');
+  if(up||dn){const i=+(up||dn).dataset[up?'trup':'trdn'],j=up?i-1:i+1;[d.pts[i],d.pts[j]]=[d.pts[j],d.pts[i]];TR.clOpen=true;trChanged();return}
+  if(rm){d.pts.splice(+rm.dataset.trrm,1);TR.clOpen=true;trChanged();return}
+  if(T.closest('#trDel')){if(!TR.del){TR.del=true;trCard();setTimeout(()=>{if(TR.del){TR.del=false;trCard()}},4000);return}
+    const id=TR.edit;clearTimeout(TR.timer);TR.edit=null;TR.draft=null;TR.del=false;if(TR.tap)trTap(false);if(!map.hasLayer(dropLayer))dropLayer.addTo(map);S.terrs=S.terrs.filter(t=>t.id!==id);drawTerrs();trCard();
+    if(S.db)S.db.collection('territories').doc(id).delete().then(()=>toast('Territory deleted')).catch(()=>toast('Couldn’t delete it'));return}});
+document.addEventListener('toggle',e=>{if(e.target.id==='trCl')TR.clOpen=e.target.open},true);
+document.addEventListener('input',e=>{const T=e.target,d=TR.draft;if(!d||!T.closest||!T.closest('#terrCard'))return;
+  if(T.id==='trName'){d.name=T.value;drawTerrs();trSaveSoon()}
+  else if(T.id==='trFill'){d.fill=T.value;drawTerrs();trSaveSoon()}
+  else if(T.id==='trLine'){d.line=T.value;drawTerrs();trSaveSoon()}
+  else if(T.id==='trOp'){d.opacity=+T.value/100;$('#trOpV').textContent=T.value+'%';drawTerrs();trSaveSoon()}});
+document.addEventListener('change',e=>{const T=e.target;if(!T.closest||!T.closest('#terrCard'))return;
+  if(T.id==='trPick'){TR.sel=T.value;trCard()}
+  else if(T.id==='trShowE'&&TR.draft){TR.draft.show=T.checked;trSaveSoon()}
+  else if(T.id==='trShow'){const t=S.terrs.find(x=>x.id===$('#trPick').value);if(!t||!S.db)return;t.show=T.checked;drawTerrs();const doc={...t};delete doc.id;S.db.collection('territories').doc(t.id).set(doc).catch(()=>toast('Couldn’t save that'))}});
+function onTerrs(list){S.terrs=list;if(TR.edit&&!list.some(t=>t.id===TR.edit)&&TR.draft&&TR.draft.createdAt){/* deleted elsewhere */}drawTerrs();if(!TR.edit||!document.activeElement?.closest?.('#terrCard'))trCard()}
+trCard();
 (()=>{const OSMA='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const mb=id=>L.tileLayer('https://api.mapbox.com/styles/v1/mapbox/'+id+'/tiles/512/{z}/{x}/{y}@2x?access_token='+MBX,{tileSize:512,zoomOffset:-1,maxZoom:20,attribution:'&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> '+OSMA+' <a href="https://www.mapbox.com/map-feedback/" target="_blank">Improve this map</a>'});
 const street=mb('streets-v12'),sat=mb('satellite-streets-v12'),light=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:OSMA+' &copy; <a href="https://carto.com/attributions">CARTO</a>'});
@@ -4934,7 +5035,8 @@ const timer=null;
   db.collection('settings').onSnapshot(snap=>{{const me=snap.docs.find(x=>x.id==='me');if(swMine()){S.me=me?me.data():null;try{localStorage.setItem('stopInTracker.me',JSON.stringify(S.me||{}))}catch{}}drawWelcome()}const d=snap.docs.find(x=>x.id==='tags');const v=d?d.data():null;S.tagLib=v&&Array.isArray(v.list)?v.list:null;const ptd=snap.docs.find(x=>x.id==='projtypes');const ptv=ptd?ptd.data():null;S.ptLib=ptv&&Array.isArray(ptv.list)?ptv.list:null;{const rd=snap.docs.find(x=>x.id==='roles'),rv=rd?rd.data():null;S.roleLib=rv&&Array.isArray(rv.list)?rv.list:null;S.rlVer=(S.rlVer||0)+1;setTimeout(()=>{fillCrSels();drawRoleMgr()},0)}const ssd=snap.docs.find(x=>x.id==='sitestatuses');const ssv=ssd?ssd.data():null;S.siteStats=ssv&&Array.isArray(ssv.list)?ssv.list:[];applySiteStats(S.siteStats);const sp=snap.docs.find(x=>x.id==='suppliers');const sv=sp?sp.data():null;S.supLib=sv&&Array.isArray(sv.list)?sv.list:null;rebuildComps();render()},()=>{});
   db.collection('deals').onSnapshot(snap=>{S.deals=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection('followups').onSnapshot(snap=>{S.fups=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
-  db.collection('mappins').onSnapshot(snap=>{S.mpins=snap.docs.map(d=>({id:d.id,...d.data()}));drawDrops()},()=>{});
+  db.collection('mappins').onSnapshot(snap=>{S.mpins=snap.docs.map(d=>({id:d.id,...d.data()}));drawDrops();if(TR.edit)trCard()},()=>{});
+  db.collection('territories').onSnapshot(snap=>{onTerrs(snap.docs.map(d=>({id:d.id,...d.data()})))},()=>{});
   db.collection('tasks').onSnapshot(snap=>{S.tasks=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection('notes').onSnapshot(snap=>{S.notes=snap.docs.map(d=>({id:d.id,...d.data()}));S.nLoaded=true;render()},()=>{});
 })();
@@ -4945,6 +5047,15 @@ const timer=null;
 <style id="glassTheme">/* auto dark map of hard-coded light colours */
 :where(html.glass) .leaflet-control-layers{border-radius:10px!important;font:500 13px 'Plus Jakarta Sans',Inter,system-ui,sans-serif}
 :where(html.glass) .swc.swmini{border-radius:10px}
+:where(html.glass.gdark) #planDay .pdu.od{color:#e58080}
+:where(html.glass.gdark) #planDay .pdu.td{color:#f49671}
+:where(html.glass.gdark) #planDay .pdu.wk{color:#8adb9a}
+:where(html.glass.gdark) .pdpin{border:2px solid rgba(255,255,255,.14)}
+:where(html.glass.gdark) .pdpin.me{background:rgba(255,255,255,0.104);color:#78b6ed}
+:where(html.glass) details.mstat>summary{border-radius:8px}
+:where(html.glass.gdark) details.mstat>summary{background:var(--card,rgba(255,255,255,0.104))}
+:where(html.glass) .mstatbox{border-radius:10px}
+:where(html.glass.gdark) .mstatbox{background:var(--card,rgba(27,34,44,.97))}
 :where(html.glass.gdark) .leaflet-container{background:rgba(255,255,255,0.083)}
 :where(html.glass.gdark) .leaflet-container a{color:#71cef4}
 :where(html.glass.gdark) .leaflet-zoom-box{background:rgba(255,255,255,0.104)}
@@ -5034,6 +5145,9 @@ const timer=null;
 :where(html.glass) .acbox{border-radius:10px}
 :where(html.glass.gdark) .acbox{background:rgba(27,34,44,.97)}
 :where(html.glass.gdark) .acbox button:hover,:where(html.glass.gdark) .acbox button:focus{background:rgba(255,255,255,0.165)}
+:where(html.glass.gdark) #terrCard .tcrow{border-top:1px solid var(--line,rgba(255,255,255,.14))}
+:where(html.glass.gdark) .tcorner{background:rgba(255,255,255,0.104);color:#eff1f3}
+:where(html.glass.gdark) .tmid{background:rgba(255,255,255,0.104);color:var(--tc,#7897ed)}
 :where(html.glass.gdark) .dpin{border:3px solid rgba(255,255,255,.14)}
 :where(html.glass.gdark) .tdue.over{color:#ed8078}
 :where(html.glass.gdark) .donehead{color:var(--muted,#c3cad2)}
@@ -5258,6 +5372,8 @@ const timer=null;
 :where(html.glass) .cddp{border-radius:10px}
 :where(html.glass.gdark) .cddp{background:rgba(27,34,44,.97)}
 :where(html.glass) .swvrow{border-radius:8px}
+:where(html.glass) .tprow{border-radius:8px}
+:where(html.glass) .tpsel{border-radius:10px}
 :where(html.glass) .ntab{border-radius:10px}
 :where(html.glass) .ntab i{border-radius:10px}
 :where(html.glass) .nquick button{border-radius:10px}
@@ -5312,10 +5428,10 @@ html.glass.gdark .grouphead,html.glass.gdark .prof h4,html.glass.gdark .swsec>h3
 html.glass.gdark .todo{border-top-color:rgba(255,255,255,.08)!important}
 
 /* buttons: glass chips that lift and press */
-:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)){background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.16);color:var(--ink);border-radius:9px;
+:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)){background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.16);color:var(--ink);border-radius:9px;
 box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.22);transition:transform .2s var(--spring),box-shadow .2s ease,background .2s ease,border-color .2s ease}
-:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):hover{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.09));border-color:rgba(255,255,255,.32);transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 20px rgba(0,0,0,.38)}
-:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):active{transform:translateY(0) scale(.95);transition-duration:.08s}
+:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):hover{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.09));border-color:rgba(255,255,255,.32);transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 20px rgba(0,0,0,.38)}
+:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):active{transform:translateY(0) scale(.95);transition-duration:.08s}
 html.glass.gdark .primary,html.glass.gdark button.primary,html.glass.gdark .btn.primary{background:linear-gradient(180deg,#f2583c,#c93420)!important;border-color:rgba(255,170,150,.55)!important;color:#fff!important;
 box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(226,64,43,.38)!important}
 html.glass.gdark .primary:hover{background:linear-gradient(180deg,#ff6748,#d83c25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 26px rgba(226,64,43,.55),0 0 24px rgba(255,110,85,.35)!important}
@@ -5456,10 +5572,10 @@ html.glass.glight .grouphead,html.glass.glight .prof h4,html.glass.glight .swsec
 html.glass.glight .todo{border-top-color:rgba(22,30,42,.07)!important}
 
 /* buttons */
-:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)){background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.68));border:1px solid rgba(22,30,42,.13);color:var(--ink);border-radius:9px;
+:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)){background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.68));border:1px solid rgba(22,30,42,.13);color:var(--ink);border-radius:9px;
 box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(22,30,42,.08);transition:transform .2s var(--spring),box-shadow .2s ease,background .2s ease,border-color .2s ease}
-:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):hover{background:#fff;border-color:rgba(22,30,42,.24);transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(22,30,42,.14)}
-:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):active{transform:translateY(0) scale(.95);transition-duration:.08s}
+:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):hover{background:#fff;border-color:rgba(22,30,42,.24);transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(22,30,42,.14)}
+:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):active{transform:translateY(0) scale(.95);transition-duration:.08s}
 html.glass.glight .primary,html.glass.glight button.primary,html.glass.glight .btn.primary{background:linear-gradient(180deg,#f2583c,#c93420)!important;border-color:rgba(190,50,30,.6)!important;color:#fff!important;
 box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px rgba(226,64,43,.30)!important}
 html.glass.glight .primary:hover{background:linear-gradient(180deg,#ff6748,#d83c25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 24px rgba(226,64,43,.42)!important}
@@ -5589,7 +5705,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261215180627";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261216212933";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
