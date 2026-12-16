@@ -1994,6 +1994,8 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .cbar .attntog{margin:0;padding:3px 10px;font-size:13px;border-radius:999px;gap:6px;background:#fff;border-color:var(--line)}
 .cbar .attntog:has(input:checked){background:#fff4f2;border-color:#f3c7c1;color:#9b1c13}
 .cbar .attntog input{width:16px;height:16px}
+.prisel{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:1px 4px 1px 10px;background:#fff;cursor:pointer}
+.prisel span{white-space:nowrap}.prisel select{width:auto;flex:none;border:0;background:transparent;font:inherit;font-weight:600;padding:3px 2px;min-height:28px;cursor:pointer;color:inherit}
 .cdd{position:relative}
 .cdd>summary{list-style:none;cursor:pointer;display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;background:#fff;min-height:28px;box-sizing:border-box}
 .cdd>summary::-webkit-details-marker{display:none}
@@ -2838,9 +2840,15 @@ map.on('moveend',drawTowns);map.on('zoomend',()=>$('#map').classList.toggle('clo
 const pinLayer=L.layerGroup().addTo(map);const markers={};
 const URG={od:['#e03131','Overdue'],wk:['#f59f00','Due this week'],ok:['#2f9e44','Due later'],no:['#868e96','No date set']};
 function siteUrg(m){const open=m.filter(isOpen);const due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'';if(!due)return 'no';const t=today();return due<t?'od':due<=addDays(7)?'wk':'ok'}
-const attnFlag=c=>`<span class="attnring" style="background:${c}73;left:-6px;top:14px"></span><span class="attnflag" style="left:0;top:0;width:auto;line-height:0;font-size:0"><svg width="26" height="28" viewBox="0 0 26 28" style="vertical-align:middle"><path d="M6 2v24" stroke="#333" stroke-width="2.6" stroke-linecap="round"/><path d="M7 3h15l-4 5.5 4 5.5H7z" fill="${c}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></span>`;
-function pinIcon(s,m){const c=URG[siteUrg(m||[s])][0],lead=['Upcoming','Watching'].includes(s.status);
-  return L.divIcon({className:'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:`<svg width="26" height="36" viewBox="0 0 26 36"><path d="M13 35C13 35 2 21.5 2 13a11 11 0 0 1 22 0c0 8.5-11 22-11 22z" fill="${lead?'#fff':c}" stroke="${lead?c:'#fff'}" stroke-width="${lead?3:2}"/><circle cx="13" cy="13" r="4.2" fill="${lead?c:'#fff'}"/></svg>`})}
+const attnFlag=(c,z)=>`<span class="attnring" style="background:${c}73;left:-6px;top:14px"></span><span class="attnflag" style="left:0;top:0;width:auto;line-height:0;font-size:0"><svg width="26" height="28" viewBox="0 0 26 28" style="vertical-align:middle"><path d="M6 2v24" stroke="#333" stroke-width="2.6" stroke-linecap="round"/><path d="M7 3h15l-4 5.5 4 5.5H7z" fill="${c}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>${z?'<text x="13.5" y="12.2" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="9.5" fill="#fff">Z</text>':''}</svg></span>`;
+const PRI={high:['High',1],med:['Medium',.8],low:['Low',.62]},PRI_DEF='med';
+const custPri=k=>{const d=S.custs.find(c=>c.id===k);return d&&PRI[d.pri]?d.pri:PRI_DEF};
+function sitePri(m){const ks=[...new Set(m.filter(x=>String(x.company||'').trim()).map(x=>ckey(x.company)))];if(!ks.length)return PRI_DEF;const p=ks.map(custPri);return p.includes('high')?'high':p.includes('med')?'med':'low'}
+function siteDorm(m){const o=m.filter(isOpen);return !!o.length&&o.every(x=>x.status==='Watching')}
+function pinScale(m){return siteDorm(m)?PRI.low[1]:PRI[sitePri(m)][1]}
+const pinWrap=(h,w,ht,k)=>k===1?h:`<div style="width:${w}px;height:${ht}px;position:absolute;left:0;top:0;transform:scale(${k});transform-origin:0 0">${h}</div>`;
+function pinIcon(s,m){const c=URG[siteUrg(m||[s])][0],lead=['Upcoming','Watching'].includes(s.status),mm=m||[s],k=pinScale(mm),z=siteDorm(mm);
+  return L.divIcon({className:'pin'+(z?' dormpin':''),iconSize:[26*k,36*k],iconAnchor:[13*k,35*k],popupAnchor:[0,-30*k],html:pinWrap(`<svg width="26" height="36" viewBox="0 0 26 36"><path d="M13 35C13 35 2 21.5 2 13a11 11 0 0 1 22 0c0 8.5-11 22-11 22z" fill="${lead?'#fff':c}" stroke="${lead?c:'#fff'}" stroke-width="${lead?3:2}"/>${z?`<text x="13" y="18" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="14" fill="${c}">Z</text>`:`<circle cx="13" cy="13" r="4.2" fill="${lead?c:'#fff'}"/>`}</svg>`,26,36,k)})}
 function popupHtml(s){return `${isAttn(s)?'<div class="attnb" style="margin-bottom:4px">🚩 Needs attention</div>':''}<b style="font-size:14.5px">${esc(s.company||'Untitled')}</b>${roleBadge(s)}<br>${esc(s.address)}<br>${repChip(s.rep)} · <span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><br>
   ${rentsTxt(s)?'Rentals: '+esc(rentsTxt(s))+'<br>':''}${s.contactName?esc(s.contactName)+(s.contactPhone?' · '+esc(fmtPhone(s.contactPhone)):'')+'<br>':''}
   Last ${esc(fmt(s.lastTouch)||'none')} · <span class="${overdue(s)?'over':''}">Next ${esc(fmt(s.nextFollow)||'not set')}</span><br>
@@ -2965,15 +2973,15 @@ function rMap(){const me=$('#mapErr');if(me)me.hidden=true;
   repOpts($('#mRep'),'<option value="">All reps</option><option value="__none">No rep yet</option>',$('#mRep').value);
   const q=$('#mq').value.trim().toLowerCase(),list=sorted(S.stops.filter(s=>match(s,q,$('#mRep').value,'')&&mStatOk(s)));
   {const rv=$('#mRep').value,sub=$('#mtoolsSub');if(sub)sub.textContent=rv?' · Rep: '+(rv==='__none'?'No rep yet':rv):' · territory, rep filter, My Maps'}
-  $('#legend').innerHTML=Object.values(URG).map(([c,t])=>`<span class="lg"><i style="background:${c}"></i>${t}</span>`).join('')+'<span class="lg muted">Hollow = to visit / watching</span><span class="lg">⚑ Flag = needs attention (same colours)</span>';
+  $('#legend').innerHTML=Object.values(URG).map(([c,t])=>`<span class="lg"><i style="background:${c}"></i>${t}</span>`).join('')+'<span class="lg muted">Hollow = to visit / watching</span><span class="lg">⚑ Flag = needs attention (same colours)</span><span class="lg muted">Pin size = customer priority (big High, medium, small Low)</span><span class="lg muted">Small Z = dormant</span>';
   $('#mapList').innerHTML=list.length?list.map(s=>`<div class="mapcard${S.route.has(s.id)?' sel':''}"><input type="checkbox" data-route="${esc(s.id)}" ${S.route.has(s.id)?'checked':''} aria-label="Add ${esc(s.company)} to route">
     <div><div style="font-weight:600;cursor:pointer" data-focus="${esc(s.id)}">${esc(s.company)}</div><div class="muted" style="font-size:13px">${esc(s.address||'No address yet')}</div>
     <div class="row" style="margin-top:4px"><span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span><span class="${overdue(s)?'over':'muted'}" style="font-size:12.5px">Next ${esc(fmt(s.nextFollow)||'not set')}</span>${gapBadge(s)}${missing(s)?flags(s):''}</div></div></div>`).join(''):'<div class="empty"><b>No sites match</b></div>';
   {const op=mlOpen(),box=$('#mapList');box.innerHTML=`<button type="button" class="mlhead" data-mltog="1" aria-expanded="${op}"><span>Job sites <span class="muted" style="font-weight:500">(${list.length})</span></span><span class="muted" style="font-weight:500">${op?'Hide ▴':'Show ▾'}</span></button>`+(op?box.innerHTML:'');mlLayout()}
   try{pinLayer.clearLayers();const placed=new Set();list.filter(hasPin).forEach(s=>{if(placed.has(s.id))return;const m=(grpOf(s)||[s]).filter(x=>hasPin(x)&&list.includes(x)&&!placed.has(x.id)&&distM(s,x)<35);if(!m.includes(s))m.unshift(s);const lead=m.find(x=>x.isGC)||m[0];m.forEach(x=>placed.add(x.id));
-    let ic=pinIcon(lead,m);const att=m.some(isAttn);if(att)ic=L.divIcon({className:'pin attnpin attnonly',iconSize:[26,28],iconAnchor:[6,26],popupAnchor:[4,-24],html:attnFlag(URG[siteUrg(m)][0])+(m.length>1?`<span class="pincount">${m.length}</span>`:'')});else if(m.length>1){ic=L.divIcon({className:att?'pin attnpin':'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
+    let ic=pinIcon(lead,m);const att=m.some(isAttn),pk=pinScale(m),pz=siteDorm(m);if(att)ic=L.divIcon({className:'pin attnpin attnonly',iconSize:[26*pk,28*pk],iconAnchor:[6*pk,26*pk],popupAnchor:[4*pk,-24*pk],html:pinWrap(attnFlag(URG[siteUrg(m)][0],pz),26,28,pk)+(m.length>1?`<span class="pincount">${m.length}</span>`:'')});else if(m.length>1){ic=L.divIcon({className:ic.options.className,iconSize:ic.options.iconSize,iconAnchor:ic.options.iconAnchor,popupAnchor:ic.options.popupAnchor,html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
     const html=sitePopupHtml(m);
-    const mk=L.marker([+lead.lat,+lead.lng],{icon:ic,zIndexOffset:att?1000:0,title:m.map(x=>x.company).join(', ')}).bindPopup(html,{maxHeight:320}).addTo(pinLayer);m.forEach(x=>markers[x.id]=mk)})}catch(err){console.error(err);mapErr('pins',err)}
+    const mk=L.marker([+lead.lat,+lead.lng],{icon:ic,zIndexOffset:(att?1000:0)+(pz?0:({high:300,med:150,low:0})[sitePri(m)]),title:m.map(x=>x.company).join(', ')}).bindPopup(html,{maxHeight:320}).addTo(pinLayer);m.forEach(x=>markers[x.id]=mk)})}catch(err){console.error(err);mapErr('pins',err)}
   try{fitOnce()}catch(err){console.error(err);fitted=false;mapErr('zoom',err)}
   try{if(typeof PLAN!=='undefined'&&PLAN.open)planDraw()}catch(err){console.error(err)}
 }
@@ -3081,6 +3089,7 @@ function rCust(){drawTagMgr();
       <span class="row" style="font-size:13px">${repChip(c.rep)}<span class="muted">${c.sites.length} site${c.sites.length===1?'':'s'} · ${c.touches.length} touch point${c.touches.length===1?'':'s'}${c.deals.length?' · '+c.deals.length+' deal'+(c.deals.length>1?'s':''):''}${openT(c.tasks)?' · <b style="color:var(--ink,#111)">'+openT(c.tasks)+' open to-do'+(openT(c.tasks)>1?'s':'')+'</b>':''}</span>${c.tags.map(tagHtml).join('')}${c.sites.some(x=>!x.address)?'<span class="flag">⚠ No address</span>':c.sites.some(x=>!hasPin(x))?'<span class="flag">⚠ No map pin</span>':''}</span>
     </summary><div class="prof one" data-tab="${ctab}">
       <div class="cbar"><label class="attntog" title="Shows on Today and flags their sites on the map"><input type="checkbox" data-attn="${esc(c.key)}" data-cname="${esc(c.name)}" ${c.doc.needsAttn?'checked':''}> 🚩 Needs attention</label>
+      <label class="prisel" title="Sets how big this customer's site pins are on the map"><span>⭐ Priority</span><select data-cpri="${esc(c.key)}" data-cname="${esc(c.name)}">${Object.entries(PRI).map(([v,[l]])=>`<option value="${v}" ${(PRI[c.doc.pri]?c.doc.pri:PRI_DEF)===v?'selected':''}>${l}</option>`).join('')}</select></label>
       <details class="cdd" data-dd="${esc(c.key)}|tags" ${S.ddOpen.has(c.key+'|tags')?'open':''}><summary title="Customer tags">🏷 ${c.ctags.length?c.ctags.map(tagHtml).join(''):'<span class="muted" style="font-weight:500">Add tags</span>'}<span class="car">▾</span></summary><div class="cddp ctagwrap" data-ctags="${esc(c.key)}" data-cname="${esc(c.name)}">${ctagBox(c)}</div></details>
       ${(sh=>sh?`<details class="cdd" data-dd="${esc(c.key)}|share" ${S.ddOpen.has(c.key+'|share')?'open':''}><summary title="Share this customer with teammates">🤝 ${(c.doc.shareWith||[]).length?'Shared with '+(c.doc.shareWith||[]).length:'Share'}<span class="car">▾</span></summary><div class="cddp">${sh}</div></details>`:'')(window.__cloud?custShareBox(c):'')}</div>
       <div class="ctabs" role="tablist">${[['touch','Touch/Sites',''],['con','Contacts',cur.length+(d.contacts||[]).length||''],['gen','General',''],['task','To-do',openT(c.tasks)||'']].map(([k,l,n])=>`<button type="button" role="tab" data-ctab="${k}" aria-selected="${ctab===k}">${l}${n!==''?` <span class="n">${n}</span>`:''}</button>`).join('')}</div>
@@ -4910,6 +4919,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-siteattnof
 async function setAttn(k,name,on){if(!S.db)return;const old=S.custs.find(c=>c.id===k)||{};const doc={...old,name:old.name||name,needsAttn:!!on,attnSince:on?(old.needsAttn?old.attnSince:today()):''};delete doc.id;
   try{await S.db.collection('customers').doc(k).set(doc);toast(on?`🚩 ${doc.name} needs attention`:`${doc.name} taken off Needs attention`)}catch{toast('Couldn’t save that. Try again.')}}
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.attn){setAttn(t.dataset.attn,t.dataset.cname,t.checked)}});
+async function setPri(k,name,v){if(!S.db||!PRI[v])return;const old=S.custs.find(c=>c.id===k)||{};const doc={...old,name:old.name||name,pri:v};delete doc.id;
+  try{await S.db.collection('customers').doc(k).set(doc);toast(`⭐ ${doc.name}: ${PRI[v][0]} priority`)}catch{toast('Couldn’t save that. Try again.')}}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.cpri){setPri(t.dataset.cpri,t.dataset.cname,t.value)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-attnoff]');if(b){setAttn(b.dataset.attnoff,b.dataset.cname,false);return}
   if(e.target.closest('#attnAddBtn')){const r=$('#attnAddRow');r.hidden=!r.hidden;if(!r.hidden)setTimeout(()=>$('#attnAdd').focus(),30)}});
 $('#attnAdd').addEventListener('change',async()=>{const v=$('#attnAdd').value.trim();if(!v)return;const c=customers().find(x=>x.key===ckey(v));await setAttn(c?c.key:ckey(v),c?c.name:v,true);$('#attnAdd').value='';$('#attnAddRow').hidden=true});
@@ -5366,6 +5378,8 @@ const timer=null;
 :where(html.glass) .cbar .attntog{border-radius:10px}
 :where(html.glass.gdark) .cbar .attntog{background:rgba(255,255,255,0.104)}
 :where(html.glass.gdark) .cbar .attntog:has(input:checked){background:rgba(232,77,48,0.20);border-color:rgba(224,108,93,0.50);color:#ee7f77}
+:where(html.glass) .prisel{border-radius:10px}
+:where(html.glass.gdark) .prisel{background:rgba(255,255,255,0.104)}
 :where(html.glass) .cdd>summary{border-radius:10px}
 :where(html.glass.gdark) .cdd>summary{background:rgba(255,255,255,0.104)}
 :where(html.glass.gdark) .cdd[open]>summary{border-color:rgba(255,255,255,.3)}
@@ -5705,7 +5719,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261216212933";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261216213002";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
