@@ -10,6 +10,11 @@
 :where(html.glass.gdark) details.mstat>summary{background:var(--card,rgba(255,255,255,0.104))}
 :where(html.glass) .mstatbox{border-radius:10px}
 :where(html.glass.gdark) .mstatbox{background:var(--card,rgba(27,34,44,.97))}
+:where(html.glass) .dpbar input{border-radius:10px}
+:where(html.glass) .dpchip{border-radius:10px}
+:where(html.glass) .dptag{border-radius:10px}
+:where(html.glass.gdark) .dpu.dput{color:#f49671}
+:where(html.glass.gdark) .dpdot{border:2px solid rgba(255,255,255,.14)}
 :where(html.glass.gdark) .leaflet-container{background:rgba(255,255,255,0.083)}
 :where(html.glass.gdark) .leaflet-container a{color:#71cef4}
 :where(html.glass.gdark) .leaflet-zoom-box{background:rgba(255,255,255,0.104)}
@@ -384,10 +389,10 @@ html.glass.gdark .grouphead,html.glass.gdark .prof h4,html.glass.gdark .swsec>h3
 html.glass.gdark .todo{border-top-color:rgba(255,255,255,.08)!important}
 
 /* buttons: glass chips that lift and press */
-:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)){background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.16);color:var(--ink);border-radius:9px;
+:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.dptag button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)){background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.16);color:var(--ink);border-radius:9px;
 box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.22);transition:transform .2s var(--spring),box-shadow .2s ease,background .2s ease,border-color .2s ease}
-:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):hover{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.09));border-color:rgba(255,255,255,.32);transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 20px rgba(0,0,0,.38)}
-:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):active{transform:translateY(0) scale(.95);transition-duration:.08s}
+:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.dptag button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):hover{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.09));border-color:rgba(255,255,255,.32);transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 20px rgba(0,0,0,.38)}
+:where(html.glass.gdark) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.dptag button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):active{transform:translateY(0) scale(.95);transition-duration:.08s}
 html.glass.gdark .primary,html.glass.gdark button.primary,html.glass.gdark .btn.primary{background:linear-gradient(180deg,#f2583c,#c93420)!important;border-color:rgba(255,170,150,.55)!important;color:#fff!important;
 box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(226,64,43,.38)!important}
 html.glass.gdark .primary:hover{background:linear-gradient(180deg,#ff6748,#d83c25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 26px rgba(226,64,43,.55),0 0 24px rgba(255,110,85,.35)!important}
@@ -528,10 +533,10 @@ html.glass.glight .grouphead,html.glass.glight .prof h4,html.glass.glight .swsec
 html.glass.glight .todo{border-top-color:rgba(22,30,42,.07)!important}
 
 /* buttons */
-:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)){background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.68));border:1px solid rgba(22,30,42,.13);color:var(--ink);border-radius:9px;
+:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.dptag button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)){background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.68));border:1px solid rgba(22,30,42,.13);color:var(--ink);border-radius:9px;
 box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(22,30,42,.08);transition:transform .2s var(--spring),box-shadow .2s ease,background .2s ease,border-color .2s ease}
-:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):hover{background:#fff;border-color:rgba(22,30,42,.24);transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(22,30,42,.14)}
-:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):active{transform:translateY(0) scale(.95);transition-duration:.08s}
+:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.dptag button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):hover{background:#fff;border-color:rgba(22,30,42,.24);transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(22,30,42,.14)}
+:where(html.glass.glight) :is(button,.btn):not(:where(#phaseMenu button,.ctabs button,.dptag button,.kpi button,.mlhead,.mstatbox .mh button,.phase,.swtagl .tag button,.tagbox .tag button,.tkagb,.tkpill)):active{transform:translateY(0) scale(.95);transition-duration:.08s}
 html.glass.glight .primary,html.glass.glight button.primary,html.glass.glight .btn.primary{background:linear-gradient(180deg,#f2583c,#c93420)!important;border-color:rgba(190,50,30,.6)!important;color:#fff!important;
 box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px rgba(226,64,43,.30)!important}
 html.glass.glight .primary:hover{background:linear-gradient(180deg,#ff6748,#d83c25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 24px rgba(226,64,43,.42)!important}
