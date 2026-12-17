@@ -536,7 +536,7 @@ html.glass.gdark .mstatbox{background:#1d2631}
 .dpdot{width:14px!important;height:14px!important;margin:-7px 0 0 -7px!important;border-radius:50%;background:#868e96;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .dpdot.od{background:#e03131}.dpdot.wk{background:#f59f00}
 .dppop b{display:block;margin-bottom:2px}.dppop button{margin-top:6px}
-</style><style>/* finished sites: small faint dot */.finpin{width:9px!important;height:9px!important;border-radius:50%;background:#868e96;opacity:.55;border:1px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.3)}</style></head><body>
+</style><style>/* finished sites: small faint dot */.finpin{width:12px!important;height:12px!important;border-radius:50%;background:#7048e8;border:2px solid #fff!important;box-sizing:border-box;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.35)}.finctl a{display:flex!important;align-items:center;justify-content:center}.finctl a i{width:12px;height:12px;border-radius:50%;background:#7048e8;border:2px solid #fff!important;box-sizing:border-box;box-shadow:0 0 0 1px rgba(0,0,0,.35)}.finctl.off a i{background:transparent;border:2px dashed #7048e8;box-shadow:none}.finctl.off a{opacity:.75}</style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2666,6 +2666,8 @@ function applySiteStats(list){Object.keys(PHASE).forEach(k=>{if(!PH_BASE.include
     el.innerHTML=(quick?'<option value="">Pick a status…</option>':'')+(quick?['Future',...Object.keys(PHASE).filter(k=>k!=='Future')]:Object.keys(PHASE)).map(k=>`<option value="${esc(k)}">${esc(k==='Future'&&quick?'Future (to visit)':k)}</option>`).join('')+'<option value="__stmgr">✏️ Add or delete statuses…</option>';
     el.value=PHASE[v]?v:(quick?'':'Active');el.dataset.prev=el.value});
   if(typeof drawStatMgr==='function')drawStatMgr()}
+const isFinPh=p=>!!(PHASE[p]&&PHASE[p][1]==='Closed');
+const finStamp=(u,ed)=>{const t=today();if(!(ed&&ed<=t))u.endDate=t;return u};
 const sitePh=m=>{const v=siteVal(m,'sitePhase');if(PHASE[v])return v;const st=m.map(x=>x.status||'Active');return st.includes('Active')||st.includes('Touchpoint')?'Active':st.includes('Upcoming')?'Future':st.includes('Watching')?'Dormant':'Finished'};
 const STL={Active:'Active job',Upcoming:'To visit',Watching:'Watching (dormant)',Touchpoint:'Customer touchpoint',Closed:'Closed'};
 const EVL={'7':'Weekly','14':'Every 2 weeks','21':'Every 3 weeks','30':'Monthly','60':'Every 2 months','90':'Every 3 months'};
@@ -2971,6 +2973,10 @@ function fitAll(){const pts=S.stops.filter(hasPin).map(s=>[+s.lat,+s.lng]).filte
 function fitOnce(){if(fitted||$('[data-v=map]').hidden||$('#map').clientWidth<50)return;if(fitAll())fitted=true}
 const FitCtl=L.Control.extend({options:{position:'topleft'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar');const a=L.DomUtil.create('a','',d);a.href='#';a.title='Show all pins';a.setAttribute('role','button');a.setAttribute('aria-label','Show all pins');a.innerHTML='&#10530;';a.style.fontSize='16px';L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);L.DomEvent.stopPropagation(e);try{fitted=false;render();fitAll()}catch(err){mapErr('zoom',err)}});return d}});
 new FitCtl().addTo(map);
+const finHidden=()=>typeof MST!=='undefined'&&MST&&MST.hide.has('Closed');
+const finBtnState=()=>{const d=document.querySelector('.finctl');if(!d)return;const off=finHidden(),a=d.querySelector('a');d.classList.toggle('off',off);a.title=off?'Finished sites hidden. Tap to show them':'Hide Finished sites';a.setAttribute('aria-label',a.title);a.setAttribute('aria-pressed',off?'true':'false')};
+const FinCtl=L.Control.extend({options:{position:'topleft'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar finctl');const a=L.DomUtil.create('a','',d);a.href='#';a.setAttribute('role','button');a.innerHTML='<i></i>';L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);L.DomEvent.stopPropagation(e);if(typeof MST==='undefined')return;const off=!finHidden();off?MST.hide.add('Closed'):MST.hide.delete('Closed');mStatSave();finBtnState();toast(off?'Finished sites hidden on the map':'Finished sites shown on the map')});return d}});
+new FinCtl().addTo(map);
 /* ---------- live location (stays on this device: never saved or shared) ---------- */
 {const st=document.createElement('style');st.textContent='.locdot{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.35);box-sizing:border-box;position:relative}.locdot:after{content:"";position:absolute;inset:-9px;border-radius:50%;background:rgba(26,115,232,.35);animation:locPulse 2s ease-out infinite;z-index:-1}.locdot.stale{background:#8a8f98}.locdot.stale:after{display:none}@keyframes locPulse{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.6);opacity:0}}.leaflet-bar a.locbtn{display:flex;align-items:center;justify-content:center;color:#1b1b1b}.leaflet-bar a.locbtn.on{color:#1a73e8}.leaflet-bar a.locbtn.follow{background:#1a73e8;color:#fff}.locacc{display:block;font:700 10.5px/1 Inter,system-ui,sans-serif;text-align:center;padding:3px 2px;background:#fff;border-top:1px solid #ccc;color:#1b1b1b;white-space:nowrap}.locacc.good{color:#137333}.locacc.ok{color:#b06000}.locacc.bad{color:#b42318}.leaflet-bar a.locbtn.wait svg{animation:locSpin 1s linear infinite}@keyframes locSpin{to{transform:rotate(360deg)}}';document.head.appendChild(st)}
 const LOC={acc:null,warned:false,startT:0,watch:null,on:false,follow:false,dot:null,ring:null,last:null,btn:null,firstFix:false};
@@ -3150,9 +3156,10 @@ function rMap(){const me=$('#mapErr');if(me)me.hidden=true;
   {const op=mlOpen(),box=$('#mapList');box.innerHTML=`<button type="button" class="mlhead" data-mltog="1" aria-expanded="${op}"><span>Job sites <span class="muted" style="font-weight:500">(${list.length})</span></span><span class="muted" style="font-weight:500">${op?'Hide ▴':'Show ▾'}</span></button>`+(op?box.innerHTML:'');mlLayout()}
   try{pinLayer.clearLayers();const placed=new Set();list.filter(hasPin).forEach(s=>{if(placed.has(s.id))return;const m=(grpOf(s)||[s]).filter(x=>hasPin(x)&&list.includes(x)&&!placed.has(x.id)&&distM(s,x)<35);if(!m.includes(s))m.unshift(s);const lead=m.find(x=>x.isGC)||m[0];m.forEach(x=>placed.add(x.id));
     let ic=pinIcon(lead,m);const att=m.some(isAttn),pk=pinScale(m),pz=siteDorm(m);if(att)ic=L.divIcon({className:'pin attnpin attnonly',iconSize:[26*pk,28*pk],iconAnchor:[6*pk,26*pk],popupAnchor:[4*pk,-24*pk],html:pinWrap(attnFlag(URG[siteUrg(m)][0],pz),26,28,pk)+(m.length>1?`<span class="pincount">${m.length}</span>`:'')});else if(m.length>1){ic=L.divIcon({className:ic.options.className,iconSize:ic.options.iconSize,iconAnchor:ic.options.iconAnchor,popupAnchor:ic.options.popupAnchor,html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
-    const fin=m.every(x=>!isOpen(x))||(typeof sitePh==='function'&&PHCLS[sitePh(m)]==='Closed');if(fin)ic=L.divIcon({className:'finpin',iconSize:[9,9],iconAnchor:[4.5,4.5],popupAnchor:[0,-5],html:''});
+    const fin=m.every(x=>!isOpen(x))||(typeof sitePh==='function'&&PHCLS[sitePh(m)]==='Closed');if(fin&&finHidden())return;if(fin)ic=L.divIcon({className:'finpin',iconSize:[12,12],iconAnchor:[6,6],popupAnchor:[0,-6],html:''});
     const html=sitePopupHtml(m);
     const mk=L.marker([+lead.lat,+lead.lng],{icon:ic,zIndexOffset:(att?1000:0)+(pz?0:({high:300,med:150,low:0})[sitePri(m)]),title:m.map(x=>x.company).join(', ')}).bindPopup(html,{maxHeight:320}).addTo(pinLayer);if(fin)mk.setZIndexOffset(-3000);m.forEach(x=>markers[x.id]=mk)})}catch(err){console.error(err);mapErr('pins',err)}
+  try{finBtnState()}catch{}
   try{fitOnce()}catch(err){console.error(err);fitted=false;mapErr('zoom',err)}
   try{if(typeof PLAN!=='undefined'&&PLAN.open)planDraw()}catch(err){console.error(err)}
 }
@@ -3175,7 +3182,7 @@ function rSites(){
     return `<article class="scard${siteAttnOn(m)?' attn':''}${gN?' gap':''}" data-site="${esc(m[0].id)}" tabindex="0" role="button" aria-label="Open site ${esc(siteHead(m))}">
       <div class="sc-top"><div><h3 class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h3>${nm&&addr?`<div class="sc-name">${esc(nm)}</div>`:''}</div><div class="sc-st">${gN?`<span class="gapb" title="${gN===1&&m.length===1?'This customer is':gN+' customer'+(gN>1?'s are':' is')} missing a lot of info. Open the site to see what.">⚠ Missing info</span>`:''}${siteAttnOn(m)?'<span class="attnb" title="This site is flagged">🚩 Needs attention</span>':''}<span class="pill ${PHCLS[sitePh(m)]}" title="Site status"><b>${esc(sitePh(m))}</b></span>${isShared(m)?'<span class="pill shpill" title="Shared with a teammate">🤝 Shared</span>':''}</div></div>
       <div class="sc-custs"><span class="sc-lbl">${m.length>1?'Customers':'Customer'}</span>${m.map(x=>{const bg=bigGap(x);return `<a href="#" class="cchip${bg?' gap':''}" data-cust="${esc(ckey(x.company))}" title="${bg?'Missing: '+esc(gaps(x).join(', '))+'. ':''}Open ${esc(x.company||'this customer')}’s profile">${bg?'⚠ ':''}${esc(x.company||'Company unknown')}${x.isGC?'<span class="gcb">GC</span>':''}${bg?`<span class="gapn">${gaps(x).length} missing</span>`:''}</a>`}).join('')}${m.length>1&&!m.some(x=>x.isGC)?'<span class="flag">GC not set</span>':''}</div>
-      <div class="sc-meta">${reps.length?reps.map(repChip).join(''):repChip('')}<span>Next stop <b class="${od?'over':''}">${esc(nx?rel(nx):'not set')}</b></span><span>Last stop <b>${esc(fmt(ls)||'none')}</b></span>${bud?`<span>Budget <b>${esc(budgetTxt(bud))}</b></span>`:''}${sd||ed?`<span>${esc(sd?fmt(sd):'?')} to ${esc(ed?fmt(ed):'?')}</span>`:''}</div>
+      <div class="sc-meta">${reps.length?reps.map(repChip).join(''):repChip('')}<span>Next stop <b class="${od?'over':''}">${esc(nx?rel(nx):'not set')}</b></span><span>Last stop <b>${esc(fmt(ls)||'none')}</b></span>${bud?`<span>Budget <b>${esc(budgetTxt(bud))}</b></span>`:''}${PHCLS[sitePh(m)]==='Closed'&&ed?`<span>${sd?esc(fmt(sd))+' to ':''}Finished <b>${esc(fmt(ed))}</b></span>`:sd||ed?`<span>${esc(sd?fmt(sd):'?')} to ${esc(ed?fmt(ed):'?')}</span>`:''}</div>
       ${tg.length||fl.length?`<div class="row" style="gap:6px">${tg.map(tagHtml).join('')}${fl.join('')}</div>`:''}
     </article>`};
   $('#siteList').innerHTML=sites.length?sgrpHtml(sites,card):`<div class="card empty"><b>No sites match</b>Try clearing the search or filters.</div>`;
@@ -3297,7 +3304,7 @@ function rCust(){drawTagMgr();
         </form>
         <ul class="tl2">${c.touches.length?c.touches.map(x=>tpIsEd(c,x)?tpForm(c,x):`<li class="${x._doc?'':'st'}"><div class="hd"><b>${esc(fmt(x.date))}</b>${x.kind&&x.kind!=='Call / other'?`<span class="pill">${esc(x.kind)}</span>`:x._doc?'<span class="pill">Call / other</span>':'<span class="pill">Visit</span>'}${x.site?`<span class="muted">${esc(x.site)}</span>`:''}${x.contact?`<span>with <b style="font-weight:600">${esc(x.contact)}</b></span>`:''}${x.by?`<span class="tpby" title="Logged by ${esc(x.by)}">👤 ${esc(x.by)}</span>`:''}<span class="tpbtns">${x._doc?`<button type="button" class="small ghost x" data-tdel="${esc(c.key)}" data-ti="${x._i}">Remove</button>`:`<button type="button" class="small ghost x" data-sdel="${esc(x._sid)}" data-hi="${x._hi}" data-date="${esc(x.date||'')}">Remove</button>`}<button type="button" class="small ghost x" data-tpedit="${esc(tpKey(c,x))}">Edit</button></span></div>${x.note?`<div class="nt">${esc(x.note)}</div>`:''}</li>`).join(''):'<li class="muted">No touch points yet. Log the first one above.</li>'}</ul>
         <div class="row" style="justify-content:space-between;align-items:baseline"><h4>Sites</h4><span class="row" style="gap:4px"><button class="small" type="button" data-cnew="${esc(c.name)}">+ Site</button><button class="small" type="button" data-dnew="${esc(c.name)}">+ Deal</button></span></div>${c.sites.length?c.sites.map(s=>`<div class="site csite"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><b><a href="#" data-open="${esc(s.id)}" data-notag="1" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${esc(s.address||s.siteName||'No address yet')}</a>${roleBadge(s)}</b><span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span></div>
-          <div class="sbtm"><span class="muted">${s.projType?`<b class="ptype">${esc(s.projType)}</b> · `:''}Last stop-in ${esc(fmt(s.lastTouch)||'none')}</span><a class="btn small" href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a><button class="small" type="button" data-open="${esc(s.id)}">Open</button></div></div>`).join(''):'<div class="muted">No sites yet.</div>'}
+          <div class="sbtm"><span class="muted">${s.projType?`<b class="ptype">${esc(s.projType)}</b> · `:''}${(s.status==='Closed'||isFinPh(s.sitePhase))&&s.endDate?`Finished <b>${esc(fmt(s.endDate))}</b> · `:''}Last stop-in ${esc(fmt(s.lastTouch)||'none')}</span><a class="btn small" href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a><button class="small" type="button" data-open="${esc(s.id)}">Open</button></div></div>`).join(''):'<div class="muted">No sites yet.</div>'}
         ${c.deals.length?`<h4>Deals</h4>${c.deals.map(x=>`<div class="site" style="cursor:pointer" data-deal="${esc(x.id)}"><b>${esc(x.title)}</b> · ${esc(STAGES.find(s=>s[0]===x.stage)?.[1])}${x.value?' · '+money(x.value):''}${closedTxt(x)?` · <span class="closedb ${x.stage}">${esc(closedTxt(x))}</span>`:''}</div>`).join('')}`:''}
       </div>
       <form data-csave="${esc(c.key)}" data-cname="${esc(c.name)}">
@@ -3642,7 +3649,7 @@ async function qsSave(again){const m=$('#qsMsg'),addr=$('#q-address').value.trim
   let company=$('#q-company').value.trim();const c=company&&customers().find(x=>x.key===ckey(company));if(c)company=c.name;
   const note=$('#q-note').value.trim(),now=new Date().toISOString(),T=today();
   const miss=[!addr&&'address',!company&&'company',!qcon&&'site contact','general contractor','rentals'].filter(Boolean);
-  const d={};FIELDS.forEach(f=>d[f]='');Object.assign(d,{company,address:addr,projType:$('#q-projType').value==='__ptnew'?'':$('#q-projType').value,status:PHASE[$('#q-phase').value||'Future'][1],sitePhase:$('#q-phase').value||'Future',rep:c?.rep||'',notes:note?T+': '+note:'',check:'Quick add: fill in '+miss.join(', ')+' later',history:[],pastContacts:[],tags:[],photos:[],lat:'',lng:'',source:(tp?'New stop ':'Quick add ')+T,createdAt:now,updatedAt:now});
+  const d={};FIELDS.forEach(f=>d[f]='');Object.assign(d,{company,address:addr,projType:$('#q-projType').value==='__ptnew'?'':$('#q-projType').value,status:PHASE[$('#q-phase').value||'Future'][1],sitePhase:$('#q-phase').value||'Future',rep:c?.rep||'',notes:note?T+': '+note:'',check:'Quick add: fill in '+miss.join(', ')+' later',history:[],pastContacts:[],tags:[],photos:[],lat:'',lng:'',source:(tp?'New stop ':'Quick add ')+T,createdAt:now,updatedAt:now});if(isFinPh(d.sitePhase))finStamp(d,'');
   const same=qp||sameAddrPin(addr);if(same){d.lat=same.lat;d.lng=same.lng;d.pinSrc=!qp||$('#q-pin').dataset.auto?'auto':''}if(addr&&$('#q-address').dataset.auto)d.addrFromPin=T;
   const b=again?$('#qsMore'):$('#qsSave'),bt=b.textContent;b.disabled=true;b.textContent='Saving…';let id='';
   const subs=[...new Set([...document.querySelectorAll('#q-subs .q-sub')].map(x=>x.value.trim()).filter(Boolean).map(v=>{const sc=customers().find(x=>x.key===ckey(v));return sc?sc.name:v}))].filter(v=>ckey(v)!==ckey(company));
@@ -3720,7 +3727,7 @@ $('#statMgr').addEventListener('click',async e=>{const T=e.target;if(T===$('#sta
       const f=S.stmFrom;if(f&&f.isConnected&&(f.id==='q-phase'||f.id==='f-sitePhase')){f.value=n;f.dataset.prev=n;f.dispatchEvent(new Event('change',{bubbles:true}))}}catch{say('Couldn’t save that. Try again.')}return}
   const dl=T.closest('[data-stmdel]');if(dl){const x=(S.siteStats||[])[+dl.dataset.stmdel];S.stmDel=x&&S.stmDel!==x.name?x.name:null;drawStatMgr();return}
   const go=T.closest('[data-stmgo]');if(go&&S.db){const x=(S.siteStats||[])[+go.dataset.stmgo];if(!x)return;const to=$('#stmTo')?$('#stmTo').value:'';go.disabled=true;
-    try{if(to&&PHASE[to]){const v=PHASE[to][1],now=new Date().toISOString();for(const st of S.stops.filter(y=>y.sitePhase===x.name)){const u={sitePhase:to,updatedAt:now};const keep=v==='Active'&&st.status==='Touchpoint';if(!keep&&(st.status||'Active')!==v){u.status=v;u.history=[...(st.history||[]),{date:today(),kind:`Status: ${STL[st.status||'Active']} → ${STL[v]}`,note:''}]}await S.db.collection('stops').doc(st.id).update(u)}}
+    try{if(to&&PHASE[to]){const v=PHASE[to][1],now=new Date().toISOString();for(const st of S.stops.filter(y=>y.sitePhase===x.name)){const u={sitePhase:to,updatedAt:now};if(isFinPh(to)&&!(PHASE[x.like]&&PHASE[x.like][1]==='Closed'))finStamp(u,st.endDate);const keep=v==='Active'&&st.status==='Touchpoint';if(!keep&&(st.status||'Active')!==v){u.status=v;u.history=[...(st.history||[]),{date:today(),kind:`Status: ${STL[st.status||'Active']} → ${STL[v]}`,note:''}]}await S.db.collection('stops').doc(st.id).update(u)}}
       S.stmDel=null;await saveSiteStats((S.siteStats||[]).filter(y=>y.name!==x.name));drawStatMgr();toast('Status “'+x.name+'” deleted'+(to?', sites moved to '+to:''))}catch{go.disabled=false;say('Couldn’t finish that. Try again.')}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#statMgr').hidden){e.stopPropagation();closeStatMgr()}},true);
 
@@ -4817,6 +4824,7 @@ $('#ed').onsubmit=async e=>{e.preventDefault();const msg=$('#edMsg');
   const pc=[...(prev?.pastContacts||[])];if(prev?.contactName&&prev.contactName!==d.contactName)pc.push({name:prev.contactName,phone:prev.contactPhone||'',email:prev.contactEmail||'',until:today()});
   Object.assign(d,{history:hist,pastContacts:pc,tags:S.edTags,photos:S.edPhotos,lat:pin?pin.lat:'',lng:pin?pin.lng:'',pinSrc:pin&&(pin.auto||$('#f-pin').dataset.auto)?'auto':'',addrFromPin:d.address&&$('#f-address').dataset.auto?(prev?.addrFromPin||today()):'',updatedAt:new Date().toISOString(),createdAt:prev?.createdAt||new Date().toISOString()});
   if(prev?.source)d.source=prev.source;if(prev?.qnSite)d.qnSite=prev.qnSite;if(prev?.followAuto)d.followAuto=prev.followAuto;if(prev?.isGC)d.isGC=true;if(prev)SCF.forEach(f=>{if(d[f]==null&&prev[f]!=null)d[f]=prev[f]});if(prev&&d.siteVisits==null&&prev.siteVisits!=null)d.siteVisits=prev.siteVisits;
+  if(isFinPh(d.sitePhase)&&!(prev&&isFinPh(sitePh(grpOf(prev)||[prev]))))finStamp(d,d.endDate);
   const sibs=prev?(grpOf(prev)||[]).filter(x=>x.id!==prev.id):S.stops.filter(x=>(addrKey(x.address).length>5&&addrKey(x.address)===addrKey(d.address))||(pin&&hasPin(x)&&distM(x,pin)<35));
   if(!prev&&sibs.length)SITEF.forEach(f=>{if(!d[f])d[f]=siteVal(sibs,f)});
   const sc0=d.siteCon||'';let scNew=false;if(d.contactName&&d.siteCon!==d.contactName&&(!sc0||(prev&&sc0===prev.contactName&&(!d.siteConCo||ckey(d.siteConCo)===ckey(prev.company))))){Object.assign(d,{siteCon:d.contactName,siteConPhone:d.contactPhone,siteConEmail:d.contactEmail,siteConRole:'',siteConCo:d.company});scNew=!prev}
@@ -5232,9 +5240,9 @@ async function swAdd(f){const msg=$('#swAddMsg'),co=f.co.value.trim(),m=swMember
   catch{msg.textContent='Couldn’t add them. Check your connection and try again.';msg.classList.add('warn')}}
 $('#swBox').addEventListener('change',async e=>{const t=e.target;if(t.dataset.swtagadd){const id=t.dataset.swtagadd,x=swFind(id);let v=t.value;if(!v||!x||!S.db)return;if(v==='__newtag'){v=await newTagName();if(!v){t.value='';return}}
     if(!(x.tags||[]).includes(v)){try{await S.db.collection('stops').doc(id).update({tags:[...(x.tags||[]),v],updatedAt:new Date().toISOString()});toast('Tagged '+v)}catch{toast('Couldn’t save that. Try again.')}}setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30);return}
-  if(t.dataset.sf)swSaveSite(t);else if(t.dataset.cf)swSaveCust(t);else if(t.dataset.swgc!=null)swSetGC(t);else if(t.dataset.swstatus){const ph=t.value;if(!PHASE[ph]||!S.db)return;const v=PHASE[ph][1],m=swMembers(),now=new Date().toISOString();
-    (async()=>{try{for(const x of m){const u={sitePhase:ph,updatedAt:now};const keep=ph==='Active'&&x.status==='Touchpoint';if(!keep&&(x.status||'Active')!==v){u.status=v;u.history=[...(x.history||[]),{date:today(),kind:`Status: ${STL[x.status||'Active']} → ${STL[v]}`,note:''}]}await S.db.collection('stops').doc(x.id).update(u)}
-      toast('Site status set to '+ph);setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}catch{toast('Couldn’t save that. Try again.')}})()}
+  if(t.dataset.sf)swSaveSite(t);else if(t.dataset.cf)swSaveCust(t);else if(t.dataset.swgc!=null)swSetGC(t);else if(t.dataset.swstatus){const ph=t.value;if(!PHASE[ph]||!S.db)return;const v=PHASE[ph][1],m=swMembers(),now=new Date().toISOString(),fst=isFinPh(ph)&&!isFinPh(sitePh(m)),fed=siteVal(m,'endDate');
+    (async()=>{try{for(const x of m){const u={sitePhase:ph,updatedAt:now};if(fst)finStamp(u,fed);const keep=ph==='Active'&&x.status==='Touchpoint';if(!keep&&(x.status||'Active')!==v){u.status=v;u.history=[...(x.history||[]),{date:today(),kind:`Status: ${STL[x.status||'Active']} → ${STL[v]}`,note:''}]}await S.db.collection('stops').doc(x.id).update(u)}
+      toast('Site status set to '+ph+(fst?' · end date '+fmt(siteVal(swMembers(),'endDate')||today()):''));setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}catch{toast('Couldn’t save that. Try again.')}})()}
   else if(t.dataset.swattn){setSiteAttn(swMembers(),t.checked)}
   else if(t.dataset.swroute){swMembers().forEach(x=>t.checked?S.route.add(x.id):S.route.delete(x.id));renderTray();toast(t.checked?'Added to your route':'Taken off your route')}});
 $('#swBox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.swunk){e.preventDefault();document.querySelector(`#swBox [data-swunkok="${CSS.escape(e.target.dataset.swunk)}"]`)?.click()}});
@@ -5647,7 +5655,8 @@ const timer=null;
 :where(html.glass) .dpswap{border-radius:10px}
 :where(html.glass.gdark) .dpu.dput{color:#f49671}
 :where(html.glass.gdark) .dpdot{border:2px solid rgba(255,255,255,.14)}
-:where(html.glass.gdark) .finpin{border:1px solid rgba(255,255,255,.14)}
+:where(html.glass.gdark) .finpin{border:2px solid rgba(255,255,255,.14)!important}
+:where(html.glass.gdark) .finctl a i{border:2px solid rgba(255,255,255,.14)!important}
 :where(html.glass.gdark) .leaflet-container{background:rgba(255,255,255,0.083)}
 :where(html.glass.gdark) .leaflet-container a{color:#71cef4}
 :where(html.glass.gdark) .leaflet-zoom-box{background:rgba(255,255,255,0.104)}
@@ -5725,6 +5734,7 @@ const timer=null;
 :where(html.glass.gdark) .dsum.nc>summary b{color:#7897ed}
 :where(html.glass.gdark) .actcard>summary .ax{color:var(--accInk,#f4a171)}
 :where(html.glass) #todayKpis .kpi{border-radius:10px}
+:where(html.glass) .sgact{border-radius:10px}
 @media (max-width:640px){:where(html.glass) #todayKpis .kpi{border-radius:8px}}
 :where(html.glass.gdark) .tasks .tick{border:2px solid rgba(255,255,255,.3)}
 :where(html.glass) .tl2 li.tpedit{border-radius:10px}
@@ -6305,7 +6315,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217171511";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217171818";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){

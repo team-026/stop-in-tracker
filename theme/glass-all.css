@@ -16,7 +16,8 @@
 :where(html.glass) .dpswap{border-radius:10px}
 :where(html.glass.gdark) .dpu.dput{color:#f49671}
 :where(html.glass.gdark) .dpdot{border:2px solid rgba(255,255,255,.14)}
-:where(html.glass.gdark) .finpin{border:1px solid rgba(255,255,255,.14)}
+:where(html.glass.gdark) .finpin{border:2px solid rgba(255,255,255,.14)!important}
+:where(html.glass.gdark) .finctl a i{border:2px solid rgba(255,255,255,.14)!important}
 :where(html.glass.gdark) .leaflet-container{background:rgba(255,255,255,0.083)}
 :where(html.glass.gdark) .leaflet-container a{color:#71cef4}
 :where(html.glass.gdark) .leaflet-zoom-box{background:rgba(255,255,255,0.104)}
@@ -94,6 +95,7 @@
 :where(html.glass.gdark) .dsum.nc>summary b{color:#7897ed}
 :where(html.glass.gdark) .actcard>summary .ax{color:var(--accInk,#f4a171)}
 :where(html.glass) #todayKpis .kpi{border-radius:10px}
+:where(html.glass) .sgact{border-radius:10px}
 @media (max-width:640px){:where(html.glass) #todayKpis .kpi{border-radius:8px}}
 :where(html.glass.gdark) .tasks .tick{border:2px solid rgba(255,255,255,.3)}
 :where(html.glass) .tl2 li.tpedit{border-radius:10px}
