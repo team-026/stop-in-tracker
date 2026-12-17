@@ -2286,7 +2286,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
       <button type="button" id="dropMode" class="small" aria-pressed="false" title="When ticked, tapping the map drops a pin">☐ Drop pins</button>
       <div class="hint" id="mapSearchMsg" style="width:100%;margin:0"></div>
     </div>
-    <div id="mtoolsBox" hidden><div class="card pad mtools" id="terrCard"></div><div class="card pad mtools" id="mRepWrap"><label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600">Show one rep’s sites<select id="mRep" aria-label="Rep"></select></label></div><div class="card pad" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><span style="font-size:13.5px"><b>Want streets and satellite?</b> Download your sites for Google My Maps (free).</span><span class="row"><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details style="font-size:13px"><summary style="cursor:pointer;color:var(--accInk);font-weight:600">How</summary><ol style="margin:8px 0 0;padding-left:18px;max-width:420px">
+    <div id="mtoolsBox" hidden><div class="card pad mtools" id="terrCard"></div><div class="card pad mtools" id="arrWrap"><label style="display:flex;align-items:flex-start;gap:10px;font-size:14px"><input type="checkbox" id="arrToggle" checked style="margin-top:3px"><span><b>📍 Arrival pop-up</b><br><span class="muted" style="font-size:12.5px">When your live location (the map’s locate button) shows you’ve arrived at a site, pop up its contact and a quick snapshot. Once per site per day.</span></span></label></div><div class="card pad mtools" id="mRepWrap"><label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600">Show one rep’s sites<select id="mRep" aria-label="Rep"></select></label></div><div class="card pad" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><span style="font-size:13.5px"><b>Want streets and satellite?</b> Download your sites for Google My Maps (free).</span><span class="row"><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details style="font-size:13px"><summary style="cursor:pointer;color:var(--accInk);font-weight:600">How</summary><ol style="margin:8px 0 0;padding-left:18px;max-width:420px">
 <li>Go to google.com/mymaps and tap <b>Create a new map</b>.</li><li>In the first layer tap <b>Import</b> and choose the downloaded file.</li><li>Pick <b>Location</b> as the column for the pin and <b>Company</b> as the title.</li><li>Set <b>Base map</b> to <b>Satellite</b>. Use <b>Style</b> to colour pins by Rep or Status.</li><li>To update later, delete the layer and import a fresh download.</li></ol></details></span></div>
 </div>
     <div class="mapwrap">
@@ -2402,6 +2402,28 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 <div id="tray" hidden><span id="trayTxt"></span><button type="button" class="small" id="trayClear">Clear</button><a class="btn primary small" id="trayGo" target="_blank" rel="noopener">Open route in Google Maps</a></div>
 
 <!-- SITE WINDOW -->
+<div class="stmgr arrwin" id="arrWin" hidden role="dialog" aria-modal="true" aria-labelledby="arrHead"><div class="stmbox arrbox" id="arrBox"></div></div>
+<style>.arrwin{z-index:3050}
+.arrbox{width:min(440px,100%);padding:14px 16px 14px;font-size:14px}
+.arrtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.arrhi{font:700 12.5px Inter,sans-serif;color:var(--accInk);text-transform:none}
+.arrh{margin:4px 0 0;font-size:18px;line-height:1.25}
+.arrsub{font-size:12.5px;margin-top:2px}
+.arrattn{margin-top:6px}
+.arrlbl{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:10px 0 4px}
+.arrcon{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.arrcn{display:flex;flex-direction:column;min-width:0}.arrcn b{font-size:15.5px}.arrcn .muted{font-size:12.5px}
+.arrcb{display:flex;gap:6px;flex-wrap:wrap}.arrcb .btn{min-height:38px;display:inline-flex;align-items:center}
+.arrchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.arrchip{display:inline-flex;flex-direction:column;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:5px 9px;font-size:13px;font-weight:600}
+.arrchip i{font-style:normal;font-weight:500;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.arrchip.od{border-color:#f1aeb5;background:var(--badSoft);color:var(--bad)}.arrchip.dt{border-color:#f5d48a;background:var(--warn);color:var(--warnInk)}
+.arrnote{margin-top:8px;font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.arrdet{margin-top:8px;font-size:13px}.arrdet summary{cursor:pointer;color:var(--accInk);font-weight:600;padding:4px 0}
+.arrrows>div,.arrmore>div{padding:4px 0;border-top:1px solid var(--line)}.arrrows i{font-style:normal;color:var(--muted);font-size:12px;margin-right:6px}
+.arrgap{color:var(--bad)}
+.arrbtns{display:flex;gap:8px;margin-top:12px}.arrbtns button{flex:1;min-height:42px}
+</style>
 <div class="sitewin" id="siteWin" hidden role="dialog" aria-modal="true" aria-labelledby="swHead"><div class="swbox" id="swBox"></div></div>
 
 <!-- STOP EDITOR -->
@@ -2970,8 +2992,8 @@ function locGot(p){if(!LOC.on)return;const ll=[p.coords.latitude,p.coords.longit
   if(!LOC.dot)LOC.dot=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="locdot"></div>',iconSize:[18,18],iconAnchor:[9,9]}),keyboard:false,zIndexOffset:1000,title:'You are here'}).addTo(map).bindPopup(()=>'<b>You are here</b><br>Accurate to about '+(LOC.last.acc<1000?Math.round(LOC.last.acc)+' m':(LOC.last.acc/1000).toFixed(1)+' km')+'<br><span class="muted">Only you can see this. Your location isn’t saved or shared.</span><br><button type="button" class="small primary" data-lochere style="margin-top:6px">📍 Drop a pin here</button>');
   else LOC.dot.setLatLng(ll);
   const el=LOC.dot.getElement()?.querySelector('.locdot');if(el)el.classList.remove('stale');
-  if(LOC.follow){if(!LOC.firstFix){LOC.firstFix=true;map.setView(ll,Math.max(map.getZoom(),17),{animate:true})}else map.panTo(ll,{animate:true,duration:.2,noMoveStart:true})}
-  locBtnState()}
+  if(LOC.follow&&!$('[data-v=map]').hidden){if(!LOC.firstFix){LOC.firstFix=true;map.setView(ll,Math.max(map.getZoom(),17),{animate:true})}else map.panTo(ll,{animate:true,duration:.2,noMoveStart:true})}
+  locBtnState();try{arrTick(ll,acc)}catch(err){console.error(err)}}
 function locErr(e){if(!LOC.on)return;
   if(e.code===1){locStop();toast('Location is blocked. Allow location for this site in your browser or phone settings, then tap the locate button again.');return}
   if(!LOC.last){locBtnState(true);toast(e.code===3?'Still looking for your location…':'Can’t find your location right now. Still trying…');return}
@@ -2994,6 +3016,66 @@ map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-lochere
 /* remember: if location was on when the app closed, turn it back on the next time the Map tab opens */
 window.__locResume=()=>{try{if(!LOC.on&&localStorage.getItem('stopin.locOn')==='1')locStart()}catch{}};if(S.view==='map')setTimeout(window.__locResume,0);
 map.on('dragstart',()=>{if(LOC.on&&LOC.follow){LOC.follow=false;locBtnState()}});
+/* ---------- arrival snapshot: live location shows you at a site -> small centred card with the contact + a quick snapshot ---------- */
+const ARR={inside:null,since:0,id:null,R:150,DWELL:25000,ACC:100};
+const arrOn=()=>{try{return localStorage.getItem('stopin.arrOff')!=='1'}catch{return true}};
+function arrSeen(){let o={};try{o=JSON.parse(localStorage.getItem('stopin.arrived')||'{}')||{}}catch{}const t=today();for(const k in o)if(o[k]!==t)delete o[k];return o}
+function arrMark(k){const o=arrSeen();o[k]=today();try{localStorage.setItem('stopin.arrived',JSON.stringify(o))}catch{}}
+function arrNear(ll){const me={lat:ll[0],lng:ll[1]};let best=null;
+  for(const s of S.stops){if(!isOpen(s)||!hasPin(s)||pinOff(s))continue;const d=distM(me,s);if(d>ARR.R||(best&&d>=best.d))continue;best={d,id:s.id}}
+  if(!best)return null;best.k=siteOf(swFind(best.id)).map(x=>x.id).sort()[0];return best}
+function arrBusy(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!a.closest('#arrBox'))return true;return !$('#arrWin').hidden||document.hidden}
+function arrTick(ll,acc){if(!arrOn()||!S.stops||!S.stops.length)return;if(acc>ARR.ACC)return;
+  const n=arrNear(ll);if(!n){ARR.inside=null;return}
+  if(ARR.inside!==n.k){ARR.inside=n.k;ARR.since=Date.now();return}
+  if(Date.now()-ARR.since<ARR.DWELL||arrSeen()[n.k]||arrBusy())return;
+  if(S.sw&&!$('#siteWin').hidden&&(S.sw.ids||[]).includes(n.id)){arrMark(n.k);return}
+  arrMark(n.k);arrShow(n.id,Math.round(n.d))}
+setInterval(()=>{if(LOC.on&&LOC.last&&Date.now()-LOC.last.t<90000)try{arrTick(LOC.last.ll,LOC.last.acc)}catch{}},10000);
+const arrFreq=v=>{v=+v||0;return !v?'':v===7?'Weekly':v===14?'Every 2 weeks':v===30||v===31?'Monthly':v%7===0?'Every '+v/7+' weeks':'Every '+v+' days'};
+const arrAgo=d=>{if(!d)return '';const n=days(today(),d);return n<=0?'today':n===1?'yesterday':n+' days ago'};
+function arrHtml(id,dm){const s0=swFind(id);if(!s0)return '';const all=siteOf(s0),lead=all.find(x=>x.isGC)||all[0],open=all.filter(isOpen);
+  const nm=siteVal(all,'siteName'),addr=siteVal(all,'address'),ph=siteVal(all,'sitePhase'),stl=ph&&PHASE[ph]?PHASE[ph][0]:(lead.status||''),pt=siteVal(all,'projType');
+  const seen=new Set(),cos=[];[...all].sort((a,b)=>(b.isGC?1:0)-(a.isGC?1:0)).forEach(x=>{const n=String(x.company||'').trim(),k=n.toLowerCase();if(!n||seen.has(k))return;seen.add(k);cos.push(esc(n)+(all.length>1&&x.isGC?' <span class="gcb">GC</span>':''))});
+  let cn=siteVal(all,'siteCon'),cp=siteVal(all,'siteConPhone'),ce=siteVal(all,'siteConEmail'),cr=siteVal(all,'siteConRole'),cc=siteVal(all,'siteConCo');
+  if(!cn){const x=all.find(x=>x.contactName);if(x){cn=x.contactName;cp=x.contactPhone||'';ce=x.contactEmail||'';cr=x.contactRoleFor===x.contactName?(x.contactRole||''):'';cc=x.company||''}}
+  const moreC=(Array.isArray(siteVal(all,'siteMore'))?siteVal(all,'siteMore'):[]).filter(c=>c&&c.name),sub=[cr,cc].filter(Boolean).join(' · ');
+  const tel=v=>String(v).replace(/[^\d+]/g,'');
+  const con=cn?`<div class="arrcon"><div class="arrcn"><b>${esc(cn)}</b>${sub?`<span class="muted">${esc(sub)}</span>`:''}</div><div class="arrcb">${cp?`<a class="btn small primary" href="tel:${esc(tel(cp))}">📞 ${esc(fmtPhone(cp))}</a>`:''}${ce?`<a class="btn small" href="mailto:${esc(ce)}">✉️ Email</a>`:''}</div></div>`
+    :'<div class="arrcon muted">No site contact saved yet</div>';
+  const more=moreC.length?`<div class="arrmore">${moreC.map(c=>`<div><b>${esc(c.name)}</b>${[c.role,c.co].filter(Boolean).length?` <span class="muted">${esc([c.role,c.co].filter(Boolean).join(' · '))}</span>`:''}${c.phone?` · <a href="tel:${esc(tel(c.phone))}">${esc(fmtPhone(c.phone))}</a>`:''}</div>`).join('')}</div>`:'';
+  let lt='';for(const x of all){if(x.lastTouch>lt)lt=x.lastTouch;for(const h of stopTouches(x))if(h.date>lt)lt=h.date}
+  const ls=lastStop(all),due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',fq=arrFreq(siteVal(all,'followEvery')),t=today();
+  const chips=[`<span class="arrchip"><i>Last stop</i>${ls?esc(fmt(ls))+' <span class="muted">('+arrAgo(ls)+')</span>':'never'}</span>`,
+    due?`<span class="arrchip${due<t?' od':due===t?' dt':''}"><i>Next due</i>${due<t?'Overdue · ':due===t?'Today · ':''}${esc(fmt(due))}</span>`:'<span class="arrchip"><i>Next due</i>not set</span>',
+    fq?`<span class="arrchip"><i>Visits</i>${esc(fq)}</span>`:'',!ls&&lt?`<span class="arrchip"><i>Last touch</i>${esc(fmt(lt))}</span>`:''].filter(Boolean).join('');
+  const vis=[...(siteVal(all,'siteVisits')||[])].filter(v=>v&&v.note).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+  const sn=String(siteVal(all,'siteNotes')||'').split('\n').map(x=>x.trim()).filter(Boolean).pop()||'';
+  const note=vis?`<b>${esc(fmt(vis.date))} visit:</b> ${esc(vis.note)}`:sn?esc(sn):lead.notes?esc(String(lead.notes).split('\n')[0]):'';
+  const ids=new Set(all.map(x=>x.id)),cl=new Set(all.map(x=>String(x.company||'').trim().toLowerCase()).filter(Boolean));
+  const tasks=(S.tasks||[]).filter(x=>x.status!=='done'&&(ids.has(x.siteId)||(!x.siteId&&cl.has(String(x.company||'').trim().toLowerCase()))));
+  const scope=siteVal(all,'scope'),rent=[...new Set(all.map(x=>x.rentalCo).filter(Boolean))].join(', '),gp=open.length&&bigGap(lead)?gaps(lead):[];
+  const det=[cos.length?`<div><i>On site</i>${cos.join(', ')}</div>`:'<div><i>On site</i><span class="muted">No contractor yet</span></div>',
+    scope?`<div><i>Scope</i>${esc(scope)}</div>`:'',rent?`<div><i>Rental co.</i>${esc(rent)}</div>`:'',
+    tasks.length?`<div><i>To-dos</i>${tasks.slice(0,3).map(x=>esc(x.title||'To-do')+(x.due?` <span class="muted">(${esc(fmt(x.due))})</span>`:'')).join('; ')}${tasks.length>3?` +${tasks.length-3} more`:''}</div>`:'',
+    gp.length?`<div class="arrgap"><i>Missing</i>${esc(gp.join(', '))}</div>`:''].filter(Boolean).join('');
+  return `<div class="arrtop"><span class="arrhi">📍 You’ve arrived${dm!=null?` <span class="muted">· ${dm} m from the pin</span>`:''}</span><button type="button" class="ghost small" data-arrx aria-label="Close">✕</button></div>
+  <h3 class="arrh" id="arrHead">${esc(nm||addr||siteHead(all))}</h3><div class="arrsub muted">${[nm&&addr?esc(addr):'',stl?esc(stl):'',pt?esc(pt):''].filter(Boolean).join(' · ')}</div>
+  ${all.some(isAttn)?'<div class="attnb arrattn">🚩 Needs attention</div>':''}
+  <div class="arrlbl">Site contact${moreC.length?` <span class="muted">+${moreC.length} more</span>`:''}</div>${con}
+  <div class="arrchips">${chips}</div>${note?`<div class="arrnote">${note}</div>`:''}
+  <details class="arrdet"${moreC.length?'':''}><summary>More about this site${tasks.length?` · ${tasks.length} to-do${tasks.length>1?'s':''}`:''}${gp.length?' · ⚠ '+gp.length+' missing':''}</summary>${more}<div class="arrrows">${det}</div></details>
+  <div class="arrbtns"><button type="button" class="primary" data-arrtp="${esc(id)}">✓ Log touch point</button><button type="button" data-arropen="${esc(id)}">Open site</button></div>`}
+function arrShow(id,dm){const w=$('#arrWin');if(!w)return;ARR.id=id;$('#arrBox').innerHTML=arrHtml(id,dm);w.hidden=false;try{navigator.vibrate&&navigator.vibrate(120)}catch{}}
+function arrClose(){$('#arrWin').hidden=true;ARR.id=null}
+$('#arrWin').addEventListener('click',e=>{const T=e.target;if(T===e.currentTarget||T.closest('[data-arrx]')){arrClose();return}
+  const tp=T.closest('[data-arrtp]');if(tp){arrClose();if(typeof openTpStop!=='function'){openSite(tp.dataset.arrtp);return}openTpStop();if($('#tpDrawer').hidden)return;tpPick(tp.dataset.arrtp);return}
+  const op=T.closest('[data-arropen]');if(op){arrClose();openSite(op.dataset.arropen)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#arrWin').hidden)arrClose()});
+{const cb=$('#arrToggle');if(cb){cb.checked=arrOn();cb.onchange=()=>{try{cb.checked?localStorage.removeItem('stopin.arrOff'):localStorage.setItem('stopin.arrOff','1')}catch{}toast(cb.checked?(LOC.on?'Arrival pop-ups on':'Arrival pop-ups on. Turn on your live location (map button) to use them.'):'Arrival pop-ups off')}}}
+/* live location that was left on keeps running on every tab (not just the Map tab), so arrivals are noticed */
+setTimeout(()=>{if(arrOn()&&window.__locResume)window.__locResume()},2500);
+
 document.addEventListener('visibilitychange',()=>{if(!LOC.on)return;if(document.hidden){if(LOC.watch!=null)navigator.geolocation.clearWatch(LOC.watch);LOC.watch=null}else if(LOC.watch==null){LOC.watch=navigator.geolocation.watchPosition(locGot,locErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}});
 map.on('popupopen',e=>e.popup.getElement().querySelectorAll('[data-pedit]').forEach(a=>a.onclick=ev=>{ev.preventDefault();openSite(a.dataset.pedit)}));
 
@@ -6175,7 +6257,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217143816";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217144728";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
