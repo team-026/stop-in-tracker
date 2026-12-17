@@ -1478,7 +1478,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .tsec>summary .tcnt{margin-left:auto;font-weight:500;color:var(--muted);font-size:13px;white-space:nowrap}
 .tsec>summary .tcnt::after{content:" \25BE";font-size:11px;opacity:.7}.tsec[open]>summary .tcnt::after{content:" \25B4"}
 .tsec.card{padding:10px 14px;margin-bottom:10px}
-.sgrp.card{margin:0}.sgrp>summary h2{font-size:15px}.sgrplist{display:grid;gap:10px}.sgrplist>.scard{margin:0}.sgempty{padding:12px 14px}
+.sgrp.card{margin:0}.sgact{display:flex;align-items:center;gap:6px;width:100%;min-height:30px;padding:4px 12px;border:0;border-radius:999px;background:var(--chip,rgba(0,0,0,.06));color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;text-align:left;box-shadow:none}.sgact b{color:var(--ink,inherit)}.sgact span{margin-left:auto;font-weight:500;font-size:12.5px}.sgrp>summary h2{font-size:15px}.sgrplist{display:grid;gap:10px}.sgrplist>.scard{margin:0}.sgempty{padding:12px 14px}
 .tsec.card>summary{display:flex;align-items:center;gap:8px;min-height:34px}
 .tsec.card>summary h2{margin:0;font-size:16px}
 .tsec.card>summary button{min-height:0;padding:4px 10px;font-size:12.5px}
@@ -3187,10 +3187,12 @@ function activeSiteN(){const seen=new Set();let n=0;for(const s of S.stops){cons
 const SGST={};function sgrpOpen(){return SGST} /* open groups last only until the page reloads, so they start hidden */
 function sgrpHtml(sites,card){const cls=m=>PHCLS[sitePh(m)]||'Active',st=sgrpOpen(),auto=!!($('#q').value.trim()||$('#fStatus').value);
   const act=sites.filter(sgrpAct);
-  let h=act.length?act.map(card).join(''):`<div class="card empty sgempty"><b>No active sites</b>${sites.length?'Other sites are in the lists below.':''}</div>`;
+  const hide=st.actHide&&!auto;
+  let h=act.length?`<button type="button" class="sgact${hide?'':' on'}" data-sgact aria-expanded="${!hide}">🏗 Active sites <b>${act.length}</b><span>${hide?'Show ▾':'Hide ▴'}</span></button>`+(hide?'':act.map(card).join('')):`<div class="card empty sgempty"><b>No active sites</b>${sites.length?'Other sites are in the lists below.':''}</div>`;
   for(const [k,lbl,ic] of SGRP){const g=sites.filter(m=>cls(m)===k);if(!g.length)continue;const op=auto||st[k];
     h+=`<details class="card tsec sgrp" data-sgrp="${k}"${op?' open':''}><summary><h2>${ic} ${lbl}</h2><span class="tcnt">${g.length} site${g.length>1?'s':''}</span></summary><div class="sgrplist">${op?g.map(card).join(''):''}</div></details>`}
   return h}
+$('#siteList').addEventListener('click',e=>{if(!e.target.closest('[data-sgact]'))return;SGST.actHide=!SGST.actHide;render()});
 $('#siteList').addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details[data-sgrp]'))return;
   const st=sgrpOpen(),k=d.dataset.sgrp;if(!!st[k]===d.open&&(!d.open||d.querySelector('.sgrplist').children.length))return;
   if(!$('#q').value.trim()&&!$('#fStatus').value){if(d.open)st[k]=1;else delete st[k]}
@@ -6303,7 +6305,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217171422";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217171511";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
