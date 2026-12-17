@@ -2404,25 +2404,23 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 <!-- SITE WINDOW -->
 <div class="stmgr arrwin" id="arrWin" hidden role="dialog" aria-modal="true" aria-labelledby="arrHead"><div class="stmbox arrbox" id="arrBox"></div></div>
 <style>.arrwin{z-index:3050}
-.arrbox{width:min(440px,100%);padding:14px 16px 14px;font-size:14px}
-.arrtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.arrhi{font:700 12.5px Inter,sans-serif;color:var(--accInk);text-transform:none}
-.arrh{margin:4px 0 0;font-size:18px;line-height:1.25}
-.arrsub{font-size:12.5px;margin-top:2px}
-.arrattn{margin-top:6px}
-.arrlbl{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:10px 0 4px}
-.arrcon{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
-.arrcn{display:flex;flex-direction:column;min-width:0}.arrcn b{font-size:15.5px}.arrcn .muted{font-size:12.5px}
-.arrcb{display:flex;gap:6px;flex-wrap:wrap}.arrcb .btn{min-height:38px;display:inline-flex;align-items:center}
-.arrchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.arrchip{display:inline-flex;flex-direction:column;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:5px 9px;font-size:13px;font-weight:600}
-.arrchip i{font-style:normal;font-weight:500;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.arrchip.od{border-color:#f1aeb5;background:var(--badSoft);color:var(--bad)}.arrchip.dt{border-color:#f5d48a;background:var(--warn);color:var(--warnInk)}
-.arrnote{margin-top:8px;font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.arrdet{margin-top:8px;font-size:13px}.arrdet summary{cursor:pointer;color:var(--accInk);font-weight:600;padding:4px 0}
-.arrrows>div,.arrmore>div{padding:4px 0;border-top:1px solid var(--line)}.arrrows i{font-style:normal;color:var(--muted);font-size:12px;margin-right:6px}
+.arrbox{width:min(360px,100%);padding:10px 12px 11px;font-size:13px;border-radius:14px}
+.arrtop{display:flex;justify-content:space-between;align-items:center;gap:6px}.arrtop .ghost{padding:2px 8px;min-height:0}
+.arrhi{font:700 11.5px Inter,sans-serif;color:var(--accInk)}
+.arrh{margin:1px 0 0;font-size:15.5px;line-height:1.25}
+.arrsub{font-size:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arrcon{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:5px 6px 5px 9px;margin-top:7px}
+.arrcn{min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arrcn b{font-size:14px}.arrcn .muted{font-size:12px}
+.arrcb{display:flex;gap:4px;flex:none}.arrcb .btn{min-height:34px;min-width:38px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px}
+.arrchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.arrchip{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted)}.arrchip b{color:var(--ink);font-weight:600}
+.arrchip.od{border-color:#f1aeb5;background:var(--badSoft);color:var(--bad)}.arrchip.od b{color:var(--bad)}.arrchip.dt{border-color:#f5d48a;background:var(--warn);color:var(--warnInk)}.arrchip.dt b{color:var(--warnInk)}
+.arrnote{margin-top:6px;font-size:12.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arrdet{margin-top:4px;font-size:12.5px}.arrdet summary{cursor:pointer;color:var(--accInk);font-weight:600;padding:3px 0}
+.arrrows>div,.arrmore>div{padding:3px 0;border-top:1px solid var(--line)}.arrrows i{font-style:normal;color:var(--muted);font-size:11.5px;margin-right:6px}
 .arrgap{color:var(--bad)}
-.arrbtns{display:flex;gap:8px;margin-top:12px}.arrbtns button{flex:1;min-height:42px}
+.arrbtns{display:flex;gap:6px;margin-top:8px}.arrbtns button{min-height:40px}.arrbtns [data-arrlog]{flex:1}
+#tpDrawer.arrghost{visibility:hidden!important}
 </style>
 <div class="sitewin" id="siteWin" hidden role="dialog" aria-modal="true" aria-labelledby="swHead"><div class="swbox" id="swBox"></div></div>
 
@@ -3017,7 +3015,7 @@ map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-lochere
 window.__locResume=()=>{try{if(!LOC.on&&localStorage.getItem('stopin.locOn')==='1')locStart()}catch{}};if(S.view==='map')setTimeout(window.__locResume,0);
 map.on('dragstart',()=>{if(LOC.on&&LOC.follow){LOC.follow=false;locBtnState()}});
 /* ---------- arrival snapshot: live location shows you at a site -> small centred card with the contact + a quick snapshot ---------- */
-const ARR={inside:null,since:0,id:null,R:150,DWELL:25000,ACC:100};
+const ARR={inside:null,since:0,id:null,k:null,out:0,R:150,DWELL:10000,ACC:100};
 const arrOn=()=>{try{return localStorage.getItem('stopin.arrOff')!=='1'}catch{return true}};
 function arrSeen(){let o={};try{o=JSON.parse(localStorage.getItem('stopin.arrived')||'{}')||{}}catch{}const t=today();for(const k in o)if(o[k]!==t)delete o[k];return o}
 function arrMark(k){const o=arrSeen();o[k]=today();try{localStorage.setItem('stopin.arrived',JSON.stringify(o))}catch{}}
@@ -3026,12 +3024,14 @@ function arrNear(ll){const me={lat:ll[0],lng:ll[1]};let best=null;
   if(!best)return null;best.k=siteOf(swFind(best.id)).map(x=>x.id).sort()[0];return best}
 function arrBusy(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!a.closest('#arrBox'))return true;return !$('#arrWin').hidden||document.hidden}
 function arrTick(ll,acc){if(!arrOn()||!S.stops||!S.stops.length)return;if(acc>ARR.ACC)return;
+  if(ARR.id&&!$('#arrWin').hidden&&!ARR.busy){const s0=swFind(ARR.id),pins=s0?siteOf(s0).filter(hasPin):[],me={lat:ll[0],lng:ll[1]};
+    const d=pins.length?Math.min(...pins.map(x=>distM(me,x))):0;if(d>ARR.R){if(++ARR.out>=2){arrClose();toast('Left the site')}}else ARR.out=0}
   const n=arrNear(ll);if(!n){ARR.inside=null;return}
   if(ARR.inside!==n.k){ARR.inside=n.k;ARR.since=Date.now();return}
   if(Date.now()-ARR.since<ARR.DWELL||arrSeen()[n.k]||arrBusy())return;
   if(S.sw&&!$('#siteWin').hidden&&(S.sw.ids||[]).includes(n.id)){arrMark(n.k);return}
-  arrMark(n.k);arrShow(n.id,Math.round(n.d))}
-setInterval(()=>{if(LOC.on&&LOC.last&&Date.now()-LOC.last.t<90000)try{arrTick(LOC.last.ll,LOC.last.acc)}catch{}},10000);
+  arrMark(n.k);ARR.k=n.k;arrShow(n.id,Math.round(n.d))}
+setInterval(()=>{if(LOC.on&&LOC.last&&Date.now()-LOC.last.t<90000)try{arrTick(LOC.last.ll,LOC.last.acc)}catch{}},3000);
 const arrFreq=v=>{v=+v||0;return !v?'':v===7?'Weekly':v===14?'Every 2 weeks':v===30||v===31?'Monthly':v%7===0?'Every '+v/7+' weeks':'Every '+v+' days'};
 const arrAgo=d=>{if(!d)return '';const n=days(today(),d);return n<=0?'today':n===1?'yesterday':n+' days ago'};
 function arrHtml(id,dm){const s0=swFind(id);if(!s0)return '';const all=siteOf(s0),lead=all.find(x=>x.isGC)||all[0],open=all.filter(isOpen);
@@ -3041,14 +3041,14 @@ function arrHtml(id,dm){const s0=swFind(id);if(!s0)return '';const all=siteOf(s0
   if(!cn){const x=all.find(x=>x.contactName);if(x){cn=x.contactName;cp=x.contactPhone||'';ce=x.contactEmail||'';cr=x.contactRoleFor===x.contactName?(x.contactRole||''):'';cc=x.company||''}}
   const moreC=(Array.isArray(siteVal(all,'siteMore'))?siteVal(all,'siteMore'):[]).filter(c=>c&&c.name),sub=[cr,cc].filter(Boolean).join(' · ');
   const tel=v=>String(v).replace(/[^\d+]/g,'');
-  const con=cn?`<div class="arrcon"><div class="arrcn"><b>${esc(cn)}</b>${sub?`<span class="muted">${esc(sub)}</span>`:''}</div><div class="arrcb">${cp?`<a class="btn small primary" href="tel:${esc(tel(cp))}">📞 ${esc(fmtPhone(cp))}</a>`:''}${ce?`<a class="btn small" href="mailto:${esc(ce)}">✉️ Email</a>`:''}</div></div>`
+  const con=cn?`<div class="arrcon"><div class="arrcn"><b>${esc(cn)}</b>${sub?` <span class="muted">· ${esc(sub)}</span>`:''}${moreC.length?` <span class="muted">· +${moreC.length} more</span>`:''}</div><div class="arrcb">${cp?`<a class="btn small primary" href="tel:${esc(tel(cp))}" title="Call ${esc(fmtPhone(cp))}" aria-label="Call ${esc(fmtPhone(cp))}">📞</a>`:''}${ce?`<a class="btn small" href="mailto:${esc(ce)}" title="Email" aria-label="Email">✉️</a>`:''}</div></div>`
     :'<div class="arrcon muted">No site contact saved yet</div>';
   const more=moreC.length?`<div class="arrmore">${moreC.map(c=>`<div><b>${esc(c.name)}</b>${[c.role,c.co].filter(Boolean).length?` <span class="muted">${esc([c.role,c.co].filter(Boolean).join(' · '))}</span>`:''}${c.phone?` · <a href="tel:${esc(tel(c.phone))}">${esc(fmtPhone(c.phone))}</a>`:''}</div>`).join('')}</div>`:'';
   let lt='';for(const x of all){if(x.lastTouch>lt)lt=x.lastTouch;for(const h of stopTouches(x))if(h.date>lt)lt=h.date}
   const ls=lastStop(all),due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',fq=arrFreq(siteVal(all,'followEvery')),t=today();
-  const chips=[`<span class="arrchip"><i>Last stop</i>${ls?esc(fmt(ls))+' <span class="muted">('+arrAgo(ls)+')</span>':'never'}</span>`,
-    due?`<span class="arrchip${due<t?' od':due===t?' dt':''}"><i>Next due</i>${due<t?'Overdue · ':due===t?'Today · ':''}${esc(fmt(due))}</span>`:'<span class="arrchip"><i>Next due</i>not set</span>',
-    fq?`<span class="arrchip"><i>Visits</i>${esc(fq)}</span>`:'',!ls&&lt?`<span class="arrchip"><i>Last touch</i>${esc(fmt(lt))}</span>`:''].filter(Boolean).join('');
+  const chips=[`<span class="arrchip">Last stop <b>${ls?esc(fmt(ls)):lt?esc(fmt(lt)):'never'}</b></span>`,
+    due?`<span class="arrchip${due<t?' od':due===t?' dt':''}">${due<t?'Overdue':due===t?'Due today':'Next'} <b>${esc(fmt(due))}</b></span>`:'',
+    fq?`<span class="arrchip"><b>${esc(fq)}</b></span>`:''].filter(Boolean).join('');
   const vis=[...(siteVal(all,'siteVisits')||[])].filter(v=>v&&v.note).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
   const sn=String(siteVal(all,'siteNotes')||'').split('\n').map(x=>x.trim()).filter(Boolean).pop()||'';
   const note=vis?`<b>${esc(fmt(vis.date))} visit:</b> ${esc(vis.note)}`:sn?esc(sn):lead.notes?esc(String(lead.notes).split('\n')[0]):'';
@@ -3059,16 +3059,22 @@ function arrHtml(id,dm){const s0=swFind(id);if(!s0)return '';const all=siteOf(s0
     scope?`<div><i>Scope</i>${esc(scope)}</div>`:'',rent?`<div><i>Rental co.</i>${esc(rent)}</div>`:'',
     tasks.length?`<div><i>To-dos</i>${tasks.slice(0,3).map(x=>esc(x.title||'To-do')+(x.due?` <span class="muted">(${esc(fmt(x.due))})</span>`:'')).join('; ')}${tasks.length>3?` +${tasks.length-3} more`:''}</div>`:'',
     gp.length?`<div class="arrgap"><i>Missing</i>${esc(gp.join(', '))}</div>`:''].filter(Boolean).join('');
-  return `<div class="arrtop"><span class="arrhi">📍 You’ve arrived${dm!=null?` <span class="muted">· ${dm} m from the pin</span>`:''}</span><button type="button" class="ghost small" data-arrx aria-label="Close">✕</button></div>
-  <h3 class="arrh" id="arrHead">${esc(nm||addr||siteHead(all))}</h3><div class="arrsub muted">${[nm&&addr?esc(addr):'',stl?esc(stl):'',pt?esc(pt):''].filter(Boolean).join(' · ')}</div>
-  ${all.some(isAttn)?'<div class="attnb arrattn">🚩 Needs attention</div>':''}
-  <div class="arrlbl">Site contact${moreC.length?` <span class="muted">+${moreC.length} more</span>`:''}</div>${con}
-  <div class="arrchips">${chips}</div>${note?`<div class="arrnote">${note}</div>`:''}
-  <details class="arrdet"${moreC.length?'':''}><summary>More about this site${tasks.length?` · ${tasks.length} to-do${tasks.length>1?'s':''}`:''}${gp.length?' · ⚠ '+gp.length+' missing':''}</summary>${more}<div class="arrrows">${det}</div></details>
-  <div class="arrbtns"><button type="button" class="primary" data-arrtp="${esc(id)}">✓ Log touch point</button><button type="button" data-arropen="${esc(id)}">Open site</button></div>`}
+  return `<div class="arrtop"><span class="arrhi">📍 You’ve arrived${all.some(isAttn)?' <span class="arrattn">🚩</span>':''}</span><button type="button" class="ghost small" data-arrx aria-label="Close">✕</button></div>
+  <h3 class="arrh" id="arrHead">${esc(nm||addr||siteHead(all))}</h3><div class="arrsub muted">${[cos.length?cos.join(', '):'',stl?esc(stl):'',pt?esc(pt):''].filter(Boolean).join(' · ')}</div>
+  ${con}<div class="arrchips">${chips}</div>${note?`<div class="arrnote">${note}</div>`:''}
+  <details class="arrdet"><summary>More${tasks.length?` · ${tasks.length} to-do${tasks.length>1?'s':''}`:''}${gp.length?' · ⚠ '+gp.length+' missing':''}</summary>${more}<div class="arrrows">${det}</div></details>
+  <div class="arrbtns"><button type="button" class="primary" data-arrlog="${esc(id)}">✓ Log touch point</button><button type="button" class="small" data-arrtp="${esc(id)}" title="Log it with a note or a different contact">📝 Note</button><button type="button" class="small" data-arropen="${esc(id)}">Open</button></div>`}
 function arrShow(id,dm){const w=$('#arrWin');if(!w)return;ARR.id=id;$('#arrBox').innerHTML=arrHtml(id,dm);w.hidden=false;try{navigator.vibrate&&navigator.vibrate(120)}catch{}}
-function arrClose(){$('#arrWin').hidden=true;ARR.id=null}
+function arrClose(){$('#arrWin').hidden=true;ARR.id=null;ARR.out=0}
+async function arrQuickLog(id,btn){if(typeof openTpStop!=='function'){openSite(id);return}const dr=$('#tpDrawer');
+  ARR.busy=true;btn.disabled=true;btn.textContent='Logging…';dr.classList.add('arrghost');
+  try{openTpStop();if(dr.hidden)throw 0;tpPick(id);$('#tpMsg').hidden=true;$('#tpEd').requestSubmit();
+    const t0=Date.now();while(!dr.hidden&&$('#tpMsg').hidden&&Date.now()-t0<10000)await new Promise(r=>setTimeout(r,120));
+    if(dr.hidden){arrClose();const s0=swFind(id);toast('✓ Touch point logged'+(s0?' at '+siteHead(siteOf(s0)):'')+'. Taken off today’s route.');try{render()}catch{}}
+    else{arrClose();toast('Finish the touch point here')}}
+  catch{if(!dr.hidden)arrClose()}finally{dr.classList.remove('arrghost');ARR.busy=false;btn.disabled=false}}
 $('#arrWin').addEventListener('click',e=>{const T=e.target;if(T===e.currentTarget||T.closest('[data-arrx]')){arrClose();return}
+  const lg=T.closest('[data-arrlog]');if(lg){arrQuickLog(lg.dataset.arrlog,lg);return}
   const tp=T.closest('[data-arrtp]');if(tp){arrClose();if(typeof openTpStop!=='function'){openSite(tp.dataset.arrtp);return}openTpStop();if($('#tpDrawer').hidden)return;tpPick(tp.dataset.arrtp);return}
   const op=T.closest('[data-arropen]');if(op){arrClose();openSite(op.dataset.arropen)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#arrWin').hidden)arrClose()});
@@ -6257,7 +6263,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217144728";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217145249";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
