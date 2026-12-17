@@ -16,6 +16,7 @@
 :where(html.glass) .dpswap{border-radius:10px}
 :where(html.glass.gdark) .dpu.dput{color:#f49671}
 :where(html.glass.gdark) .dpdot{border:2px solid rgba(255,255,255,.14)}
+:where(html.glass.gdark) .finpin{border:1px solid rgba(255,255,255,.14)}
 :where(html.glass.gdark) .leaflet-container{background:rgba(255,255,255,0.083)}
 :where(html.glass.gdark) .leaflet-container a{color:#71cef4}
 :where(html.glass.gdark) .leaflet-zoom-box{background:rgba(255,255,255,0.104)}
