@@ -1996,15 +1996,15 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 #swBox .swdet select[data-swmore]{height:28px;padding:2px 10px;font-size:13px;margin-top:6px!important}
 #swBox .swdet .swmsg:empty{display:none}
 /* competitors on site */
-#swBox .swcomps{margin-top:14px;padding-top:10px;border-top:1px solid var(--line,rgba(127,127,127,.25))}
-#swBox .swcomph{display:flex;align-items:center;justify-content:space-between;gap:8px}#swBox .swcomph h3{margin:0;font-size:15px}
+#swBox .swcomps{margin:0}
+#swBox .swcomph{display:flex;align-items:center;justify-content:space-between;gap:8px}#swBox .swcomph label.l{margin-bottom:0!important}
 #swBox .swcomph .n{font-size:12px;padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.18)}
 #swBox .swcomplink{font-size:12.5px;text-decoration:none;opacity:.8}
-#swBox .swcchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#swBox .swcchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 #swBox .swcchip{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 11px;border-radius:999px;background:rgba(127,127,127,.16);font-size:13px}
 #swBox .swcchip input{width:130px;height:26px;padding:2px 9px;font-size:12.5px;border-radius:999px;margin:0}
 #swBox .swcchip button{min-height:0;min-width:0;width:26px;height:26px;padding:0;border-radius:50%;border:0;background:rgba(127,127,127,.2);font-size:12px;line-height:1}
-#swBox .swcsug{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+#swBox .swcsug{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 #swBox .swcsug>button{padding:3px 10px;font-size:12.5px;min-height:30px}
 #swBox .swcother{display:inline-flex;gap:5px;align-items:center}#swBox .swcother input{width:150px;height:30px;padding:3px 10px;font-size:13px;margin:0}#swBox .swcother button{min-height:30px;padding:3px 10px;font-size:12.5px}
 @media(max-width:640px){#swBox .swgrid.swdet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}#swBox .swdet>.h,#swBox .swdet>.full{grid-column:1/-1}#swBox .swdet>.q{grid-column:span 1}}
@@ -2350,7 +2350,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
   <!-- COMPETITORS -->
   <section class="wrap" data-v="competitors" hidden>
     <div class="two">
-      <div class="card pad"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Main rental company by site</h2><button type="button" class="small" id="supMgrBtn">Manage suppliers</button></div><div id="supMgr" hidden style="margin-bottom:16px;padding:14px;border-radius:16px;background:var(--bg,#f4f3ee)"></div><div class="bars" id="compBars"></div><p class="hint" style="margin-top:12px">Counted per job site, from each customer’s rental companies and the site’s “Competitors on site” list. A site can count for more than one company.</p></div>
+      <div class="card pad"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Main rental company by site</h2><button type="button" class="small" id="supMgrBtn">Manage suppliers</button></div><div id="supMgr" hidden style="margin-bottom:16px;padding:14px;border-radius:16px;background:var(--bg,#f4f3ee)"></div><div class="bars" id="compBars"></div><p class="hint" style="margin-top:12px">Counted per job site (finished sites left out), from each customer’s rental companies and the site’s “Competitors on site” list. A site can count for more than one company.</p></div>
       <div class="card pad"><h2>Win-back targets</h2><p class="hint" style="margin:-4px 0 10px">Sites renting from a competitor with no Stephensons equipment noted.</p><div id="targets"></div></div>
     </div>
     <div id="compDetail" style="margin-top:18px"></div>
@@ -4064,7 +4064,7 @@ $('#newDealBtn').onclick=()=>openDeal(null);
 
 /* ---------- competitors ---------- */
 function rComp(){drawSupMgr();
-  const counts={},seenG=new Set();S.stops.forEach(s=>{const g=siteOf(s),k=g[0].id;if(seenG.has(k))return;seenG.add(k);new Set(g.flatMap(compsOf)).forEach(c=>(counts[c]=counts[c]||[]).push(g))});
+  const counts={},seenG=new Set();S.stops.forEach(s=>{const g=siteOf(s),k=g[0].id;if(seenG.has(k))return;seenG.add(k);if(isFinPh(sitePh(g)))return;new Set(g.flatMap(compsOf)).forEach(c=>(counts[c]=counts[c]||[]).push(g))});
   const rows=Object.entries(counts).sort((a,b)=>b[1].length-a[1].length),max=Math.max(1,...rows.map(r=>r[1].length));
   $('#compBars').innerHTML=rows.length?rows.map(([n,l])=>`<div class="bar" style="cursor:pointer" data-comp="${esc(n)}"><span>${esc(n)}</span><span class="tr"><i style="width:${100*l.length/max}%;${n==='Stephensons'?'background:var(--good)':''}"></i></span><span class="v">${l.length}</span></div>`).join(''):'<p class="muted">No rental companies recorded yet.</p>';
   const tg=S.stops.filter(s=>isOpen(s)&&(s.firstCall&&!/^\s*unknown\s*$/i.test(s.firstCall)?!/stephenson/i.test(s.firstCall):compsOf(s).some(c=>!['Stephensons','Owns equipment','Other'].includes(c))&&!compsOf(s).includes('Stephensons')));
@@ -5154,7 +5154,7 @@ function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
     <div class="swcacts"><button type="button" class="small" data-swfull="${id}">✏️ Edit customer’s info</button><span class="sp"></span>${String(x.company||'').trim()||S.sw.ids.length>1?`<button type="button" class="small danger" data-swdel="${id}">Remove from site</button>`:''}</div>
   </div>`}
 function swCompHtml(m){const L=scList({siteComps:siteVal(m,'siteComps')}),have=new Set(L.map(c=>c.name.toLowerCase())),sug=SUPL().filter(n=>n!=='Stephensons'&&!have.has(n.toLowerCase()));
-  return `<div class="swcomps"><div class="swcomph"><h3>Competitors on site${L.length?` <span class="n">${L.length}</span>`:''}</h3><a href="#" class="swcomplink" data-swcomptab="1">Competitors tab ›</a></div>
+  return `<div class="full swcomps"><div class="swcomph"><label class="l" for="sw-compNew">Competitors on site${L.length?` <span class="n">${L.length}</span>`:''}</label><a href="#" class="swcomplink" data-swcomptab="1">Competitors tab ›</a></div>
     ${L.length?`<div class="swcchips">${L.map((c,i)=>`<span class="swcchip"><b>${esc(c.name)}</b><input data-swcompw="${i}" value="${esc(c.what||'')}" placeholder="What they have" aria-label="What ${esc(c.name)} has on site" autocomplete="off" enterkeyhint="done"><button type="button" data-swcomprm="${i}" aria-label="Remove ${esc(c.name)}">✕</button></span>`).join('')}</div>`:'<div class="swhint">None noted yet. Tap who has equipment here.</div>'}
     <div class="swcsug">${sug.map(n=>`<button type="button" class="small" data-swcompadd="${esc(n)}">+ ${esc(n)}</button>`).join('')}<span class="swcother"><input id="sw-compNew" placeholder="Other company" autocomplete="off" enterkeyhint="done"><button type="button" class="small" data-swcompnew="1">Add</button></span></div></div>`}
 async function swCompSave(list,msg){const m=swMembers();if(!m.length||!S.db)return;try{await swUpdateAll({siteComps:list},m);if(msg)toast(msg)}catch{toast('Couldn’t save that. Try again.')}
@@ -5187,8 +5187,9 @@ function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();
         <div class="q"><label class="l" for="sw-next">Next stop</label><input id="sw-next" data-sv="next" type="date" value="${esc(nxs)}"></div>
         <div class="q"><label class="l">Last stop</label><div class="swls">${esc(ls?fmt(ls):'Not visited yet')}</div></div>
         <div class="q swvh"><div class="swmsg">${ev?'Next stop moves ahead each time you log a visit.':'Pick how often you want to be here.'}</div></div>
+        ${swCompHtml(m)}
         <div class="full"><label class="l" for="sw-siteNotes">Site notes</label><textarea id="sw-siteNotes" data-sf="siteNotes" placeholder="Anything about the whole site: gate code, phases, parking, who runs it">${sv('siteNotes')}</textarea></div>
-      </div>${swCompHtml(m)}</section>
+      </div></section>
     <section class="swsec swpane" data-pane="vis" ${tab==='vis'?'':'hidden'}>${swVisitHtml(m,vis)}</section>
     <section class="swsec swpane" data-pane="cus" ${tab==='cus'?'':'hidden'}><div class="swsech"><h3>Customers on site (${m.length})</h3>${ad?'':'<button type="button" class="small primary" data-swadd="1">+ Add a customer</button>'}</div>
       ${m.length>1&&!m.some(x=>x.isGC)?'<div class="swhint">Tick “General contractor (GC)” on the customer running the job.</div>':''}
@@ -6344,7 +6345,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217172742";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217173258";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
