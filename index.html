@@ -4120,10 +4120,10 @@ function dpSegKm(p,a,b){const kx=111.32*Math.cos(p.lat*Math.PI/180),ky=110.57,ax
 const dpLineKm=(p,line)=>{let m=1e9;for(let i=0;i<line.length-1;i++)m=Math.min(m,dpSegKm(p,line[i],line[i+1]));return m};
 const DP_NUM={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,couple:2,few:3};
 const dpN=x=>DP_NUM[x]||+x||0;
-const DP_STOP=new Set('i im i\'m want wanna gonna to go see visit visiting hit check on up at for the a an and or of my me today today\'s day plan route sites site customers customer companies company jobs job stops stop places place all only just show give make let\'s lets let us do some any those them that are who which with is be been get please need would like could can should stay staying keep area along by in near around close sort out also then first after than more most ones my our along within everything everyone people guys stuff go\'ll i\'ll will we just really kind visits trip drive driving'.split(' '));
+const DP_STOP=new Set('i im i\'m want wanna gonna to go see visit visiting hit check on up at for the a an and or of my me today today\'s day plan route sites site customers customer companies company jobs job stops stop places place all only just show give make let\'s lets let us do some any those them that are who which with is be been get please need would like could can should stay staying keep area along by in near around close sort out also then first after than more most ones my our along within everything everyone people guys stuff go\'ll i\'ll will we just really kind visits trip drive driving add plus include including too as well'.split(' '));
 function dpHour(h,mm,ap,isEnd){h=+h;mm=+(mm||0);if(h>24||mm>59)return '';ap=(ap||'').replace(/\./g,'');if(ap==='pm'&&h<12)h+=12;else if(ap==='am'&&h===12)h=0;else if(!ap&&h>=1&&h<=6)h+=12;return dpHHMM(h*60+mm)}
 function dpFindTown(name){const n=String(name||'').toLowerCase().trim();return DP_TOWNS.find(t=>t[0].toLowerCase()===n)}
-function dpParse(q){const F={areas:[],what:[],stale:0,never:false,pri:'',st:[],pt:[],reps:[],cos:[],max:0,over:{},from:null,unk:[],look:[]};
+function dpParse(q){const F={todo:false,areas:[],what:[],stale:0,never:false,pri:'',st:[],pt:[],reps:[],cos:[],max:0,over:{},from:null,unk:[],look:[]};
   let t=' '+String(q||'').toLowerCase().replace(/[’`]/g,"'").replace(/[,;!?]+/g,' , ').replace(/\s+/g,' ')+' ';
   const eat=(re,fn)=>{t=t.replace(re,(...a)=>{const r=fn(...a);return r===false?a[0]:' | '})};
   let kmAll=0;eat(/\bwithin (\d+(?:\.\d+)?) ?(?:km|k|kms|kilometers?|kilometres?)\b(?: of)?/g,(m,n)=>{kmAll=+n});
@@ -4173,6 +4173,7 @@ function dpParse(q){const F={areas:[],what:[],stale:0,never:false,pri:'',st:[],p
   /* towns */
   for(const tw of [...DP_TOWNS].sort((x,y)=>y[0].length-x[0].length)){const nm=tw[0].toLowerCase().replace(/[.]/g,'\\.');
     eat(new RegExp("\\b(?:(?:in|near|around|by|at|close to|towards?|over in|up in|down in|out in|out by|the) )?"+nm+"(?:'s)?(?: area| side)?\\b",'g'),()=>{if(!F.areas.some(a=>a.k==='town'&&a.name===tw[0]))F.areas.push({k:'town',name:tw[0],lat:tw[1],lng:tw[2],km:0,def:tw[3]})})}
+  eat(/\b(?:(?:my|the|today'?s|all)\s+)?to[- ]?dos?(?:\s+(?:stops?|list|items?|sites?|for (?:the|to)day))?\b|\btasks?\b/g,()=>{F.todo=true});
   /* urgency */
   eat(/\b(?:over ?due|past due|late|behind|missed|overdue (?:visits?|follow[- ]?ups?|customers?|sites?))\b/g,()=>{F.what.push('od')});
   eat(/\bdue today\b|\btoday'?s follow[- ]?ups?\b/g,()=>{F.what.push('td')});
@@ -4206,6 +4207,7 @@ function dpParse(q){const F={areas:[],what:[],stale:0,never:false,pri:'',st:[],p
   return F}
 /* the things understood, each with a key so a chip can switch it off */
 function dpTags(F){const out=[];
+  if(F.todo)out.push(['todo','📋 To-do stops due'+(DP.todoN!=null?' ('+DP.todoN+')':'')]);
   F.areas.forEach((a,i)=>out.push(['a'+i,a.k==='lake'?`🌊 Along the lake (${a.km} km)`:a.k==='me'?`📍 Near me (${a.km} km)`:a.k==='home'?`🏠 Near home (${a.km} km)`:a.k==='between'?`↔ Between ${a.a[0]} and ${a.b[0]}`:`📍 ${a.name} (${a.km} km)`]));
   const W={od:'⏰ Overdue',td:'📌 Due today',wk:'📅 Due this week',due:'📅 Follow-ups due',attn:'🚩 Needs attention / flagged',gap:'⚠ Missing info'};
   F.what.forEach(w=>out.push(['w'+w,W[w]]));
@@ -4222,7 +4224,7 @@ function dpTags(F){const out=[];
   if(o.back)out.push(['back',o.back==='1'?'🔁 End back where you started':'➡ End at the last stop']);
   return out}
 function dpApplyOff(F){const off=DP.off;if(!off.size)return F;const G={...F,over:{...F.over}};
-  G.areas=F.areas.filter((a,i)=>!off.has('a'+i));G.what=F.what.filter(w=>!off.has('w'+w));if(off.has('stale'))G.stale=0;if(off.has('never'))G.never=false;G.cos=F.cos.filter(c=>!off.has('c'+c));
+  G.areas=F.areas.filter((a,i)=>!off.has('a'+i));if(off.has('todo'))G.todo=false;G.what=F.what.filter(w=>!off.has('w'+w));if(off.has('stale'))G.stale=0;if(off.has('never'))G.never=false;G.cos=F.cos.filter(c=>!off.has('c'+c));
   if(off.has('pri'))G.pri='';G.st=F.st.filter(x=>!off.has('s'+x));G.pt=F.pt.filter(x=>!off.has('p'+x));G.reps=F.reps.filter(x=>!off.has('r'+x));if(off.has('max'))G.max=0;
   if(off.has('hrs')){delete G.over.start;delete G.over.end;delete G.over.hoursLen}['stop','lunch','day','back'].forEach(k=>{if(off.has(k))delete G.over[k]});if(off.has('from'))G.from=null;if(off.has('fromh'))delete G.over.from;return G}
 /* effective hours for this plan */
@@ -4237,15 +4239,21 @@ function dpCands(dt){const wk=addDays(7,dt),seen=new Set(),out=[];
     out.push({k,m,pin,lat:+pin.lat,lng:+pin.lng,due,od:due&&due<dt?days(dt,due):0,att:m.some(isAttn),gp:open.some(bigGap),last,since:last?days(dt,last):9999,visited:dpTouchedToday(m),pri:sitePri(m),cos,head:siteHead(m),pt:siteVal(m,'projType'),sts:open.map(x=>x.status||'Active'),reps:[...open.map(x=>x.rep),...open.map(x=>(S.custs.find(d=>d.id===ckey(x.company))||{}).rep)].filter(Boolean),wk})}
   return out}
 function dpTouchedToday(m){const t=today();for(const x of m){for(const h of stopTouches(x))if(h.date===t&&h.kind!=='Site created')return true;}return (siteVal(m,'siteVisits')||[]).some(v=>v.date===t)}
+function dpTodos(all,dt){const open=(S.tasks||[]).filter(t=>t.status!=='done'&&!t.cancelled&&t.due&&t.due<=dt);DP.todoN=open.length;all.forEach(c=>c.todos=[]);
+  const byK=new Map(all.map(c=>[c.k,c]));
+  for(const t of open){let c=null;if(t.siteId){const s=typeof swFind==='function'?swFind(t.siteId):S.stops.find(x=>x.id===t.siteId);if(s)c=byK.get(siteOf(s)[0].id)}
+    if(!c&&t.company){const k=ckey(t.company);const list=all.filter(x=>x.m.some(y=>y.company&&ckey(y.company)===k));list.sort((a,b)=>dpScore(b,dt)-dpScore(a,dt));c=list[0]||null}
+    if(c)c.todos.push(t.title||'To-do');else t.__dpNoSite=1}
+  DP.todoNoSite=open.filter(t=>t.__dpNoSite).map(t=>t.title||'To-do');open.forEach(t=>delete t.__dpNoSite)}
 function dpAreaOk(c,a){if(a.k==='lake')return dpLineKm(c,DP_LAKE)<=a.km;if(a.k==='between')return dpSegKm(c,[a.a[1],a.a[2]],[a.b[1],a.b[2]])<=a.km;
   const p=a.k==='me'?DP.me:a.k==='home'?DP.set.home:a;if(!p||p.lat==null)return true;return dpKmTo(c,p)<=a.km}
-function dpMatch(c,F,dt){if(F.areas.length&&!F.areas.some(a=>dpAreaOk(c,a)))return false;
+function dpMatch(c,F,dt){if(F.todo&&c.todos&&c.todos.length)return true;if(F.areas.length&&!F.areas.some(a=>dpAreaOk(c,a)))return false;
   const what=F.what.length||F.stale||F.never||F.cos.length;
   if(what){const ok=F.what.some(w=>w==='od'?c.od>0:w==='td'?c.due===dt:w==='wk'?c.due&&c.due>=dt&&c.due<=c.wk:w==='due'?c.due&&c.due<=c.wk:w==='attn'?c.att:w==='gap'?c.gp:false)||(F.stale&&c.since>=F.stale)||(F.never&&!c.last)||(F.cos.length&&c.cos.some(x=>F.cos.includes(x)));if(!ok)return false}
-  else if(!F.areas.length&&!F.pri&&!F.st.length&&!F.pt.length&&!F.reps.length){if(!(c.od||c.att||(c.due&&c.due<=c.wk)))return false}
+  else if(!F.areas.length&&!F.pri&&!F.st.length&&!F.pt.length&&!F.reps.length){if(F.todo)return false;if(!(c.od||c.att||(c.due&&c.due<=c.wk)))return false}
   if(F.pri&&c.pri!==F.pri)return false;if(F.st.length&&!c.sts.some(x=>F.st.includes(x)))return false;if(F.pt.length&&!F.pt.includes(c.pt))return false;if(F.reps.length&&!c.reps.some(x=>F.reps.includes(x)))return false;
   return true}
-function dpScore(c,dt){let s=0;if(c.od)s+=1000+Math.min(c.od,60)*8;else if(c.due===dt)s+=900;else if(c.due&&c.due<=c.wk)s+=600-days(c.due,dt)*30;else if(c.due)s+=200-Math.min(days(c.due,dt),60);
+function dpScore(c,dt){let s=c.todos&&c.todos.length&&DP.F&&DP.F.todo?800:0;if(c.od)s+=1000+Math.min(c.od,60)*8;else if(c.due===dt)s+=900;else if(c.due&&c.due<=c.wk)s+=600-days(c.due,dt)*30;else if(c.due)s+=200-Math.min(days(c.due,dt),60);
   if(c.att)s+=700;s+=({high:150,med:0,low:-120})[c.pri]||0;s+=Math.min(c.since===9999?60:c.since,90);return s}
 /* drive time: road times from OSRM when we have them, else distance x 1.3 at town/highway speeds; rush hour slows it */
 function dpTraffic(min,dow){if(dow===0||dow===6)return 1;if(min>=420&&min<570)return 1.35;if(min>=930&&min<1110)return 1.4;if(min>=570&&min<930)return 1.1;return 1}
@@ -4300,6 +4308,7 @@ function dpRun(){const F0=dpParse(DP.q),F=dpApplyOff(F0);DP.F0=F0;DP.F=F;const H
   if(H.from==='me'||F.areas.some(a=>a.k==='me'))dpLocate();
   const st=dpStart(H,F);
   const all=dpCands(dt),done=all.filter(c=>c.visited&&!DP.add.has(c.k));
+  dpTodos(all,dt);
   const pool=all.filter(c=>!c.visited||DP.add.has(c.k)),match=pool.filter(c=>dpMatch(c,F,dt)||DP.add.has(c.k));
   match.forEach(c=>c.score=dpScore(c,dt));match.sort((a,b)=>b.score-a.score||a.head.localeCompare(b.head));
   const ex=match.filter(c=>DP.ex.has(c.k)&&!DP.add.has(c.k)),use=match.filter(c=>!DP.ex.has(c.k)||DP.add.has(c.k)).slice(0,60);
@@ -4330,7 +4339,7 @@ function dpGot(){const box=$('#dpGot');if(!box||!DP.F0)return;const tags=dpTags(
     if(window.__aiJson&&(unk.length||!tags.length))h+=`<button type="button" class="small" id="dpAI"${DP.ai?' disabled':''}>${DP.ai?'Reading…':'✨ Let AI read it'}</button>`;
     if(!(DP.set.presets||[]).includes(q))h+='<button type="button" class="small ghost" id="dpSave" title="Keep this as a button above">⭐ Save</button>'}
   box.innerHTML=h}
-function dpIdeas(){const box=$('#dpIdeas');if(!box)return;const pre=DP.set.presets||[],rec=(DP.set.recent||[]).filter(x=>!pre.includes(x)).slice(0,4);
+function dpIdeas(){const box=$('#dpIdeas');if(!box)return;const pre=DP.set.presets||[],rec=[];
   box.innerHTML=pre.map((x,i)=>`<span class="dpchip pre" data-dpq="${esc(x)}">⭐ ${esc(x)}<span class="x" data-dpdel="${i}" title="Remove" aria-label="Remove saved plan">✕</span></span>`).join('')
     +DP_IDEAS.map(([l,x])=>`<button type="button" class="dpchip" data-dpadd2="${esc(x)}">${esc(l)}</button>`).join('')
     +rec.map(x=>`<button type="button" class="dpchip" data-dpq="${esc(x)}" title="Recent">🕘 ${esc(x)}</button>`).join('')}
@@ -4349,7 +4358,7 @@ function dpDraw(){const R=DP.res,box=$('#dpOut');if(!box||!R)return;dpGot();dpHS
   const {H,st,order,left,ex,done,sc}=R,endM=dpMin(H.end),over=sc.end-endM,dayLbl=H.day?(H.day===1?'Tomorrow':new Date(R.dt+'T12:00').toLocaleDateString(undefined,{weekday:'long'})):'Today';
   const nOd=order.filter(c=>c.od).length,nAt=order.filter(c=>c.att).length;
   const row=(r,i)=>{const c=r.c,late=r.dep>endM;return (r.lunch!=null?`<div class="dpleg">🥪 Lunch ${dpClock(r.lunch)} – ${dpClock(r.lunch+H.lunch)}</div>`:'')+(i||st?`<div class="dpleg">🚗 ${dpDur(r.drive)} · ${r.km.toFixed(1)} km</div>`:'')
-    +`<div class="dprow${late?' late':''}"><input type="checkbox" checked data-dpx="${esc(c.k)}" aria-label="Take off today’s plan"><span class="pdn">${i+1}</span><div style="min-width:0"><div class="hd" data-open="${esc(c.m[0].id)}"><span class="tm">${dpClock(r.arr)}</span> · ${c.att?'🚩 ':''}${esc(c.head)}</div><div class="sb">${dpUrg(c)}${c.cos.length?' · '+esc(c.cos.slice(0,2).join(', '))+(c.cos.length>2?' +'+(c.cos.length-2):''):''}${DP.add.has(c.k)?' · added by you':''}</div></div><div class="dpbtns"><button type="button" class="small dptp" data-dptp="${esc(c.m[0].id)}" title="Log a touch point. The stop then comes off today’s list">✓ Touch point</button><button type="button" class="small ghost dprm" data-dprm="${esc(c.k)}" title="Remove from day">✕ Remove</button></div></div>`};
+    +`<div class="dprow${late?' late':''}"><input type="checkbox" checked data-dpx="${esc(c.k)}" aria-label="Take off today’s plan"><span class="pdn">${i+1}</span><div style="min-width:0"><div class="hd" data-open="${esc(c.m[0].id)}"><span class="tm">${dpClock(r.arr)}</span> · ${c.att?'🚩 ':''}${esc(c.head)}</div><div class="sb">${dpUrg(c)}${c.cos.length?' · '+esc(c.cos.slice(0,2).join(', '))+(c.cos.length>2?' +'+(c.cos.length-2):''):''}${c.todos&&c.todos.length?' · 📋 '+esc(c.todos.join(', ')):''}${DP.add.has(c.k)?' · added by you':''}</div></div><div class="dpbtns"><button type="button" class="small dptp" data-dptp="${esc(c.m[0].id)}" title="Log a touch point. The stop then comes off today’s list">✓ Touch point</button><button type="button" class="small ghost dprm" data-dprm="${esc(c.k)}" title="Remove from day">✕ Remove</button></div></div>`};
   const lrow=(c,lbl)=>`<div class="dprow"><input type="checkbox" data-dpin="${esc(c.k)}" aria-label="Add to today’s plan"><span class="pdn off"></span><div style="min-width:0"><div class="hd" data-open="${esc(c.m[0].id)}">${c.att?'🚩 ':''}${esc(c.head)}</div><div class="sb">${dpUrg(c)}${c.cos.length?' · '+esc(c.cos.slice(0,2).join(', ')):''}${lbl?' · '+lbl:''}</div></div></div>`;
   const links=dpGLinks(order,st);
   const roadTxt=DP.road==='ok'?'Road drive times':DP.road==='busy'?'Checking road drive times…':'Estimated drive times';
@@ -4360,6 +4369,7 @@ function dpDraw(){const R=DP.res,box=$('#dpOut');if(!box||!R)return;dpGot();dpHS
     <div class="dpacts">${links.map((u,i)=>`<a class="btn primary" href="${esc(u)}" target="_blank" rel="noopener">🚗 ${links.length>1?`Stops ${i*10+1}–${Math.min(order.length,i*10+10)} in Google Maps`:'Start in Google Maps'}</a>`).join('')}${st&&st.kind==='me'?'<button type="button" class="small" id="dpRelocate">📍 Update my location</button>':''}${DP.ex.size||DP.add.size?'<button type="button" class="small ghost" id="dpResetPicks">Undo my ticks</button>':''}</div>
     ${dpSwapHtml(R)}${sc.rows.map(row).join('')}
     ${sc.back?`<div class="dpleg">🚗 ${dpDur(sc.back.min)} · ${sc.back.km.toFixed(1)} km</div><div class="dpnote">🏁 Back ${st&&st.kind==='home'?'home':'at the start'} about <b>${dpClock(sc.end)}</b></div>`:`<div class="dpnote">🏁 Done about <b>${dpClock(sc.end)}</b></div>`}
+    ${R.F.todo&&DP.todoNoSite&&DP.todoNoSite.length?`<div class="dpnote">📋 To-dos due with no pinned site: ${DP.todoNoSite.map(esc).join(', ')}</div>`:''}
     ${sc.lunchAt===-1?`<div class="dpnote">🥪 Lunch (${H.lunch} min) at the end</div>`:''}
     ${left.length?`<details${DP.openLeft?' open':''} data-dpdet="left"><summary>${R.F.max&&order.length>=R.F.max?'More that match':'Didn’t fit in your hours'} (${left.length})</summary>${left.slice(0,40).map(c=>lrow(c,'')).join('')}</details>`:''}
     ${ex.length?`<details data-dpdet="ex"><summary>You took off (${ex.length})</summary>${ex.map(c=>lrow(c,'')).join('')}</details>`:''}
@@ -4390,7 +4400,7 @@ function dpRemove(k){const c=DP.res&&DP.res.order.find(x=>x.k===k);DP.ex.add(k);
   if(DP.swap)setTimeout(()=>{const b=document.querySelector('.dpswap');b&&b.scrollIntoView({behavior:'smooth',block:'nearest'})},60)}
 function rPlan(){if(!DP.map)dpShown();else dpRun()}
 function dpGo(q){DP.swap=null;DP.q=String(q??$('#dpQ').value).trim();$('#dpQ').value=DP.q;DP.off.clear();DP.ex.clear();DP.add.clear();dpKeep();
-  if(DP.q){const r=[DP.q,...(DP.set.recent||[]).filter(x=>x!==DP.q)].slice(0,8);DP.set.recent=r;dpSaveSet();dpIdeas()}dpRun()}
+  if((DP.set.recent||[]).length){DP.set.recent=[];dpSaveSet()}dpRun()}
 $('#dpForm').addEventListener('submit',e=>{e.preventDefault();clearTimeout(DP.tmr);dpGo();$('#dpQ').blur()});
 $('#dpQ').addEventListener('input',()=>{clearTimeout(DP.tmr);DP.tmr=setTimeout(()=>{const v=$('#dpQ').value.trim();if(v===DP.q)return;DP.q=v;DP.off.clear();DP.ex.clear();DP.add.clear();dpKeep();dpRun()},800)});
 $('[data-v="plan"]').addEventListener('click',async e=>{const T=e.target;
@@ -4412,8 +4422,8 @@ $('[data-v="plan"]').addEventListener('click',async e=>{const T=e.target;
     try{const g=await geocodeAddr(a.trim());if(!g){toast('Couldn’t find that address. Try adding the town.');return}DP.set.home={lat:g.lat,lng:g.lng,label:a.trim(),addr:a.trim()};DP.h.from='home';dpSaveSet();dpHours();dpRun();toast('Home saved')}catch{toast('Couldn’t look that up right now')}return}
   if(T.closest('#dpAI')){if(!window.__aiJson||DP.ai)return;DP.ai=true;dpGot();
     try{const prompt=`A sales rep plans which job sites to visit today. Turn their request into JSON only, no other text. Request: "${DP.q.replace(/"/g,"'")}"
-Return {"rewrite": a short plain request using ONLY these phrases joined by " and ": "overdue", "due today", "due this week", "flagged", "missing info", "high priority", "low priority", "never visited", "not visited in N weeks", "along the lake", "near me", "near <Ontario town>", "within N km", "N stops", "from H:MM am to H:MM pm", "half day", "N min each", "lunch N min", "tomorrow", "active", "upcoming", "watching", "back home", "one way", "start from home"}.`;
-      const j=await window.__aiJson(prompt,[]);const rw=j&&String(j.rewrite||'').trim();if(rw){DP.ai=false;dpGo(rw);toast('AI read it as: '+rw)}else throw 0}catch{DP.ai=false;dpGot();toast('AI couldn’t read that one. Try the buttons above.')}return}});
+Return {"rewrite": a short plain request using ONLY these phrases joined by " and ": "overdue", "due today", "due this week", "flagged", "missing info", "high priority", "low priority", "never visited", "not visited in N weeks", "along the lake", "near me", "near <Ontario town>", "within N km", "N stops", "from H:MM am to H:MM pm", "to-dos", "half day", "N min each", "lunch N min", "tomorrow", "active", "upcoming", "watching", "back home", "one way", "start from home"}.`;
+      const j=await Promise.race([window.__aiJson(prompt,[]),new Promise((_,no)=>setTimeout(()=>no('slow'),15000))]);const rw=j&&String(j.rewrite||'').trim();if(rw){DP.ai=false;dpGo(rw);toast('AI read it as: '+rw)}else throw 0}catch{DP.ai=false;dpGot();toast('AI didn’t answer in time. Try the buttons above.')}return}});
 $('[data-v="plan"]').addEventListener('change',e=>{const T=e.target;
   const x=T.dataset.dpx;if(x){dpRemove(x);return}
   const a=T.dataset.dpin;if(a){DP.add.add(a);DP.ex.delete(a);dpKeep();dpRun();return}
@@ -6143,7 +6153,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217133303";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217133859";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
