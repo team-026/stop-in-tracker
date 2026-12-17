@@ -1995,6 +1995,18 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 #swBox .swdet .swpinb{margin-top:4px;gap:5px}
 #swBox .swdet select[data-swmore]{height:28px;padding:2px 10px;font-size:13px;margin-top:6px!important}
 #swBox .swdet .swmsg:empty{display:none}
+/* competitors on site */
+#swBox .swcomps{margin-top:14px;padding-top:10px;border-top:1px solid var(--line,rgba(127,127,127,.25))}
+#swBox .swcomph{display:flex;align-items:center;justify-content:space-between;gap:8px}#swBox .swcomph h3{margin:0;font-size:15px}
+#swBox .swcomph .n{font-size:12px;padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.18)}
+#swBox .swcomplink{font-size:12.5px;text-decoration:none;opacity:.8}
+#swBox .swcchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#swBox .swcchip{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 11px;border-radius:999px;background:rgba(127,127,127,.16);font-size:13px}
+#swBox .swcchip input{width:130px;height:26px;padding:2px 9px;font-size:12.5px;border-radius:999px;margin:0}
+#swBox .swcchip button{min-height:0;min-width:0;width:26px;height:26px;padding:0;border-radius:50%;border:0;background:rgba(127,127,127,.2);font-size:12px;line-height:1}
+#swBox .swcsug{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+#swBox .swcsug>button{padding:3px 10px;font-size:12.5px;min-height:30px}
+#swBox .swcother{display:inline-flex;gap:5px;align-items:center}#swBox .swcother input{width:150px;height:30px;padding:3px 10px;font-size:13px;margin:0}#swBox .swcother button{min-height:30px;padding:3px 10px;font-size:12.5px}
 @media(max-width:640px){#swBox .swgrid.swdet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}#swBox .swdet>.h,#swBox .swdet>.full{grid-column:1/-1}#swBox .swdet>.q{grid-column:span 1}}
 /* missing info: red highlight */
 .gapb{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#c62828;color:#fff;white-space:nowrap;line-height:1.5}
@@ -2338,7 +2350,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
   <!-- COMPETITORS -->
   <section class="wrap" data-v="competitors" hidden>
     <div class="two">
-      <div class="card pad"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Main rental company by site</h2><button type="button" class="small" id="supMgrBtn">Manage suppliers</button></div><div id="supMgr" hidden style="margin-bottom:16px;padding:14px;border-radius:16px;background:var(--bg,#f4f3ee)"></div><div class="bars" id="compBars"></div><p class="hint" style="margin-top:12px">Counted from the “Main rental company” field on each site. A site can count for more than one company.</p></div>
+      <div class="card pad"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Main rental company by site</h2><button type="button" class="small" id="supMgrBtn">Manage suppliers</button></div><div id="supMgr" hidden style="margin-bottom:16px;padding:14px;border-radius:16px;background:var(--bg,#f4f3ee)"></div><div class="bars" id="compBars"></div><p class="hint" style="margin-top:12px">Counted per job site, from each customer’s rental companies and the site’s “Competitors on site” list. A site can count for more than one company.</p></div>
       <div class="card pad"><h2>Win-back targets</h2><p class="hint" style="margin:-4px 0 10px">Sites renting from a competitor with no Stephensons equipment noted.</p><div id="targets"></div></div>
     </div>
     <div id="compDetail" style="margin-top:18px"></div>
@@ -2655,7 +2667,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PAL=['#e8590c','#2f63c9','#2f8a4c','#9c4dcc','#c42f1f','#0e7c86','#5b4bc4','#b7791f','#d6336c','#5f6368'];
 const FIELDS=['company','address','rep','status','firstCall','secondCall','rentalCo','followEvery','followStart','contactName','contactPhone','contactEmail','onsite','scope','duration','lastTouch','nextFollow','notes','check','siteName','budget','startDate','endDate','siteNotes','sitePhase','siteAcct','projType'];
-const SITEF=['projType','siteName','budget','startDate','endDate','siteNotes','sitePhase','siteAcct','siteCon','siteConPhone','siteConEmail','siteConRole','siteConCo','siteMore','siteVisits'];
+const SITEF=['projType','siteName','budget','startDate','endDate','siteNotes','sitePhase','siteAcct','siteCon','siteConPhone','siteConEmail','siteConRole','siteConCo','siteMore','siteVisits','siteComps'];
 const SCF=['siteCon','siteConPhone','siteConEmail','siteConRole','siteConCo','siteMore'];
 const PHASE={Active:['Active','Active'],Future:['Future','Upcoming'],Dormant:['Dormant','Watching'],Finished:['Finished','Closed']};
 const PHCLS={Active:'Active',Future:'Upcoming',Dormant:'Watching',Finished:'Closed'};
@@ -2715,7 +2727,7 @@ const isOpen=s=>s.status!=='Closed';
 const overdue=s=>isOpen(s)&&s.nextFollow&&s.nextFollow<today();
 const hasPin=s=>s.lat!==''&&s.lat!=null&&Number.isFinite(+s.lat)&&Number.isFinite(+s.lng);
 const missing=s=>!s.address||!hasPin(s);
-const GAPF=[['Site contact',s=>s.contactName],['Phone or email',s=>s.contactPhone||s.contactEmail],['Address',s=>s.address],['Map pin',s=>hasPin(s)],['Scope of work',s=>s.scope],['Rental companies',s=>{if(s.rentalCo||s.firstCall||s.secondCall)return 1;const d=S.custs.find(c=>c.id===ckey(s.company));return d&&(d.firstCall||d.secondCall)}]];
+const GAPF=[['Site contact',s=>s.contactName],['Phone or email',s=>s.contactPhone||s.contactEmail],['Address',s=>s.address],['Map pin',s=>hasPin(s)],['Scope of work',s=>s.scope],['Rental companies',s=>{if(s.rentalCo||s.firstCall||s.secondCall||scList(s).length)return 1;const d=S.custs.find(c=>c.id===ckey(s.company));return d&&(d.firstCall||d.secondCall)}]];
 const GAPMIN=3,gaps=s=>GAPF.filter(([,f])=>!f(s)).map(([n])=>n),bigGap=s=>isOpen(s)&&gaps(s).length>=GAPMIN;
 const gapBadge=s=>{if(!bigGap(s))return '';const g=gaps(s);return `<span class="gapb" title="Missing: ${esc(g.join(', '))}">⚠ ${g.length} missing</span>`};
 const pinOff=s=>hasPin(s)&&!(+s.lat>41.6&&+s.lat<46.2&&+s.lng>-83.2&&+s.lng<-76.3);
@@ -2724,8 +2736,10 @@ const tagHtml=t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag
 const placeOf=s=>hasPin(s)?(+s.lat)+','+(+s.lng):(s.address||s.company); /* nav: pin GPS unless the address was typed (not Near…/from pin) */
 const gSat=s=>hasPin(s)?`https://www.google.com/maps/@?api=1&map_action=map&center=${+s.lat},${+s.lng}&zoom=19&basemap=satellite`:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.address||s.company||'');
 const gDir=s=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(placeOf(s));
-const compsOf=s=>{const t=[s.firstCall,s.secondCall,s.rentalCo].filter(x=>x&&!/^\s*unknown\s*$/i.test(x)).join(' ; ');const m=COMPS.filter(([,r])=>r.test(t)).map(([n])=>n);return m.length?m:(t.trim()?['Other']:[])};
-const rentsTxt=s=>[s.firstCall&&'1st call: '+s.firstCall,s.secondCall&&'2nd call: '+s.secondCall,s.rentalCo&&(s.firstCall||s.secondCall?'also: ':'')+s.rentalCo].filter(Boolean).join(' · ');
+const scList=s=>Array.isArray(s&&s.siteComps)?s.siteComps.filter(c=>c&&String(c.name||'').trim()):[];
+const scTxt=s=>scList(s).map(c=>c.name+(c.what?' ('+c.what+')':'')).join(', ');
+const compsOf=s=>{const t=[s.firstCall,s.secondCall,s.rentalCo,...scList(s).map(c=>c.name)].filter(x=>x&&!/^\s*unknown\s*$/i.test(x)).join(' ; ');const m=COMPS.filter(([,r])=>r.test(t)).map(([n])=>n);return m.length?m:(t.trim()?['Other']:[])};
+const rentsTxt=s=>[s.firstCall&&'1st call: '+s.firstCall,s.secondCall&&'2nd call: '+s.secondCall,s.rentalCo&&(s.firstCall||s.secondCall?'also: ':'')+s.rentalCo,scTxt(s)&&'on site: '+scTxt(s)].filter(Boolean).join(' · ');
 const callsHtml=s=>(s.firstCall?`<span class="c1">1st: ${esc(s.firstCall)}</span>`:'')+(s.secondCall?`<span>2nd: ${esc(s.secondCall)}</span>`:'')+(s.rentalCo?`<span class="muted">${s.firstCall||s.secondCall?'Also: ':''}${esc(s.rentalCo)}</span>`:'');
 const addrKey=a=>String(a||'').toLowerCase().replace(/&/g,' and ').replace(/\b(ontario|on|canada)\b/g,'').replace(/\bstreet\b/g,'st').replace(/\broad\b/g,'rd').replace(/\bdrive\b/g,'dr').replace(/[^a-z0-9]/g,'');
 const addrApprox=s=>/^\s*near\b/i.test(String(s.address||''))||!!s.addrFromPin;
@@ -3061,7 +3075,7 @@ function arrHtml(id,dm){const s0=swFind(id);if(!s0)return '';const all=siteOf(s0
   const note=vis?`<b>${esc(fmt(vis.date))} visit:</b> ${esc(vis.note)}`:sn?esc(sn):lead.notes?esc(String(lead.notes).split('\n')[0]):'';
   const ids=new Set(all.map(x=>x.id)),cl=new Set(all.map(x=>String(x.company||'').trim().toLowerCase()).filter(Boolean));
   const tasks=(S.tasks||[]).filter(x=>x.status!=='done'&&(ids.has(x.siteId)||(!x.siteId&&cl.has(String(x.company||'').trim().toLowerCase()))));
-  const scope=siteVal(all,'scope'),rent=[...new Set(all.map(x=>x.rentalCo).filter(Boolean))].join(', '),gp=open.length&&bigGap(lead)?gaps(lead):[];
+  const scope=siteVal(all,'scope'),rent=[...new Set([...all.map(x=>x.rentalCo),...scList({siteComps:siteVal(all,'siteComps')}).map(c=>c.name)].filter(Boolean))].join(', '),gp=open.length&&bigGap(lead)?gaps(lead):[];
   const det=[cos.length?`<div><i>On site</i>${cos.join(', ')}</div>`:'<div><i>On site</i><span class="muted">No contractor yet</span></div>',
     scope?`<div><i>Scope</i>${esc(scope)}</div>`:'',rent?`<div><i>Rental co.</i>${esc(rent)}</div>`:'',
     tasks.length?`<div><i>To-dos</i>${tasks.slice(0,3).map(x=>esc(x.title||'To-do')+(x.due?` <span class="muted">(${esc(fmt(x.due))})</span>`:'')).join('; ')}${tasks.length>3?` +${tasks.length-3} more`:''}</div>`:'',
@@ -4050,12 +4064,12 @@ $('#newDealBtn').onclick=()=>openDeal(null);
 
 /* ---------- competitors ---------- */
 function rComp(){drawSupMgr();
-  const counts={};S.stops.forEach(s=>compsOf(s).forEach(c=>(counts[c]=counts[c]||[]).push(s)));
+  const counts={},seenG=new Set();S.stops.forEach(s=>{const g=siteOf(s),k=g[0].id;if(seenG.has(k))return;seenG.add(k);new Set(g.flatMap(compsOf)).forEach(c=>(counts[c]=counts[c]||[]).push(g))});
   const rows=Object.entries(counts).sort((a,b)=>b[1].length-a[1].length),max=Math.max(1,...rows.map(r=>r[1].length));
   $('#compBars').innerHTML=rows.length?rows.map(([n,l])=>`<div class="bar" style="cursor:pointer" data-comp="${esc(n)}"><span>${esc(n)}</span><span class="tr"><i style="width:${100*l.length/max}%;${n==='Stephensons'?'background:var(--good)':''}"></i></span><span class="v">${l.length}</span></div>`).join(''):'<p class="muted">No rental companies recorded yet.</p>';
   const tg=S.stops.filter(s=>isOpen(s)&&(s.firstCall&&!/^\s*unknown\s*$/i.test(s.firstCall)?!/stephenson/i.test(s.firstCall):compsOf(s).some(c=>!['Stephensons','Owns equipment','Other'].includes(c))&&!compsOf(s).includes('Stephensons')));
   $('#targets').innerHTML=tg.length?tg.map(s=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" data-open="${esc(s.id)}"><span><b style="font-size:14px">${esc(s.company)}</b><br><span class="muted" style="font-size:13px">${esc(rentsTxt(s))}</span></span>${repChip(s.rep)}</div>`).join(''):'<p class="muted">None right now.</p>';
-  const sel=S.compSel;$('#compDetail').innerHTML=sel&&counts[sel]?`<div class="card pad"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(sel)}: ${counts[sel].length} site${counts[sel].length>1?'s':''}</h2><button class="small" type="button" data-compclear="1">Close</button></div><div class="scroll" style="margin-top:10px"><table class="stack"><tbody>${counts[sel].map(s=>`<tr class="click" data-open="${esc(s.id)}"><td data-l="Company"><b>${esc(s.company)}</b></td><td data-l="Site">${esc(s.address)}</td><td data-l="Rentals">${esc(rentsTxt(s))}</td><td data-l="Rep">${repChip(s.rep)}</td></tr>`).join('')}</tbody></table></div></div>`:'';
+  const sel=S.compSel;$('#compDetail').innerHTML=sel&&counts[sel]?`<div class="card pad"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(sel)}: ${counts[sel].length} site${counts[sel].length>1?'s':''}</h2><button class="small" type="button" data-compclear="1">Close</button></div><div class="scroll" style="margin-top:10px"><table class="stack"><tbody>${counts[sel].map(g=>{const ld=g.find(x=>compsOf(x).includes(sel))||g[0],rt=[...new Set(g.map(rentsTxt).filter(Boolean))].join(' · '),reps=[...new Set(g.map(x=>x.rep).filter(Boolean))];return `<tr class="click" data-open="${esc(ld.id)}"><td data-l="Company"><b>${esc(g.map(x=>x.company).filter(x=>String(x||'').trim()).join(', ')||'No contractor yet')}</b></td><td data-l="Site">${esc(siteHead(g))}</td><td data-l="Rentals">${esc(rt)}</td><td data-l="Rep">${reps.length?reps.map(repChip).join(' '):repChip('')}</td></tr>`}).join('')}</tbody></table></div></div>`:'';
 }
 
 /* ---------- reports ---------- */
@@ -4823,7 +4837,7 @@ $('#ed').onsubmit=async e=>{e.preventDefault();const msg=$('#edMsg');
   if(prev&&(prev.status||'Active')!==d.status)hist.push({date:today(),kind:`Status: ${STL[prev.status||'Active']} → ${STL[d.status]}`,note:''});
   const pc=[...(prev?.pastContacts||[])];if(prev?.contactName&&prev.contactName!==d.contactName)pc.push({name:prev.contactName,phone:prev.contactPhone||'',email:prev.contactEmail||'',until:today()});
   Object.assign(d,{history:hist,pastContacts:pc,tags:S.edTags,photos:S.edPhotos,lat:pin?pin.lat:'',lng:pin?pin.lng:'',pinSrc:pin&&(pin.auto||$('#f-pin').dataset.auto)?'auto':'',addrFromPin:d.address&&$('#f-address').dataset.auto?(prev?.addrFromPin||today()):'',updatedAt:new Date().toISOString(),createdAt:prev?.createdAt||new Date().toISOString()});
-  if(prev?.source)d.source=prev.source;if(prev?.qnSite)d.qnSite=prev.qnSite;if(prev?.followAuto)d.followAuto=prev.followAuto;if(prev?.isGC)d.isGC=true;if(prev)SCF.forEach(f=>{if(d[f]==null&&prev[f]!=null)d[f]=prev[f]});if(prev&&d.siteVisits==null&&prev.siteVisits!=null)d.siteVisits=prev.siteVisits;
+  if(prev?.source)d.source=prev.source;if(prev?.qnSite)d.qnSite=prev.qnSite;if(prev?.followAuto)d.followAuto=prev.followAuto;if(prev?.isGC)d.isGC=true;if(prev)SCF.forEach(f=>{if(d[f]==null&&prev[f]!=null)d[f]=prev[f]});if(prev&&d.siteVisits==null&&prev.siteVisits!=null)d.siteVisits=prev.siteVisits;if(prev&&d.siteComps==null&&prev.siteComps!=null)d.siteComps=prev.siteComps;
   if(isFinPh(d.sitePhase)&&!(prev&&isFinPh(sitePh(grpOf(prev)||[prev]))))finStamp(d,d.endDate);
   const sibs=prev?(grpOf(prev)||[]).filter(x=>x.id!==prev.id):S.stops.filter(x=>(addrKey(x.address).length>5&&addrKey(x.address)===addrKey(d.address))||(pin&&hasPin(x)&&distM(x,pin)<35));
   if(!prev&&sibs.length)SITEF.forEach(f=>{if(!d[f])d[f]=siteVal(sibs,f)});
@@ -5139,6 +5153,17 @@ function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
     <div class="swnewcon" data-swnewcon="${id}" hidden></div>
     <div class="swcacts"><button type="button" class="small" data-swfull="${id}">✏️ Edit customer’s info</button><span class="sp"></span>${String(x.company||'').trim()||S.sw.ids.length>1?`<button type="button" class="small danger" data-swdel="${id}">Remove from site</button>`:''}</div>
   </div>`}
+function swCompHtml(m){const L=scList({siteComps:siteVal(m,'siteComps')}),have=new Set(L.map(c=>c.name.toLowerCase())),sug=SUPL().filter(n=>n!=='Stephensons'&&!have.has(n.toLowerCase()));
+  return `<div class="swcomps"><div class="swcomph"><h3>Competitors on site${L.length?` <span class="n">${L.length}</span>`:''}</h3><a href="#" class="swcomplink" data-swcomptab="1">Competitors tab ›</a></div>
+    ${L.length?`<div class="swcchips">${L.map((c,i)=>`<span class="swcchip"><b>${esc(c.name)}</b><input data-swcompw="${i}" value="${esc(c.what||'')}" placeholder="What they have" aria-label="What ${esc(c.name)} has on site" autocomplete="off" enterkeyhint="done"><button type="button" data-swcomprm="${i}" aria-label="Remove ${esc(c.name)}">✕</button></span>`).join('')}</div>`:'<div class="swhint">None noted yet. Tap who has equipment here.</div>'}
+    <div class="swcsug">${sug.map(n=>`<button type="button" class="small" data-swcompadd="${esc(n)}">+ ${esc(n)}</button>`).join('')}<span class="swcother"><input id="sw-compNew" placeholder="Other company" autocomplete="off" enterkeyhint="done"><button type="button" class="small" data-swcompnew="1">Add</button></span></div></div>`}
+async function swCompSave(list,msg){const m=swMembers();if(!m.length||!S.db)return;try{await swUpdateAll({siteComps:list},m);if(msg)toast(msg)}catch{toast('Couldn’t save that. Try again.')}
+  setTimeout(()=>{if(!S.sw)return;const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}
+function swCompList(){return scList({siteComps:siteVal(swMembers(),'siteComps')}).map(c=>({...c}))}
+function swCompAdd(n){n=String(n||'').trim().replace(/\s+/g,' ');if(!n)return;const hit=SUPL().find(x=>x.toLowerCase()===n.toLowerCase())||COMPS.find(([,re])=>re.test(n))?.[0];const name=hit||n;
+  const L=swCompList();if(L.some(c=>c.name.toLowerCase()===name.toLowerCase())){toast(name+' is already on this site');return}
+  if(!hit&&!/^unknown$/i.test(name))saveSupLib([...SUPL(),name]);
+  swCompSave([...L,{name,what:'',at:today(),...tpBy()}],name+' added to competitors on site')}
 function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();return}
   const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),pinS=m.find(hasPin),lead=pinS||m[0],fl=[...new Set(m.map(flags).filter(Boolean))];
   const sv=f=>esc(siteVal(m,f)),ad=S.sw.adding,tab=S.sw.tab||'det',vis=swVisits(m),ls=lastStop(m),nxs=m.filter(isOpen).map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',ev=String(siteVal(m,'followEvery')||'');
@@ -5163,7 +5188,7 @@ function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();
         <div class="q"><label class="l">Last stop</label><div class="swls">${esc(ls?fmt(ls):'Not visited yet')}</div></div>
         <div class="q swvh"><div class="swmsg">${ev?'Next stop moves ahead each time you log a visit.':'Pick how often you want to be here.'}</div></div>
         <div class="full"><label class="l" for="sw-siteNotes">Site notes</label><textarea id="sw-siteNotes" data-sf="siteNotes" placeholder="Anything about the whole site: gate code, phases, parking, who runs it">${sv('siteNotes')}</textarea></div>
-      </div></section>
+      </div>${swCompHtml(m)}</section>
     <section class="swsec swpane" data-pane="vis" ${tab==='vis'?'':'hidden'}>${swVisitHtml(m,vis)}</section>
     <section class="swsec swpane" data-pane="cus" ${tab==='cus'?'':'hidden'}><div class="swsech"><h3>Customers on site (${m.length})</h3>${ad?'':'<button type="button" class="small primary" data-swadd="1">+ Add a customer</button>'}</div>
       ${m.length>1&&!m.some(x=>x.isGC)?'<div class="swhint">Tick “General contractor (GC)” on the customer running the job.</div>':''}
@@ -5240,14 +5265,18 @@ async function swAdd(f){const msg=$('#swAddMsg'),co=f.co.value.trim(),m=swMember
   catch{msg.textContent='Couldn’t add them. Check your connection and try again.';msg.classList.add('warn')}}
 $('#swBox').addEventListener('change',async e=>{const t=e.target;if(t.dataset.swtagadd){const id=t.dataset.swtagadd,x=swFind(id);let v=t.value;if(!v||!x||!S.db)return;if(v==='__newtag'){v=await newTagName();if(!v){t.value='';return}}
     if(!(x.tags||[]).includes(v)){try{await S.db.collection('stops').doc(id).update({tags:[...(x.tags||[]),v],updatedAt:new Date().toISOString()});toast('Tagged '+v)}catch{toast('Couldn’t save that. Try again.')}}setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30);return}
+  if(t.dataset.swcompw!=null){const L=swCompList(),i=+t.dataset.swcompw;if(L[i]&&(L[i].what||'')!==t.value.trim()){L[i].what=t.value.trim();swCompSave(L,'Saved what '+L[i].name+' has')}return}
   if(t.dataset.sf)swSaveSite(t);else if(t.dataset.cf)swSaveCust(t);else if(t.dataset.swgc!=null)swSetGC(t);else if(t.dataset.swstatus){const ph=t.value;if(!PHASE[ph]||!S.db)return;const v=PHASE[ph][1],m=swMembers(),now=new Date().toISOString(),fst=isFinPh(ph)&&!isFinPh(sitePh(m)),fed=siteVal(m,'endDate');
     (async()=>{try{for(const x of m){const u={sitePhase:ph,updatedAt:now};if(fst)finStamp(u,fed);const keep=ph==='Active'&&x.status==='Touchpoint';if(!keep&&(x.status||'Active')!==v){u.status=v;u.history=[...(x.history||[]),{date:today(),kind:`Status: ${STL[x.status||'Active']} → ${STL[v]}`,note:''}]}await S.db.collection('stops').doc(x.id).update(u)}
       toast('Site status set to '+ph+(fst?' · end date '+fmt(siteVal(swMembers(),'endDate')||today()):''));setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}catch{toast('Couldn’t save that. Try again.')}})()}
   else if(t.dataset.swattn){setSiteAttn(swMembers(),t.checked)}
   else if(t.dataset.swroute){swMembers().forEach(x=>t.checked?S.route.add(x.id):S.route.delete(x.id));renderTray();toast(t.checked?'Added to your route':'Taken off your route')}});
-$('#swBox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.swunk){e.preventDefault();document.querySelector(`#swBox [data-swunkok="${CSS.escape(e.target.dataset.swunk)}"]`)?.click()}});
+$('#swBox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sw-compNew'){e.preventDefault();swCompAdd(e.target.value);return}if(e.key==='Enter'&&e.target.dataset?.swcompw!=null){e.preventDefault();e.target.blur();return}if(e.key==='Enter'&&e.target.dataset?.swunk){e.preventDefault();document.querySelector(`#swBox [data-swunkok="${CSS.escape(e.target.dataset.swunk)}"]`)?.click()}});
 $('#swBox').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='swAddF')swAdd(e.target)});
 $('#swBox').addEventListener('click',async e=>{const T=e.target;
+  {const a=T.closest('[data-swcompadd]');if(a){swCompAdd(a.dataset.swcompadd);return}if(T.closest('[data-swcompnew]')){swCompAdd($('#sw-compNew')?.value);return}
+   const r=T.closest('[data-swcomprm]');if(r){const L=swCompList(),i=+r.dataset.swcomprm,c=L[i];if(c){L.splice(i,1);swCompSave(L,c.name+' removed')}return}
+   if(T.closest('[data-swcomptab]')){e.preventDefault();closeSite(true);show('competitors');return}}
   const tr=T.closest('[data-swtagrm]');if(tr){const id=tr.closest('[data-swc]').dataset.swc,x=swFind(id);if(!x||!S.db)return;try{await S.db.collection('stops').doc(id).update({tags:(x.tags||[]).filter(y=>y!==tr.dataset.swtagrm),updatedAt:new Date().toISOString()});toast('Tag removed')}catch{toast('Couldn’t save that. Try again.')}setTimeout(()=>{const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30);return}
   if(T.closest('[data-cust]')){closeSite(true);return}
   if(T.closest('[data-swclose]')){closeSite();return}
@@ -6315,7 +6344,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217171818";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217172742";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
