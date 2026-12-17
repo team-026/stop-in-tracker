@@ -4120,11 +4120,11 @@ function dpSegKm(p,a,b){const kx=111.32*Math.cos(p.lat*Math.PI/180),ky=110.57,ax
 const dpLineKm=(p,line)=>{let m=1e9;for(let i=0;i<line.length-1;i++)m=Math.min(m,dpSegKm(p,line[i],line[i+1]));return m};
 const DP_NUM={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,couple:2,few:3};
 const dpN=x=>DP_NUM[x]||+x||0;
-const DP_STOP=new Set('i im i\'m want wanna gonna to go see visit visiting hit check on up at for the a an and or of my me today today\'s day plan route sites site customers customer companies company jobs job stops stop places place all only just show give make let\'s lets let us do some any those them that are who which with is be been get please need would like could can should stay staying keep area along by in near around close sort out also then first after than more most ones my our along within everything everyone people guys stuff go\'ll i\'ll will we just really kind visits trip drive driving add plus include including too as well'.split(' '));
+const DP_STOP=new Set('i im i\'m want wanna gonna to go see visit visiting hit check on up at for the a an and or of my me today today\'s day plan route sites site customers customer companies company jobs job stops stop places place all only just show give make let\'s lets let us do some any those them that are who which with is be been get please need would like could can should stay staying keep area along by in near around close sort out also then first after than more most ones my our along within everything everyone people guys stuff go\'ll i\'ll will we just really kind visits trip drive driving add plus include including too as well roll throw put bring fit squeeze into but work working plan planning hit'.split(' '));
 function dpHour(h,mm,ap,isEnd){h=+h;mm=+(mm||0);if(h>24||mm>59)return '';ap=(ap||'').replace(/\./g,'');if(ap==='pm'&&h<12)h+=12;else if(ap==='am'&&h===12)h=0;else if(!ap&&h>=1&&h<=6)h+=12;return dpHHMM(h*60+mm)}
 function dpFindTown(name){const n=String(name||'').toLowerCase().trim();return DP_TOWNS.find(t=>t[0].toLowerCase()===n)}
 function dpParse(q){const F={todo:false,areas:[],what:[],stale:0,never:false,pri:'',st:[],pt:[],reps:[],cos:[],max:0,over:{},from:null,unk:[],look:[]};
-  let t=' '+String(q||'').toLowerCase().replace(/[’`]/g,"'").replace(/[,;!?]+/g,' , ').replace(/\s+/g,' ')+' ';
+  let t=' '+String(q||'').toLowerCase().replace(/[’`]/g,"'").replace(/[,;!?]+|\.(?=\s|$)/g,' , ').replace(/\s+/g,' ')+' ';
   const eat=(re,fn)=>{t=t.replace(re,(...a)=>{const r=fn(...a);return r===false?a[0]:' | '})};
   let kmAll=0;eat(/\bwithin (\d+(?:\.\d+)?) ?(?:km|k|kms|kilometers?|kilometres?)\b(?: of)?/g,(m,n)=>{kmAll=+n});
   eat(/\b(\d+(?:\.\d+)?) ?(?:km|kms|kilometers?|kilometres?) (?:of|from|around)\b/g,(m,n)=>{kmAll=+n});
@@ -4173,7 +4173,7 @@ function dpParse(q){const F={todo:false,areas:[],what:[],stale:0,never:false,pri
   /* towns */
   for(const tw of [...DP_TOWNS].sort((x,y)=>y[0].length-x[0].length)){const nm=tw[0].toLowerCase().replace(/[.]/g,'\\.');
     eat(new RegExp("\\b(?:(?:in|near|around|by|at|close to|towards?|over in|up in|down in|out in|out by|the) )?"+nm+"(?:'s)?(?: area| side)?\\b",'g'),()=>{if(!F.areas.some(a=>a.k==='town'&&a.name===tw[0]))F.areas.push({k:'town',name:tw[0],lat:tw[1],lng:tw[2],km:0,def:tw[3]})})}
-  eat(/\b(?:(?:my|the|today'?s|all)\s+)?to[- ]?dos?(?:\s+(?:stops?|list|items?|sites?|for (?:the|to)day))?\b|\btasks?\b/g,()=>{F.todo=true});
+  eat(/\b(?:(?:roll|add|throw|put|bring|work|fit|squeeze)(?: them)? in(?:to)?\s+)?(?:(?:my|the|today'?s|all|any|open)\s+)?(?:to[- ]?do'?s?|todos?|to dos|tasks?|jobs? i(?:'ve| have) to do|things? to do)(?:\s+(?:stops?|list|items?|sites?|for (?:the|to)day|today))*\b/g,()=>{F.todo=true});
   /* urgency */
   eat(/\b(?:over ?due|past due|late|behind|missed|overdue (?:visits?|follow[- ]?ups?|customers?|sites?))\b/g,()=>{F.what.push('od')});
   eat(/\bdue today\b|\btoday'?s follow[- ]?ups?\b/g,()=>{F.what.push('td')});
@@ -4217,7 +4217,7 @@ function dpTags(F){const out=[];
   if(F.pri)out.push(['pri','⭐ '+({high:'High',med:'Medium',low:'Low'})[F.pri]+' priority']);
   F.st.forEach(x=>out.push(['s'+x,'Status: '+(STL[x]||x)]));F.pt.forEach(x=>out.push(['p'+x,'Type: '+x]));F.reps.forEach(x=>out.push(['r'+x,'Rep: '+x]));
   if(F.max)out.push(['max',`Up to ${F.max} stops`]);
-  const o=F.over;if(o.hoursLen&&!o.start&&!o.end)out.push(['hrs',o.hoursLen===4?'🌓 Half day (4 h)':`⏰ ${o.hoursLen} h day`]);else if(o.start||o.end||o.hoursLen)out.push(['hrs','⏰ '+(o.start?dpClock(dpMin(o.start)):'start')+' – '+(o.end?dpClock(dpMin(o.end)):o.hoursLen?o.hoursLen+' h':'end')]);
+  const o=F.over;if(o.hoursLen&&!o.start&&!o.end)out.push(['hrs',o.hoursLen===4?'🌓 Half day (4 h)':`⏰ ${o.hoursLen} h day`]);else if(o.start||o.end||o.hoursLen)out.push(['hrs',!o.start&&o.end?'⏰ Until '+dpClock(dpMin(o.end)):o.start&&!o.end&&!o.hoursLen?'⏰ From '+dpClock(dpMin(o.start)):'⏰ '+(o.start?dpClock(dpMin(o.start)):'start')+' – '+(o.end?dpClock(dpMin(o.end)):o.hoursLen+' h')]);
   if(o.stop)out.push(['stop',`⏱ ${o.stop} min a stop`]);if(o.lunch!=null)out.push(['lunch',o.lunch?`🥪 Lunch ${o.lunch} min`:'No lunch']);
   if(o.day)out.push(['day',o.day===1?'📆 Tomorrow':'📆 '+new Date(Date.now()+o.day*864e5).toLocaleDateString(undefined,{weekday:'long'})]);
   if(F.from)out.push(['from','🚩 Start from '+F.from.name]);if(o.from==='home')out.push(['fromh','🏠 Start from home']);
@@ -4239,7 +4239,7 @@ function dpCands(dt){const wk=addDays(7,dt),seen=new Set(),out=[];
     out.push({k,m,pin,lat:+pin.lat,lng:+pin.lng,due,od:due&&due<dt?days(dt,due):0,att:m.some(isAttn),gp:open.some(bigGap),last,since:last?days(dt,last):9999,visited:dpTouchedToday(m),pri:sitePri(m),cos,head:siteHead(m),pt:siteVal(m,'projType'),sts:open.map(x=>x.status||'Active'),reps:[...open.map(x=>x.rep),...open.map(x=>(S.custs.find(d=>d.id===ckey(x.company))||{}).rep)].filter(Boolean),wk})}
   return out}
 function dpTouchedToday(m){const t=today();for(const x of m){for(const h of stopTouches(x))if(h.date===t&&h.kind!=='Site created')return true;}return (siteVal(m,'siteVisits')||[]).some(v=>v.date===t)}
-function dpTodos(all,dt){const open=(S.tasks||[]).filter(t=>t.status!=='done'&&!t.cancelled&&t.due&&t.due<=dt);DP.todoN=open.length;all.forEach(c=>c.todos=[]);
+function dpTodos(all,dt){const open=(S.tasks||[]).filter(t=>t.status!=='done'&&!t.cancelled&&(!t.due||t.due<=dt));DP.todoN=open.length;all.forEach(c=>c.todos=[]);
   const byK=new Map(all.map(c=>[c.k,c]));
   for(const t of open){let c=null;if(t.siteId){const s=typeof swFind==='function'?swFind(t.siteId):S.stops.find(x=>x.id===t.siteId);if(s)c=byK.get(siteOf(s)[0].id)}
     if(!c&&t.company){const k=ckey(t.company);const list=all.filter(x=>x.m.some(y=>y.company&&ckey(y.company)===k));list.sort((a,b)=>dpScore(b,dt)-dpScore(a,dt));c=list[0]||null}
@@ -6153,7 +6153,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217133859";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217134159";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
