@@ -3106,7 +3106,7 @@ function sorted(list){const {k,d}=S.sort;return [...list].sort((a,b)=>{const x=S
 /* ---------- render ---------- */
 function render(){
   const t=today(),open=S.stops.filter(isOpen),od=open.filter(overdue).length,dt=open.filter(s=>s.nextFollow===t).length;
-  $('#bToday').hidden=!(od+dt);$('#bToday').textContent=od+dt;$('#bSites').hidden=!S.stops.length;{const nu=S.tasks.filter(x=>x.status!=='done'&&x.due&&days(x.due,t)<=2).length;$('#bTasks').hidden=!nu;$('#bTasks').textContent=nu}$('#bSites').textContent=S.stops.length;{const nc=customers().length;$('#bCusts').hidden=!nc;$('#bCusts').textContent=nc}{const nn=S.notes.filter(x=>x.status!=='done'&&nDueCls(x.due)).length;$('#bNotes').hidden=!nn;$('#bNotes').textContent=nn}
+  $('#bToday').hidden=!(od+dt);$('#bToday').textContent=od+dt;$('#bSites').hidden=!S.stops.length;{const nu=S.tasks.filter(x=>x.status!=='done'&&x.due&&days(x.due,t)<=2).length;$('#bTasks').hidden=!nu;$('#bTasks').textContent=nu}$('#bSites').textContent=activeSiteN();$('#bSites').title='Active job sites';{const nc=customers().length;$('#bCusts').hidden=!nc;$('#bCusts').textContent=nc}{const nn=S.notes.filter(x=>x.status!=='done'&&nDueCls(x.due)).length;$('#bNotes').hidden=!nn;$('#bNotes').textContent=nn}
   try{({today:rToday,calendar:rCal,map:rMap,plan:rPlan,sites:rSites,customers:rCust,deals:rDeals,competitors:rComp,reports:rReports,reps:rReps,profile:rProfile,tasks:rTasks,notes:rNotes})[S.view]()}catch(err){console.error(err);toast('Something went wrong showing this page: '+(err&&err.message||err))}
   renderTray();
   if(S.sw&&!$('#siteWin').hidden)swRefresh();
@@ -3168,7 +3168,7 @@ function rSites(){
   const desc=$('#fSort').value==='last';
   sites.sort((A,B)=>{const x=key(A),y=key(B);if(!x&&y)return 1;if(x&&!y)return -1;return x.localeCompare(y,undefined,{numeric:true})*(desc?-1:1)||siteHead(A).localeCompare(siteHead(B))});
   const nc=sites.reduce((n,m)=>n+m.length,0);
-  $('#siteCount').textContent=sites.length?`${sites.length} site${sites.length>1?'s':''} · ${nc} customer${nc>1?'s':''} on them`:'';
+  {const na=sites.filter(sgrpAct).length;$('#siteCount').textContent=sites.length?`${na} active job site${na===1?'':'s'}`:''}
   const card=m=>{const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),nx=nextOf(m),ls=lastOf(m),bud=siteVal(m,'budget'),sd=siteVal(m,'startDate'),ed=siteVal(m,'endDate');
     const sts=[...new Set(m.map(x=>x.status||'Active'))],reps=[...new Set(m.map(x=>x.rep).filter(Boolean))],od=m.some(overdue),tg=[...new Set(m.flatMap(x=>x.tags||[]))],fl=[...new Set(m.map(flags).filter(Boolean))];
     const gN=m.filter(bigGap).length;
@@ -3182,9 +3182,11 @@ function rSites(){
 }
 /* Sites tab groups (Dec 17): Active sites always visible; Future, Dormant and Finished sites each sit in a collapsed dropdown */
 const SGRP=[['Upcoming','Future sites','🗓'],['Watching','Dormant sites','💤'],['Closed','Finished sites','✅']];
+function sgrpAct(m){return !['Upcoming','Watching','Closed'].includes(PHCLS[sitePh(m)]||'Active')}
+function activeSiteN(){const seen=new Set();let n=0;for(const s of S.stops){const m=siteOf(s),k=m[0].id;if(seen.has(k))continue;seen.add(k);if(sgrpAct(m))n++}return n}
 const SGST={};function sgrpOpen(){return SGST} /* open groups last only until the page reloads, so they start hidden */
 function sgrpHtml(sites,card){const cls=m=>PHCLS[sitePh(m)]||'Active',st=sgrpOpen(),auto=!!($('#q').value.trim()||$('#fStatus').value);
-  const act=sites.filter(m=>!SGRP.some(g=>g[0]===cls(m)));
+  const act=sites.filter(sgrpAct);
   let h=act.length?act.map(card).join(''):`<div class="card empty sgempty"><b>No active sites</b>${sites.length?'Other sites are in the lists below.':''}</div>`;
   for(const [k,lbl,ic] of SGRP){const g=sites.filter(m=>cls(m)===k);if(!g.length)continue;const op=auto||st[k];
     h+=`<details class="card tsec sgrp" data-sgrp="${k}"${op?' open':''}><summary><h2>${ic} ${lbl}</h2><span class="tcnt">${g.length} site${g.length>1?'s':''}</span></summary><div class="sgrplist">${op?g.map(card).join(''):''}</div></details>`}
@@ -6301,7 +6303,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217170956";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217171422";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
