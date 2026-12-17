@@ -4330,9 +4330,13 @@ function dpCands(dt){const wk=addDays(7,dt),seen=new Set(),out=[];
     const open=m.filter(isOpen);if(!open.length)continue;const pin=open.find(hasPin)||s,due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'';
     const last=[lastStop(m),...m.map(x=>x.lastTouch)].filter(Boolean).sort().pop()||'';
     const cos=[...new Set([m.find(x=>x.isGC),...m].filter(Boolean).map(x=>String(x.company||'').trim()).filter(Boolean))];
-    const dueToday=open.some(x=>x.nextFollow===dt),lv=lastStop(m)||'';
+    const dueToday=open.some(x=>x.nextFollow===dt),lv=dpLastVisit(m);
     out.push({lv,lvAgo:lv?days(dt,lv):9999,dueToday,k,m,pin,lat:+pin.lat,lng:+pin.lng,due,od:due&&due<dt?days(dt,due):0,att:m.some(isAttn),gp:open.some(bigGap),last,since:last?days(dt,last):9999,visited:dpTouchedToday(m),pri:sitePri(m),cos,head:siteHead(m),pt:siteVal(m,'projType'),sts:open.map(x=>x.status||'Active'),reps:[...open.map(x=>x.rep),...open.map(x=>(S.custs.find(d=>d.id===ckey(x.company))||{}).rep)].filter(Boolean),wk})}
   return out}
+/* last real stop-in: ignores the automatic touch point made the day a site was created (Rick, Dec 17, until every site has a real visit) */
+function dpLastVisit(m){const cd=x=>{const c=x.createdAt?new Date(x.createdAt):null;return c&&!isNaN(c)?iso(c):''};const days0=new Set(m.map(cd).filter(Boolean));let b='';
+  for(const x of m){const c=cd(x);for(const h of stopTouches(x))if(h.date&&VISK.has(h.kind||'')&&h.date!==c&&h.date>b)b=h.date}
+  for(const v of (siteVal(m,'siteVisits')||[]))if(v.date&&!days0.has(v.date)&&v.date>b)b=v.date;return b}
 function dpTouchedToday(m){const t=today();for(const x of m){for(const h of stopTouches(x))if(h.date===t&&h.kind!=='Site created')return true;}return (siteVal(m,'siteVisits')||[]).some(v=>v.date===t)}
 function dpTodos(all,dt){const open=(S.tasks||[]).filter(t=>t.status!=='done'&&!t.cancelled&&(!t.due||t.due<=dt));DP.todoN=open.length;all.forEach(c=>c.todos=[]);
   const byK=new Map(all.map(c=>[c.k,c]));
@@ -6272,7 +6276,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217150823";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217151516";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
