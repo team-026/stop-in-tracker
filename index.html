@@ -2001,12 +2001,12 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 #swBox .swcomph .n{font-size:12px;padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.18)}
 #swBox .swcomplink{font-size:12.5px;text-decoration:none;opacity:.8}
 #swBox .swcchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-#swBox .swcchip{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 11px;border-radius:999px;background:rgba(127,127,127,.16);font-size:13px}
-#swBox .swcchip input{width:130px;height:26px;padding:2px 9px;font-size:12.5px;border-radius:999px;margin:0}
-#swBox .swcchip button{min-height:0;min-width:0;width:26px;height:26px;padding:0;border-radius:50%;border:0;background:rgba(127,127,127,.2);font-size:12px;line-height:1}
-#swBox .swcsug{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
-#swBox .swcsug>button{padding:3px 10px;font-size:12.5px;min-height:30px}
-#swBox .swcother{display:inline-flex;gap:5px;align-items:center}#swBox .swcother input{width:150px;height:30px;padding:3px 10px;font-size:13px;margin:0}#swBox .swcother button{min-height:30px;padding:3px 10px;font-size:12.5px}
+#swBox .swcchip{display:inline-flex;align-items:center;gap:4px;padding:2px 3px 2px 8px;border-radius:999px;background:rgba(127,127,127,.16);font-size:12px}
+#swBox .swcchip input{width:110px;height:22px;padding:1px 7px;font-size:11.5px;border-radius:999px;margin:0}
+#swBox .swcchip button{min-height:0;min-width:0;width:22px;height:22px;padding:0;border-radius:50%;border:0;background:rgba(127,127,127,.2);font-size:12px;line-height:1}
+#swBox .swcsug{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px}
+#swBox .swcsug>button{padding:1px 8px;font-size:11.5px;min-height:24px;line-height:1.2}
+#swBox .swcother{display:inline-flex;gap:5px;align-items:center}#swBox .swcother input{width:130px;height:24px;padding:1px 8px;font-size:11.5px;margin:0}#swBox .swcother button{min-height:24px;padding:1px 8px;font-size:11.5px}
 @media(max-width:640px){#swBox .swgrid.swdet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}#swBox .swdet>.h,#swBox .swdet>.full{grid-column:1/-1}#swBox .swdet>.q{grid-column:span 1}}
 /* missing info: red highlight */
 .gapb{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#c62828;color:#fff;white-space:nowrap;line-height:1.5}
@@ -5153,7 +5153,7 @@ function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
     <div class="swnewcon" data-swnewcon="${id}" hidden></div>
     <div class="swcacts"><button type="button" class="small" data-swfull="${id}">✏️ Edit customer’s info</button><span class="sp"></span>${String(x.company||'').trim()||S.sw.ids.length>1?`<button type="button" class="small danger" data-swdel="${id}">Remove from site</button>`:''}</div>
   </div>`}
-function swCompHtml(m){const L=scList({siteComps:siteVal(m,'siteComps')}),have=new Set(L.map(c=>c.name.toLowerCase())),sug=SUPL().filter(n=>n!=='Stephensons'&&!have.has(n.toLowerCase()));
+function swCompHtml(m){const L=scList({siteComps:siteVal(m,'siteComps')}),have=new Set(L.map(c=>c.name.toLowerCase())),sug=SUPL().filter(n=>!have.has(n.toLowerCase()));
   return `<div class="full swcomps"><div class="swcomph"><label class="l" for="sw-compNew">Competitors on site${L.length?` <span class="n">${L.length}</span>`:''}</label><a href="#" class="swcomplink" data-swcomptab="1">Competitors tab ›</a></div>
     ${L.length?`<div class="swcchips">${L.map((c,i)=>`<span class="swcchip"><b>${esc(c.name)}</b><input data-swcompw="${i}" value="${esc(c.what||'')}" placeholder="What they have" aria-label="What ${esc(c.name)} has on site" autocomplete="off" enterkeyhint="done"><button type="button" data-swcomprm="${i}" aria-label="Remove ${esc(c.name)}">✕</button></span>`).join('')}</div>`:'<div class="swhint">None noted yet. Tap who has equipment here.</div>'}
     <div class="swcsug">${sug.map(n=>`<button type="button" class="small" data-swcompadd="${esc(n)}">+ ${esc(n)}</button>`).join('')}<span class="swcother"><input id="sw-compNew" placeholder="Other company" autocomplete="off" enterkeyhint="done"><button type="button" class="small" data-swcompnew="1">Add</button></span></div></div>`}
@@ -6345,7 +6345,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217173258";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217174854";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
