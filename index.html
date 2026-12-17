@@ -2006,7 +2006,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 #swBox .swcchip button{min-height:0;min-width:0;width:22px;height:22px;padding:0;border-radius:50%;border:0;background:rgba(127,127,127,.2);font-size:12px;line-height:1}
 #swBox .swcsug{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px}
 #swBox .swcsug>button{padding:1px 8px;font-size:11.5px;min-height:24px;line-height:1.2}
-#swBox .swcother{display:inline-flex;gap:5px;align-items:center}#swBox .swcother input{width:130px;height:24px;padding:1px 8px;font-size:11.5px;margin:0}#swBox .swcother button{min-height:24px;padding:1px 8px;font-size:11.5px}
+#swBox .swcother{display:inline-flex;gap:5px;align-items:center}#swBox .swcother input{width:160px;height:24px;padding:1px 8px;font-size:11.5px;margin:0}#swBox .swcother button{min-height:24px;padding:1px 8px;font-size:11.5px}
 @media(max-width:640px){#swBox .swgrid.swdet{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}#swBox .swdet>.h,#swBox .swdet>.full{grid-column:1/-1}#swBox .swdet>.q{grid-column:span 1}}
 /* missing info: red highlight */
 .gapb{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#c62828;color:#fff;white-space:nowrap;line-height:1.5}
@@ -5156,14 +5156,14 @@ function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
 function swCompHtml(m){const L=scList({siteComps:siteVal(m,'siteComps')}),have=new Set(L.map(c=>c.name.toLowerCase())),sug=SUPL().filter(n=>!have.has(n.toLowerCase()));
   return `<div class="full swcomps"><div class="swcomph"><label class="l" for="sw-compNew">Competitors on site${L.length?` <span class="n">${L.length}</span>`:''}</label><a href="#" class="swcomplink" data-swcomptab="1">Competitors tab ›</a></div>
     ${L.length?`<div class="swcchips">${L.map((c,i)=>`<span class="swcchip"><b>${esc(c.name)}</b><input data-swcompw="${i}" value="${esc(c.what||'')}" placeholder="What they have" aria-label="What ${esc(c.name)} has on site" autocomplete="off" enterkeyhint="done"><button type="button" data-swcomprm="${i}" aria-label="Remove ${esc(c.name)}">✕</button></span>`).join('')}</div>`:'<div class="swhint">None noted yet. Tap who has equipment here.</div>'}
-    <div class="swcsug">${sug.map(n=>`<button type="button" class="small" data-swcompadd="${esc(n)}">+ ${esc(n)}</button>`).join('')}<span class="swcother"><input id="sw-compNew" placeholder="Other company" autocomplete="off" enterkeyhint="done"><button type="button" class="small" data-swcompnew="1">Add</button></span></div></div>`}
+    <div class="swcsug">${sug.map(n=>`<button type="button" class="small" data-swcompadd="${esc(n)}">+ ${esc(n)}</button>`).join('')}<span class="swcother"><input id="sw-compNew" placeholder="New competitor name" autocomplete="off" enterkeyhint="done"><button type="button" class="small primary" data-swcompnew="1">+ Add new</button></span></div></div>`}
 async function swCompSave(list,msg){const m=swMembers();if(!m.length||!S.db)return;try{await swUpdateAll({siteComps:list},m);if(msg)toast(msg)}catch{toast('Couldn’t save that. Try again.')}
   setTimeout(()=>{if(!S.sw)return;const st=$('#swBox').scrollTop;swDraw();$('#swBox').scrollTop=st},30)}
 function swCompList(){return scList({siteComps:siteVal(swMembers(),'siteComps')}).map(c=>({...c}))}
-function swCompAdd(n){n=String(n||'').trim().replace(/\s+/g,' ');if(!n)return;const hit=SUPL().find(x=>x.toLowerCase()===n.toLowerCase())||COMPS.find(([,re])=>re.test(n))?.[0];const name=hit||n;
+function swCompAdd(n){n=String(n||'').trim().replace(/\s+/g,' ');if(!n){toast('Type the new competitor’s name first');$('#sw-compNew')?.focus();return}const hit=SUPL().find(x=>x.toLowerCase()===n.toLowerCase())||COMPS.find(([,re])=>re.test(n))?.[0];const name=hit||n;
   const L=swCompList();if(L.some(c=>c.name.toLowerCase()===name.toLowerCase())){toast(name+' is already on this site');return}
-  if(!hit&&!/^unknown$/i.test(name))saveSupLib([...SUPL(),name]);
-  swCompSave([...L,{name,what:'',at:today(),...tpBy()}],name+' added to competitors on site')}
+  const nw=!hit&&!/^unknown$/i.test(name);if(nw)saveSupLib([...SUPL(),name]);
+  swCompSave([...L,{name,what:'',at:today(),...tpBy()}],name+(nw?' added as a new competitor and to this site':' added to competitors on site'))}
 function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();return}
   const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),pinS=m.find(hasPin),lead=pinS||m[0],fl=[...new Set(m.map(flags).filter(Boolean))];
   const sv=f=>esc(siteVal(m,f)),ad=S.sw.adding,tab=S.sw.tab||'det',vis=swVisits(m),ls=lastStop(m),nxs=m.filter(isOpen).map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',ev=String(siteVal(m,'followEvery')||'');
@@ -6345,7 +6345,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217174854";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217174940";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
