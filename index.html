@@ -4311,6 +4311,10 @@ async function dpLook(name){if(DP.geoBusy.has(name)||DP.geo[name])return;DP.geoB
 /* main: parse -> pick -> fit -> draw */
 function dpRun(){const F0=dpParse(DP.q),F=dpApplyOff(F0);DP.F0=F0;DP.F=F;const H=dpH(F);DP.H=H;
   const dt=addDays(H.day||0);DP.dt=dt;DP.dow=new Date(dt+'T12:00').getDay();
+  /* no start time typed: today's day starts when you asked (rounded up to 5 min), not before your usual start */
+  {const L0=DP.lock,lockOk=L0&&Date.now()<L0.exp&&L0.q===DP.q&&L0.dt===dt;H.reqAt=null;
+    if(!F.over.start&&!H.day){const n=new Date(),nowM=Math.ceil((n.getHours()*60+n.getMinutes())/5)*5,req=lockOk&&L0.req!=null?L0.req:nowM;
+      if(req>dpMin(H.start)){H.start=dpHHMM(req);H.reqAt=req;if(F.over.hoursLen&&!F.over.end)H.end=dpHHMM(req+F.over.hoursLen*60)}}}
   F0.look.forEach(n=>{if(!DP.geo[n])dpLook(n)});
   if(H.from==='me'||F.areas.some(a=>a.k==='me'))dpLocate();
   const st=dpStart(H,F);
@@ -4333,7 +4337,7 @@ function dpRun(){const F0=dpParse(DP.q),F=dpApplyOff(F0);DP.F0=F0;DP.F=F;const H
     if(S.stops.length&&!DP.readyAt){DP.readyAt=Date.now()+4000;setTimeout(()=>{if(S.view==='plan')dpRun()},4100)}
     const ready=S.stops.length&&DP.readyAt&&Date.now()>=DP.readyAt&&!(H.from==='me'&&(DP.meBusy||(!DP.me&&!DP.meTxt)))&&!DP.geoBusy.size&&order.length;
     const exp=new Date(dt+'T17:00').getTime();
-    if(ready&&Date.now()<exp){DP.lock={q:DP.q,dt,exp,keys:order.map(c=>c.k),ex:[...DP.ex],add:[...DP.add],off:[...DP.off],at:Date.now()};dpLockSave()}}
+    if(ready&&Date.now()<exp){DP.lock={req:H.reqAt!=null?H.reqAt:dpMin(H.start),q:DP.q,dt,exp,keys:order.map(c=>c.k),ex:[...DP.ex],add:[...DP.add],off:[...DP.off],at:Date.now()};dpLockSave()}}
   const sc=dpSched(order,H,st);
   DP.res={F,H,st,order,left,ex,done,sc,match,dt,pool,locked};dpDraw()}
 function dpSwapHtml(R){const w=DP.swap;if(!w)return '';const inR=new Set(R.order.map(c=>c.k)),matchK=new Set(R.match.map(c=>c.k));
@@ -4371,7 +4375,7 @@ function dpHours(){const box=$('#dpHBox');if(!box)return;const h=DP.h,hm=DP.set.
   <div class="dphome">🏠 Home: <b style="color:var(--ink)">${hm?esc(hm.label||'set'):'not set'}</b><button type="button" class="small" id="dpHomeHere">Set to where I am</button><button type="button" class="small" id="dpHomeAddr">Type an address…</button></div>`;dpHSum()}
 function dpHSum(){const el=$('#dpHSum');if(!el)return;const H=DP.H||dpH({over:{}}),o=(DP.F&&DP.F.over)||{};
   const typed=o.start||o.end||o.hoursLen||o.stop||o.lunch!=null;
-  el.innerHTML=`⏰ ${dpClock(dpMin(H.start))} – ${dpClock(dpMin(H.end))} <span class="muted">· ${H.stop} min a stop${H.lunch?' · lunch '+H.lunch+' min':''} · from ${H.from==='me'?'where I am':H.from==='home'?'home':'the first stop'} · ${H.back==='1'?'back to start':'end at last stop'}${typed?' · changed by what you typed':''} · tap to change</span>`}
+  el.innerHTML=`⏰ ${dpClock(dpMin(H.start))} – ${dpClock(dpMin(H.end))} <span class="muted">${H.reqAt!=null?'· starts when you asked ':''}· ${H.stop} min a stop${H.lunch?' · lunch '+H.lunch+' min':''} · from ${H.from==='me'?'where I am':H.from==='home'?'home':'the first stop'} · ${H.back==='1'?'back to start':'end at last stop'}${typed?' · changed by what you typed':''} · tap to change</span>`}
 function dpDraw(){const R=DP.res,box=$('#dpOut');if(!box||!R)return;dpGot();dpHSum();
   const {H,st,order,left,ex,done,sc}=R,endM=dpMin(H.end),over=sc.end-endM,dayLbl=H.day?(H.day===1?'Tomorrow':new Date(R.dt+'T12:00').toLocaleDateString(undefined,{weekday:'long'})):'Today';
   const nOd=order.filter(c=>c.od).length,nAt=order.filter(c=>c.att).length;
@@ -6171,7 +6175,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217140443";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217141716";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
