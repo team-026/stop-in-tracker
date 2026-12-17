@@ -2767,7 +2767,8 @@ const ckey=n=>(String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^
 const VISK=new Set(['','Visit','Site visit']);
 const lastStop=m=>{let b='';for(const x of m){for(const h of stopTouches(x))if(h.date&&VISK.has(h.kind||'')&&h.date>b)b=h.date}for(const v of (siteVal(m,'siteVisits')||[]))if(v.date>b)b=v.date;return b};
 const stopTouches=s=>{const h=[...(s.history||[])];if(s.lastTouch&&!h.some(x=>x.date===s.lastTouch))h.push({date:s.lastTouch,contact:s.contactName});return h};
-const allTouches=()=>{const out=[];S.stops.forEach(s=>stopTouches(s).forEach(t=>out.push({...t,company:s.company,rep:s.rep,site:s.address})));S.custs.forEach(c=>(c.touches||[]).forEach(t=>out.push({...t,company:c.name,rep:c.rep,site:t.kind||'Call / other'})));return out};
+const isMadeTp=h=>!!h&&h.kind==='Site created';const visTouches=s=>stopTouches(s).filter(h=>!isMadeTp(h));
+const allTouches=()=>{const out=[];S.stops.forEach(s=>visTouches(s).forEach(t=>out.push({...t,company:s.company,rep:s.rep,site:s.address})));S.custs.forEach(c=>(c.touches||[]).forEach(t=>out.push({...t,company:c.name,rep:c.rep,site:t.kind||'Call / other'})));return out};
 const person=n=>S.reps.find(r=>r.name===n);
 const roleOf=n=>person(n)?.role||'';
 const assignNames=cur=>{const a=S.reps.filter(r=>ASSIGN.includes(r.role)||r.needsDetails).map(r=>r.name).sort((x,y)=>x.localeCompare(y));if(cur&&!a.includes(cur))a.unshift(cur);return a};
@@ -3296,7 +3297,7 @@ function rCust(){drawTagMgr();
     return `<details class="card cust${gS.length?' gap':''}" data-ckey="${esc(c.key)}" ${S.openC.has(c.key)?'open':''}><summary>
       <span class="av" style="background:${c.rep?`radial-gradient(circle at 30% 28%,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 42%),radial-gradient(circle at 75% 82%,rgba(0,0,0,.3) 0,rgba(0,0,0,0) 55%),${repColor(c.rep)}`:'var(--orb)'}">${esc(ini)}</span><span class="nm">${esc(c.name)} ${c.doc.needsAttn?'<span class="attnb">🚩 Needs attention</span>':''}${gS.length?`<span class="gapb" title="Open the profile to see what's missing">⚠ Missing info${c.sites.length>1?' on '+gS.length+' site'+(gS.length>1?'s':''):''}</span>`:''}${phaseBtn(c)}</span>
       <span class="when"><b class="${od?'over':''}">${c.next?esc(rel(c.next)):'No follow-up set'}</b><span class="muted">${c.last?'Last touch '+esc(fmt(c.last)):'Not visited yet'}</span></span>
-      <span class="row" style="font-size:13px">${repChip(c.rep)}<span class="muted">${c.sites.length} site${c.sites.length===1?'':'s'} · ${c.touches.length} touch point${c.touches.length===1?'':'s'}${c.deals.length?' · '+c.deals.length+' deal'+(c.deals.length>1?'s':''):''}${openT(c.tasks)?' · <b style="color:var(--ink,#111)">'+openT(c.tasks)+' open to-do'+(openT(c.tasks)>1?'s':'')+'</b>':''}</span>${c.tags.map(tagHtml).join('')}${c.sites.some(x=>!x.address)?'<span class="flag">⚠ No address</span>':c.sites.some(x=>!hasPin(x))?'<span class="flag">⚠ No map pin</span>':''}</span>
+      <span class="row" style="font-size:13px">${repChip(c.rep)}<span class="muted">${c.sites.length} site${c.sites.length===1?'':'s'} · ${(n=>`${n} touch point${n===1?'':'s'}`)(c.touches.filter(x=>!isMadeTp(x)).length)}${c.deals.length?' · '+c.deals.length+' deal'+(c.deals.length>1?'s':''):''}${openT(c.tasks)?' · <b style="color:var(--ink,#111)">'+openT(c.tasks)+' open to-do'+(openT(c.tasks)>1?'s':'')+'</b>':''}</span>${c.tags.map(tagHtml).join('')}${c.sites.some(x=>!x.address)?'<span class="flag">⚠ No address</span>':c.sites.some(x=>!hasPin(x))?'<span class="flag">⚠ No map pin</span>':''}</span>
     </summary><div class="prof one" data-tab="${ctab}">
       <div class="cbar"><label class="attntog" title="Shows on Today and flags their sites on the map"><input type="checkbox" data-attn="${esc(c.key)}" data-cname="${esc(c.name)}" ${c.doc.needsAttn?'checked':''}> 🚩 Needs attention</label>
       <label class="prisel" title="Sets how big this customer's site pins are on the map"><span>⭐ Priority</span><select data-cpri="${esc(c.key)}" data-cname="${esc(c.name)}">${Object.entries(PRI).map(([v,[l]])=>`<option value="${v}" ${(PRI[c.doc.pri]?c.doc.pri:PRI_DEF)===v?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -3811,7 +3812,7 @@ function actIndex(rep){const inRep=r=>!rep||(rep==='__none'?!r:r===rep);
   const stops={},nc={},ns={},tp={},td={};const put=(o,d,k,v)=>{if(!d)return;(o[d]=o[d]||new Map());const m=o[d];if(!m.has(k))m.set(k,v);return m.get(k)};
   const seen=new Set();
   for(const s of S.stops){if(!inRep(s.rep))continue;const m=siteOf(s),sk=m[0].id;
-    for(const h of stopTouches(s)){if(!h.date||/^Status/.test(h.kind||''))continue;tp[h.date]=(tp[h.date]||0)+1;
+    for(const h of visTouches(s)){if(!h.date||/^Status/.test(h.kind||''))continue;tp[h.date]=(tp[h.date]||0)+1;
       if(VISK.has(h.kind||'')){const e=put(stops,h.date,sk,{m,cos:new Set()});e.cos.add(s.company||'')}}
     if(!seen.has(sk)){seen.add(sk);for(const v of (siteVal(m,'siteVisits')||[])){if(!v.date)continue;const e=put(stops,v.date,sk,{m,cos:new Set()});(v.spoke||[]).forEach(p=>p&&p.company&&e.cos.add(p.company))}
       const sd=m.filter(x=>inRep(x.rep)).map(x=>locDay(x.createdAt)).filter(Boolean).sort()[0];if(sd)put(ns,sd,sk,m)}}
@@ -3859,7 +3860,7 @@ function calItems(a,b){const out=[],R=S.cal?.rep||'',inRep=r=>!R||(R==='__none'?
     add({src:'plan',uid:'p:'+f.id,id:f.id,date:f.date,title:f.title||'Follow-up',type:f.type||'Phone',cat:f.cat||'Follow-up',company:f.company||'',siteId:f.siteId||'',site:(S.stops.find(x=>x.id===f.siteId)||{}).address||'',every:f.every||'',contact:f.contact||'',notes:f.notes||'',done},f.every)});
   S.tasks.forEach(t=>{if(!t.due)return;const done=t.status==='done';if(done&&!S.cal?.done)return;const c=customers().find(x=>x.key===ckey(t.company));if(!inRep(t.rep||c?.rep))return;
     add({src:'task',uid:'t:'+t.id,id:t.id,date:t.due,title:t.title||'To-do',type:'Task',cat:'Task',company:t.company||'',siteId:t.siteId||'',site:'',every:'',contact:t.requestedBy||'',notes:t.details||'',done})});
-  if(S.cal?.done){S.stops.forEach(s=>{if(!inRep(s.rep))return;stopTouches(s).forEach(h=>{if(h.date>=a&&h.date<=b&&!/^Status/.test(h.kind||''))out.push({src:'log',uid:'l:'+s.id+h.date+(h.kind||''),date:h.date,title:(h.kind||'Visit')+' · '+(s.company||''),type:K2T[h.kind||'Visit']||'In person',cat:'Done',company:s.company||'',site:s.address||'',contact:h.contact||'',notes:h.note||'',done:true})})});
+  if(S.cal?.done){S.stops.forEach(s=>{if(!inRep(s.rep))return;visTouches(s).forEach(h=>{if(h.date>=a&&h.date<=b&&!/^Status/.test(h.kind||''))out.push({src:'log',uid:'l:'+s.id+h.date+(h.kind||''),date:h.date,title:(h.kind||'Visit')+' · '+(s.company||''),type:K2T[h.kind||'Visit']||'In person',cat:'Done',company:s.company||'',site:s.address||'',contact:h.contact||'',notes:h.note||'',done:true})})});
     S.custs.forEach(c=>{if(!inRep(c.rep))return;(c.touches||[]).forEach(h=>{if(h.date>=a&&h.date<=b)out.push({src:'log',uid:'lc:'+c.id+h.date+(h.note||'').slice(0,9),date:h.date,title:(h.kind||'Touch point')+' · '+(c.name||''),type:K2T[h.kind]||'Phone',cat:'Done',company:c.name||'',site:'',contact:h.contact||'',notes:h.note||'',done:true})})})}
   const f=S.cal?.src||'all';return out.filter(x=>f==='all'||x.src===f||(x.src==='log'&&f!=='task'))}
 function calInit(){if(S.cal)return;const d=new Date();S.cal={y:d.getFullYear(),m:d.getMonth(),sel:today(),src:'all',rep:'',done:true,anim:'',swap:true}}
@@ -4089,12 +4090,12 @@ function rReports(){
   assignOpts($('#dRep'),'',$('#dRep').value||assignNames()[0]||'');if(!$('#dEnd').value)$('#dEnd').value=t;digest();
 }
 function digestData(){const n=$('#dRep').value,end=$('#dEnd').value||today(),start=addDays(-6,end),nextEnd=addDays(7,end);
-  const mine=S.stops.filter(s=>s.rep===n),visited=mine.filter(s=>stopTouches(s).some(x=>x.date>=start&&x.date<=end));
+  const mine=S.stops.filter(s=>s.rep===n),visited=mine.filter(s=>visTouches(s).some(x=>x.date>=start&&x.date<=end));
   const due=mine.filter(s=>isOpen(s)&&s.nextFollow&&s.nextFollow>end&&s.nextFollow<=nextEnd),deals=S.deals.filter(d=>d.rep===n&&['lead','quoted'].includes(d.stage));
   const comp=visited.filter(s=>compsOf(s).some(c=>!['Stephensons','Owns equipment','Other'].includes(c)));return {n,start,end,visited,due,deals,comp}}
 function digest(){const n=$('#dRep').value;if(!n){$('#digest').value='Add a TSC, KAM, SAM or SAE on the Team page to build their digest.';$('#dMail').removeAttribute('href');return}
   const {start,end,visited,due,deals,comp}=digestData(),r=S.reps.find(x=>x.name===n);
-  const line=s=>{const h=stopTouches(s).filter(x=>x.date>=start&&x.date<=end).sort((a,b)=>b.date.localeCompare(a.date))[0];return `• ${s.company}${s.address?' – '+s.address:''}\n   ${[s.scope&&'Scope: '+s.scope,rentsTxt(s)&&'Rentals: '+rentsTxt(s),s.contactName&&'Contact: '+[s.contactName,s.contactPhone].filter(Boolean).join(' ')].filter(Boolean).join(' | ')}${h?.kind||h?.note?'\n   '+[h.kind,h.note].filter(Boolean).join(': '):''}`};
+  const line=s=>{const h=visTouches(s).filter(x=>x.date>=start&&x.date<=end).sort((a,b)=>b.date.localeCompare(a.date))[0];return `• ${s.company}${s.address?' – '+s.address:''}\n   ${[s.scope&&'Scope: '+s.scope,rentsTxt(s)&&'Rentals: '+rentsTxt(s),s.contactName&&'Contact: '+[s.contactName,s.contactPhone].filter(Boolean).join(' ')].filter(Boolean).join(' | ')}${h?.kind||h?.note?'\n   '+[h.kind,h.note].filter(Boolean).join(': '):''}`};
   const txt=`Hi ${n.split(' ')[0]},\n\nHere's my weekly stop-in digest for your accounts (${fmt(start)} to ${fmt(end)}).\n\nSITES I VISITED (${visited.length})\n${visited.map(line).join('\n')||'• None this week'}\n\n`+
     (comp.length?`COMPETITOR EQUIPMENT SPOTTED (${comp.length})\n${comp.map(s=>`• ${s.company}: ${rentsTxt(s)}`).join('\n')}\n\n`:'')+
     (deals.length?`OPEN OPPORTUNITIES (${deals.length})\n${deals.map(d=>`• ${d.title} – ${d.company}${d.value?' – '+money(d.value):''} (${STAGES.find(s=>s[0]===d.stage)[1]})`).join('\n')}\n\n`:'')+
@@ -5304,7 +5305,7 @@ $('#swBox').addEventListener('click',async e=>{const T=e.target;
 /* ---------- site window: visits + visit frequency ---------- */
 function swVisits(m){const out=[],seen=new Set();
   for(const v of (siteVal(m,'siteVisits')||[])){seen.add(v.id);out.push({...v,_v:1})}
-  for(const x of m)stopTouches(x).forEach(h=>{if(h.visitId&&seen.has(h.visitId))return;if(!h.date||String(h.kind||'').startsWith('Status:'))return;out.push({date:h.date,note:h.note||'',kind:h.kind||'Visit',by:h.by||'',spoke:[{company:x.company||'',contact:h.contact||''}],_old:1})});
+  for(const x of m)visTouches(x).forEach(h=>{if(h.visitId&&seen.has(h.visitId))return;if(!h.date||String(h.kind||'').startsWith('Status:'))return;out.push({date:h.date,note:h.note||'',kind:h.kind||'Visit',by:h.by||'',spoke:[{company:x.company||'',contact:h.contact||''}],_old:1})});
   return out.sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b._v?1:0)-(a._v?1:0))}
 function swVisitHtml(m,vis){const d=S.sw.vdraft||{};
   return `<div class="swsech"><h3>Log a visit</h3></div><div class="swhint">Saves to this site. Tick anyone you spoke to and it also logs a touch point on their customer profile.</div>
@@ -5619,7 +5620,7 @@ function repCusts(){return customers().sort((a,b)=>a.name.localeCompare(b.name))
 function repPerf(per){const T=today(),from=per==='all'?'':per==='ytd'?T.slice(0,4)+'-01-01':addDays(-(+per)),inP=d=>d&&(!from||d>=from)&&d<=T;
   const names=[...new Set([...S.reps.filter(r=>ASSIGN.includes(r.role)).map(r=>r.name),...S.stops.map(x=>x.rep),...S.deals.map(d=>d.rep)].filter(Boolean))].sort();names.push('');
   return names.map(n=>{const st=S.stops.filter(x=>(x.rep||'')===n),cs=customers().filter(c=>(c.rep||'')===n),dl=S.deals.filter(d=>(d.rep||'')===n),tk=S.tasks.filter(t=>(t.rep||'')===n);
-    const vis=st.reduce((a,x)=>a+stopTouches(x).filter(h=>inP(h.date)).length,0),won=dl.filter(d=>d.stage==='won'&&inP(d.closedAt||String(d.updatedAt||'').slice(0,10))),lost=dl.filter(d=>d.stage==='lost'&&inP(d.closedAt||String(d.updatedAt||'').slice(0,10))),op=dl.filter(d=>!['won','lost'].includes(d.stage));
+    const vis=st.reduce((a,x)=>a+visTouches(x).filter(h=>inP(h.date)).length,0),won=dl.filter(d=>d.stage==='won'&&inP(d.closedAt||String(d.updatedAt||'').slice(0,10))),lost=dl.filter(d=>d.stage==='lost'&&inP(d.closedAt||String(d.updatedAt||'').slice(0,10))),op=dl.filter(d=>!['won','lost'].includes(d.stage));
     const od=st.filter(x=>isOpen(x)&&x.nextFollow&&x.nextFollow<T).length;
     return {'Rep':n?repDisp(n):'No rep assigned','Customers':cs.length,'Site records':st.length,'Visits & touch points':vis,'Overdue follow-ups':od,'Open deals':op.length,'Open pipeline':money(op.reduce((a,d)=>a+(+d.value||0),0)),'Deals won':won.length,'Won value':money(won.reduce((a,d)=>a+(+d.value||0),0)),'Deals lost':lost.length,'Win rate':won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100)+'%':'','To-dos done':tk.filter(t=>t.status==='done'&&!t.cancelled&&inP(t.doneAt)).length,'To-dos open':tk.filter(t=>t.status!=='done').length}}).filter(r=>r['Rep']!=='No rep assigned'||r['Site records']||r['Open deals']||r['Customers'])}
 const REPT={sites:['Site list',repSites],custs:['Customer list',repCusts],perf:['Performance per rep',repPerf]};
@@ -6345,7 +6346,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217174940";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217184347";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
