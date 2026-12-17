@@ -4189,7 +4189,7 @@ const DP_TOWNS=[['Milton',43.5183,-79.8774,7],['Georgetown',43.6497,-79.9177,5],
 ['St. Catharines',43.1594,-79.2469,8],['St Catharines',43.1594,-79.2469,8],['Niagara Falls',43.0896,-79.0849,8],['Welland',42.992,-79.248,6],['Brantford',43.1394,-80.2644,7],['Paris',43.193,-80.384,4],['Pickering',43.8384,-79.0868,7],['Ajax',43.8509,-79.0204,6],['Whitby',43.8975,-78.9429,6],['Oshawa',43.8971,-78.8658,8]];
 /* north shore of Lake Ontario, Niagara-on-the-Lake to Oshawa */
 const DP_LAKE=[[43.26,-79.07],[43.2,-79.265],[43.185,-79.37],[43.19,-79.47],[43.205,-79.56],[43.23,-79.65],[43.245,-79.72],[43.28,-79.775],[43.298,-79.792],[43.325,-79.797],[43.352,-79.76],[43.375,-79.73],[43.392,-79.708],[43.418,-79.69],[43.443,-79.668],[43.47,-79.64],[43.495,-79.613],[43.507,-79.605],[43.528,-79.597],[43.548,-79.584],[43.574,-79.553],[43.588,-79.535],[43.612,-79.493],[43.628,-79.474],[43.628,-79.415],[43.638,-79.38],[43.655,-79.32],[43.667,-79.29],[43.705,-79.235],[43.745,-79.19],[43.79,-79.12],[43.81,-79.08],[43.83,-79.02],[43.855,-78.94],[43.865,-78.83]];
-const DP_HDEF={start:'08:00',end:'16:30',stop:20,lunch:0,from:'me',back:'1'};
+const DP_HDEF={start:'08:00',end:'16:30',stop:20,lunch:0,from:'me',back:'1',gap:7};
 const DP_IDEAS=[['⏰ Overdue','overdue'],['🚩 Flagged','flagged / needs attention'],['🌊 Along the lake','along the lake'],['📍 Near me','near me'],['📅 Due this week','due this week'],['🕘 Not visited in 3 weeks','not visited in 3 weeks'],['⭐ High priority','high priority'],['🆕 Never visited','never visited'],['🌓 Half day','half day']];
 const DP={q:'',F:null,off:new Set(),ex:new Set(),add:new Set(),over:{},h:{...DP_HDEF},set:{presets:[],recent:[],home:null},me:null,meTxt:'',meBusy:false,geo:{},geoBusy:new Set(),mx:null,mxKey:'',road:'',map:null,layer:null,lineKey:'',line:null,fitKey:'',res:null,tmr:0,ai:false};
 try{const v=JSON.parse(localStorage.getItem('stopin.dpset')||'null');if(v){DP.set={...DP.set,...v};if(v.hours)DP.h={...DP_HDEF,...v.hours}}}catch{}
@@ -4324,14 +4324,14 @@ function dpApplyOff(F){const off=DP.off;if(!off.size)return F;const G={...F,over
 /* effective hours for this plan */
 function dpH(F){const o=F.over||{},h={...DP.h};['start','end','stop','lunch','back','from'].forEach(k=>{if(o[k]!=null)h[k]=o[k]});
   if(o.hoursLen){if(o.end&&!o.start)h.start=dpHHMM(dpMin(h.end)-o.hoursLen*60);else h.end=dpHHMM(dpMin(h.start)+o.hoursLen*60)}
-  h.stop=+h.stop||20;h.lunch=+h.lunch||0;h.day=o.day||0;return h}
+  h.stop=+h.stop||20;h.lunch=+h.lunch||0;h.gap=h.gap==null?7:+h.gap;h.day=o.day||0;return h}
 function dpCands(dt){const wk=addDays(7,dt),seen=new Set(),out=[];
   for(const s of S.stops){if(!isOpen(s)||!hasPin(s))continue;const m=siteOf(s),k=m[0].id;if(seen.has(k))continue;seen.add(k);
     const open=m.filter(isOpen);if(!open.length)continue;const pin=open.find(hasPin)||s,due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'';
     const last=[lastStop(m),...m.map(x=>x.lastTouch)].filter(Boolean).sort().pop()||'';
     const cos=[...new Set([m.find(x=>x.isGC),...m].filter(Boolean).map(x=>String(x.company||'').trim()).filter(Boolean))];
-    const dueToday=open.some(x=>x.nextFollow===dt);
-    out.push({dueToday,k,m,pin,lat:+pin.lat,lng:+pin.lng,due,od:due&&due<dt?days(dt,due):0,att:m.some(isAttn),gp:open.some(bigGap),last,since:last?days(dt,last):9999,visited:dpTouchedToday(m),pri:sitePri(m),cos,head:siteHead(m),pt:siteVal(m,'projType'),sts:open.map(x=>x.status||'Active'),reps:[...open.map(x=>x.rep),...open.map(x=>(S.custs.find(d=>d.id===ckey(x.company))||{}).rep)].filter(Boolean),wk})}
+    const dueToday=open.some(x=>x.nextFollow===dt),lv=lastStop(m)||'';
+    out.push({lv,lvAgo:lv?days(dt,lv):9999,dueToday,k,m,pin,lat:+pin.lat,lng:+pin.lng,due,od:due&&due<dt?days(dt,due):0,att:m.some(isAttn),gp:open.some(bigGap),last,since:last?days(dt,last):9999,visited:dpTouchedToday(m),pri:sitePri(m),cos,head:siteHead(m),pt:siteVal(m,'projType'),sts:open.map(x=>x.status||'Active'),reps:[...open.map(x=>x.rep),...open.map(x=>(S.custs.find(d=>d.id===ckey(x.company))||{}).rep)].filter(Boolean),wk})}
   return out}
 function dpTouchedToday(m){const t=today();for(const x of m){for(const h of stopTouches(x))if(h.date===t&&h.kind!=='Site created')return true;}return (siteVal(m,'siteVisits')||[]).some(v=>v.date===t)}
 function dpTodos(all,dt){const open=(S.tasks||[]).filter(t=>t.status!=='done'&&!t.cancelled&&(!t.due||t.due<=dt));DP.todoN=open.length;all.forEach(c=>c.todos=[]);
@@ -4408,7 +4408,8 @@ function dpRun(){const F0=dpParse(DP.q),F=dpApplyOff(F0);DP.F0=F0;DP.F=F;const H
   const st=dpStart(H,F);
   const all=dpCands(dt),done=all.filter(c=>c.visited);
   dpTodos(all,dt);DP.tdN=all.filter(c=>c.dueToday).length;
-  const pool=all.filter(c=>!c.visited),match=pool.filter(c=>dpMatch(c,F,dt)||DP.add.has(c.k));
+  const gap=+H.gap||0,recent=gap?all.filter(c=>!c.visited&&c.lvAgo<gap&&!DP.add.has(c.k)):[];const rk=new Set(recent.map(c=>c.k));
+  const pool=all.filter(c=>!c.visited&&!rk.has(c.k)),match=pool.filter(c=>dpMatch(c,F,dt)||DP.add.has(c.k));
   match.forEach(c=>c.score=dpScore(c,dt));match.sort((a,b)=>b.score-a.score||a.head.localeCompare(b.head));
   const ex=match.filter(c=>DP.ex.has(c.k)&&!DP.add.has(c.k)),use=match.filter(c=>!DP.ex.has(c.k)||DP.add.has(c.k)).slice(0,60);
   /* road times for start + these candidates */
@@ -4427,7 +4428,7 @@ function dpRun(){const F0=dpParse(DP.q),F=dpApplyOff(F0);DP.F0=F0;DP.F=F;const H
     const exp=new Date(dt+'T17:00').getTime();
     if(ready&&Date.now()<exp){DP.lock={req:H.reqAt!=null?H.reqAt:dpMin(H.start),q:DP.q,dt,exp,keys:order.map(c=>c.k),ex:[...DP.ex],add:[...DP.add],off:[...DP.off],at:Date.now()};dpLockSave()}}
   const sc=dpSched(order,H,st);
-  DP.res={F,H,st,order,left,ex,done,sc,match,dt,pool,locked};dpDraw()}
+  DP.res={F,H,st,order,left,ex,done,sc,match,dt,pool,locked,recent:recent.filter(c=>dpMatch(c,F,dt))};dpDraw()}
 function dpSwapHtml(R){const w=DP.swap;if(!w)return '';const inR=new Set(R.order.map(c=>c.k)),matchK=new Set(R.match.map(c=>c.k));
   const opts=(R.pool||[]).filter(c=>!inR.has(c.k)&&c.k!==w.k&&!DP.ex.has(c.k)).map(c=>({c,km:dpKmTo(c,w),m:matchK.has(c.k)?0:1,s:dpScore(c,R.dt)}))
     .sort((a,b)=>a.m-b.m||(a.km-b.km)*20-(b.s-a.s)/50).slice(0,3);
@@ -4458,12 +4459,13 @@ function dpHours(){const box=$('#dpHBox');if(!box)return;const h=DP.h,hm=DP.set.
   box.innerHTML=`<label>Start work<input type="time" id="dpStart" value="${esc(h.start)}"></label><label>Finish by<input type="time" id="dpEnd" value="${esc(h.end)}"></label>
   <label>Time at each stop<select id="dpStop">${opt(h.stop,[[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour']])}</select></label>
   <label>Lunch<select id="dpLunch">${opt(h.lunch,[[0,'None'],[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour']])}</select></label>
+  <label>Skip sites I visited in the last<select id="dpGap">${opt(h.gap==null?7:h.gap,[[0,'Don’t skip any'],[3,'3 days'],[5,'5 days'],[7,'7 days'],[10,'10 days'],[14,'14 days']])}</select></label>
   <label>Start from<select id="dpFrom">${opt(h.from,[['me','Where I am'],['home',hm?'Home':'Home (not set)'],['first','The first stop']])}</select></label>
   <label>End the day<select id="dpBack">${opt(h.back,[['1','Back where I started'],['0','At the last stop']])}</select></label>
   <div class="dphome">🏠 Home: <b style="color:var(--ink)">${hm?esc(hm.label||'set'):'not set'}</b><button type="button" class="small" id="dpHomeHere">Set to where I am</button><button type="button" class="small" id="dpHomeAddr">Type an address…</button></div>`;dpHSum()}
 function dpHSum(){const el=$('#dpHSum');if(!el)return;const H=DP.H||dpH({over:{}}),o=(DP.F&&DP.F.over)||{};
   const typed=o.start||o.end||o.hoursLen||o.stop||o.lunch!=null;
-  el.innerHTML=`⏰ ${dpClock(dpMin(H.start))} – ${dpClock(dpMin(H.end))} <span class="muted">${H.reqAt!=null?'· starts when you asked ':''}· ${H.stop} min a stop${H.lunch?' · lunch '+H.lunch+' min':''} · from ${H.from==='me'?'where I am':H.from==='home'?'home':'the first stop'} · ${H.back==='1'?'back to start':'end at last stop'}${typed?' · changed by what you typed':''} · tap to change</span>`}
+  el.innerHTML=`⏰ ${dpClock(dpMin(H.start))} – ${dpClock(dpMin(H.end))} <span class="muted">${H.reqAt!=null?'· starts when you asked ':''}· ${H.stop} min a stop${H.lunch?' · lunch '+H.lunch+' min':''}${H.gap?' · skips sites visited in the last '+H.gap+' days':''} · from ${H.from==='me'?'where I am':H.from==='home'?'home':'the first stop'} · ${H.back==='1'?'back to start':'end at last stop'}${typed?' · changed by what you typed':''} · tap to change</span>`}
 function dpDraw(){const R=DP.res,box=$('#dpOut');if(!box||!R)return;dpGot();dpHSum();
   const {H,st,order,left,ex,done,sc}=R,endM=dpMin(H.end),over=sc.end-endM,dayLbl=H.day?(H.day===1?'Tomorrow':new Date(R.dt+'T12:00').toLocaleDateString(undefined,{weekday:'long'})):'Today';
   const nOd=order.filter(c=>c.od).length,nAt=order.filter(c=>c.att).length;
@@ -4482,9 +4484,10 @@ function dpDraw(){const R=DP.res,box=$('#dpOut');if(!box||!R)return;dpGot();dpHS
     ${R.F.todo&&DP.todoNoSite&&DP.todoNoSite.length?`<div class="dpnote">📋 To-dos due with no pinned site: ${DP.todoNoSite.map(esc).join(', ')}</div>`:''}
     ${sc.lunchAt===-1?`<div class="dpnote">🥪 Lunch (${H.lunch} min) at the end</div>`:''}
     ${left.length?`<details${DP.openLeft?' open':''} data-dpdet="left"><summary>${R.F.max&&order.length>=R.F.max?'More that match':'Didn’t fit in your hours'} (${left.length})</summary>${left.slice(0,40).map(c=>lrow(c,'')).join('')}</details>`:''}
+    ${R.recent&&R.recent.length?`<details data-dpdet="recent"><summary>Skipped: visited in the last ${H.gap} days (${R.recent.length})</summary>${R.recent.map(c=>lrow(c,'visited '+(c.lvAgo===0?'today':c.lvAgo===1?'yesterday':c.lvAgo+' days ago'))).join('')}</details>`:''}
     ${ex.length?`<details data-dpdet="ex"><summary>You took off (${ex.length})</summary>${ex.map(c=>lrow(c,'')).join('')}</details>`:''}
     ${done.length?`<details data-dpdet="done"><summary>✓ Done today (${done.length})</summary>${done.map(c=>`<div class="dprow"><span></span><span class="pdn" style="background:var(--good)">✓</span><div style="min-width:0"><div class="hd" data-open="${esc(c.m[0].id)}">${esc(c.head)}</div><div class="sb">${c.cos.length?esc(c.cos.slice(0,2).join(', ')):''}</div></div></div>`).join('')}</details>`:''}`
-  :`<div class="dpempty"><b>No sites match that.</b><div class="muted" style="margin-top:4px">${DP.q.trim()?'Try fewer words, or tap ✕ on one of the “Got it” chips above.':'Nothing is overdue, flagged or due this week.'} Sites need a map pin to be planned.</div>${ex.length?`<details style="margin-top:8px"><summary>You took off (${ex.length})</summary>${ex.map(c=>lrow(c,'')).join('')}</details>`:''}</div>`;
+  :`<div class="dpempty"><b>No sites match that.</b><div class="muted" style="margin-top:4px">${DP.q.trim()?'Try fewer words, or tap ✕ on one of the “Got it” chips above.':'Nothing is overdue, flagged or due this week.'} Sites need a map pin to be planned.</div>${R.recent&&R.recent.length?`<details style="margin-top:8px" data-dpdet="recent"><summary>Skipped: visited in the last ${H.gap} days (${R.recent.length})</summary>${R.recent.map(c=>lrow(c,'visited '+(c.lvAgo===0?'today':c.lvAgo===1?'yesterday':c.lvAgo+' days ago'))).join('')}</details>`:''}${ex.length?`<details style="margin-top:8px"><summary>You took off (${ex.length})</summary>${ex.map(c=>lrow(c,'')).join('')}</details>`:''}</div>`;
   box.querySelectorAll('details[data-dpdet="left"]').forEach(d=>d.ontoggle=()=>DP.openLeft=d.open);
   dpMapDraw()}
 function dpShown(){dpIdeas();dpHours();const q=$('#dpQ');if(q&&q.value!==DP.q&&document.activeElement!==q)q.value=DP.q;
@@ -4537,8 +4540,8 @@ Return {"rewrite": a short plain request using ONLY these phrases joined by " an
 $('[data-v="plan"]').addEventListener('change',e=>{const T=e.target;
   const x=T.dataset.dpx;if(x){dpRemove(x);return}
   const a=T.dataset.dpin;if(a){DP.add.add(a);DP.ex.delete(a);dpKeep();dpRun();return}
-  const map={dpStart:'start',dpEnd:'end',dpStop:'stop',dpLunch:'lunch',dpFrom:'from',dpBack:'back'}[T.id];if(!map)return;
-  let v=T.value;if(map==='stop'||map==='lunch')v=+v;if(map==='from'&&v==='home'&&!DP.set.home){toast('Set your home address first (below)');}
+  const map={dpStart:'start',dpEnd:'end',dpStop:'stop',dpLunch:'lunch',dpFrom:'from',dpBack:'back',dpGap:'gap'}[T.id];if(!map)return;
+  let v=T.value;if(map==='stop'||map==='lunch'||map==='gap')v=+v;if(map==='from'&&v==='home'&&!DP.set.home){toast('Set your home address first (below)');}
   DP.h[map]=v;dpUnlock();dpSaveSet();
   /* a change here wins over the same thing typed in the bar */
   const offK={start:'hrs',end:'hrs',stop:'stop',lunch:'lunch',back:'back',from:'fromh'}[map];if(DP.F0){const tags=dpTags(DP.F0).map(t=>t[0]);if(tags.includes(offK))DP.off.add(offK);if(map==='from'&&tags.includes('from'))DP.off.add('from')}
@@ -5941,6 +5944,12 @@ const timer=null;
 :where(html.glass) .ngrid input{border-radius:8px}
 :where(html.glass) .nquick button{border-radius:10px}
 :where(html.glass) .nai{border-radius:8px}
+:where(html.glass) .arrbox{border-radius:10px}
+:where(html.glass) .arrhi{font:700 11.5px 'Plus Jakarta Sans',Inter,sans-serif}
+:where(html.glass) .arrcon{border-radius:8px}
+:where(html.glass) .arrchip{border-radius:10px}
+:where(html.glass.gdark) .arrchip.od{border-color:rgba(226,90,104,0.50)}
+:where(html.glass.gdark) .arrchip.dt{border-color:rgba(231,186,85,0.50)}
 /* ===== Dark glass theme (Dec 2026): dark ground, frosted panels, less rounding, lift + glow on hover, 3D tilt, motion ===== */
 :root.glass.gdark:is([data-theme],:not([data-theme])){color-scheme:dark;
 --bg:#18202a;--card:rgba(255,255,255,.09);--soft:rgba(255,255,255,.065);--line:rgba(255,255,255,.13);--border:rgba(255,255,255,.26);
@@ -6263,7 +6272,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217145249";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217150823";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
