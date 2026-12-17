@@ -13,6 +13,7 @@
 :where(html.glass) .dpbar input{border-radius:10px}
 :where(html.glass) .dpchip{border-radius:10px}
 :where(html.glass) .dptag{border-radius:10px}
+:where(html.glass) .dpswap{border-radius:10px}
 :where(html.glass.gdark) .dpu.dput{color:#f49671}
 :where(html.glass.gdark) .dpdot{border:2px solid rgba(255,255,255,.14)}
 :where(html.glass.gdark) .leaflet-container{background:rgba(255,255,255,0.083)}

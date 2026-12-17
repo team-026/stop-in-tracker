@@ -509,14 +509,19 @@ html.glass.gdark .mstatbox{background:#1d2631}
 .dpsum .fit.ok{color:var(--good)}.dpsum .fit.bad{color:var(--bad)}
 .dpsum .meta{font-size:12.5px;color:var(--muted)}
 .dpacts{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px}
-.dpacts .btn.primary{flex:1 1 220px;justify-content:center;text-align:center;min-height:46px;font-size:15px}
+.dpacts .btn.primary{flex:1 1 200px;white-space:normal;justify-content:center;text-align:center;min-height:46px;font-size:15px}
 .dpacts .btn{min-height:40px}
-.dprow{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 14px;border-top:1px solid var(--line)}
+.dprow{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:2px 10px;align-items:center;padding:9px 14px;border-top:1px solid var(--line)}
 .dprow input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--acc)}
 .dprow .pdn{width:24px;height:24px;border-radius:50%;background:#1c7ed6;color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
 .dprow .pdn.off{background:transparent;border:1px dashed var(--line);color:var(--muted)}
-.dprow .dptp{min-height:36px;padding:4px 10px;font-size:13px;white-space:nowrap}
-@media(max-width:560px){.dprow .dptp{grid-column:3/-1;justify-self:start}}
+.dpbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dpbtns .small{min-height:34px;padding:3px 10px;font-size:13px;white-space:nowrap}
+.dpbtns .dprm{color:var(--muted)}
+.dpswap{margin:0 14px 12px;padding:10px 12px;border-radius:12px;background:var(--accSoft);display:flex;flex-direction:column;gap:8px;font-size:13.5px}
+.dpswo{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}
+.dpswo .hd{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dpswo .sb{font-size:12.5px;color:var(--muted)}
+.dpswa{display:flex;gap:8px}
 .dprow .tm{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
 .dprow .hd{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .dprow .sb{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4302,7 +4307,11 @@ function dpRun(){const F0=dpParse(DP.q),F=dpApplyOff(F0);DP.F0=F0;DP.F=F;const H
   const key=pts.map(p=>(+p.lat).toFixed(4)+','+(+p.lng).toFixed(4)).join(';');
   if(pts.length>1&&key!==DP.mxKey)dpRoad(pts,key);
   const {order,left}=dpFit(use,H,st,F.max);const sc=dpSched(order,H,st);
-  DP.res={F,H,st,order,left,ex,done,sc,match,dt};dpDraw()}
+  DP.res={F,H,st,order,left,ex,done,sc,match,dt,pool};dpDraw()}
+function dpSwapHtml(R){const w=DP.swap;if(!w)return '';const inR=new Set(R.order.map(c=>c.k)),matchK=new Set(R.match.map(c=>c.k));
+  const opts=(R.pool||[]).filter(c=>!inR.has(c.k)&&c.k!==w.k&&!DP.ex.has(c.k)).map(c=>({c,km:dpKmTo(c,w),m:matchK.has(c.k)?0:1,s:dpScore(c,R.dt)}))
+    .sort((a,b)=>a.m-b.m||(a.km-b.km)*20-(b.s-a.s)/50).slice(0,3);
+  return `<div class="dpswap"><div><b>Took off ${esc(w.head)}.</b> Want a different stop in its place?</div>${opts.map(o=>`<div class="dpswo"><div style="min-width:0"><div class="hd">${o.c.att?'🚩 ':''}${esc(o.c.head)}</div><div class="sb">${dpUrg(o.c)} · ${o.km.toFixed(1)} km from it${o.c.cos.length?' · '+esc(o.c.cos[0]):''}</div></div><button type="button" class="small primary" data-dpswap="${esc(o.c.k)}">+ Use this</button></div>`).join('')||'<div class="muted">No other pinned sites nearby.</div>'}<div class="dpswa"><button type="button" class="small" data-dpswapno>No thanks</button><button type="button" class="small ghost" data-dpundo="${esc(w.k)}">Undo, keep it</button></div></div>`}
 function dpUrg(c){return c.od?`<span class="dpu dpuo">${c.od} day${c.od>1?'s':''} overdue</span>`:c.due===DP.dt?'<span class="dpu dput">Due today</span>':c.due&&c.due<=c.wk?`<span class="dpu dpuw">Due ${esc(rel(c.due))}</span>`:c.due?'Due '+esc(fmt(c.due)):'No follow-up date'}
 function dpGLinks(order,st){const parts=[];let i=0,origin=st&&st.kind!=='me'?st.lat+','+st.lng:'';
   while(i<order.length){const seg=order.slice(i,i+10),last=seg[seg.length-1],wp=seg.slice(0,-1).map(c=>encodeURIComponent(planPlace(c))).join('%7C');
@@ -4339,7 +4348,7 @@ function dpDraw(){const R=DP.res,box=$('#dpOut');if(!box||!R)return;dpGot();dpHS
   const {H,st,order,left,ex,done,sc}=R,endM=dpMin(H.end),over=sc.end-endM,dayLbl=H.day?(H.day===1?'Tomorrow':new Date(R.dt+'T12:00').toLocaleDateString(undefined,{weekday:'long'})):'Today';
   const nOd=order.filter(c=>c.od).length,nAt=order.filter(c=>c.att).length;
   const row=(r,i)=>{const c=r.c,late=r.dep>endM;return (r.lunch!=null?`<div class="dpleg">🥪 Lunch ${dpClock(r.lunch)} – ${dpClock(r.lunch+H.lunch)}</div>`:'')+(i||st?`<div class="dpleg">🚗 ${dpDur(r.drive)} · ${r.km.toFixed(1)} km</div>`:'')
-    +`<div class="dprow${late?' late':''}"><input type="checkbox" checked data-dpx="${esc(c.k)}" aria-label="Take off today’s plan"><span class="pdn">${i+1}</span><div style="min-width:0"><div class="hd" data-open="${esc(c.m[0].id)}"><span class="tm">${dpClock(r.arr)}</span> · ${c.att?'🚩 ':''}${esc(c.head)}</div><div class="sb">${dpUrg(c)}${c.cos.length?' · '+esc(c.cos.slice(0,2).join(', '))+(c.cos.length>2?' +'+(c.cos.length-2):''):''}${DP.add.has(c.k)?' · added by you':''}</div></div><button type="button" class="small dptp" data-dptp="${esc(c.m[0].id)}" title="Log a touch point. The stop then comes off today’s list">✓ Log touch point</button></div>`};
+    +`<div class="dprow${late?' late':''}"><input type="checkbox" checked data-dpx="${esc(c.k)}" aria-label="Take off today’s plan"><span class="pdn">${i+1}</span><div style="min-width:0"><div class="hd" data-open="${esc(c.m[0].id)}"><span class="tm">${dpClock(r.arr)}</span> · ${c.att?'🚩 ':''}${esc(c.head)}</div><div class="sb">${dpUrg(c)}${c.cos.length?' · '+esc(c.cos.slice(0,2).join(', '))+(c.cos.length>2?' +'+(c.cos.length-2):''):''}${DP.add.has(c.k)?' · added by you':''}</div><div class="dpbtns"><button type="button" class="small dptp" data-dptp="${esc(c.m[0].id)}" title="Log a touch point. The stop then comes off today’s list">✓ Log touch point</button><button type="button" class="small ghost dprm" data-dprm="${esc(c.k)}" title="Take this stop off today">✕ Remove from day</button></div></div></div>`};
   const lrow=(c,lbl)=>`<div class="dprow"><input type="checkbox" data-dpin="${esc(c.k)}" aria-label="Add to today’s plan"><span class="pdn off"></span><div style="min-width:0"><div class="hd" data-open="${esc(c.m[0].id)}">${c.att?'🚩 ':''}${esc(c.head)}</div><div class="sb">${dpUrg(c)}${c.cos.length?' · '+esc(c.cos.slice(0,2).join(', ')):''}${lbl?' · '+lbl:''}</div></div></div>`;
   const links=dpGLinks(order,st);
   const roadTxt=DP.road==='ok'?'Road drive times':DP.road==='busy'?'Checking road drive times…':'Estimated drive times';
@@ -4347,8 +4356,8 @@ function dpDraw(){const R=DP.res,box=$('#dpOut');if(!box||!R)return;dpGot();dpHS
   box.innerHTML=order.length?`<div class="dpsum"><div class="big">${dayLbl}: ${order.length} stop${order.length===1?'':'s'}${nOd?` · <span class="over">${nOd} overdue</span>`:''}${nAt?` · 🚩 ${nAt}`:''}</div>
     <div class="fit ${over>0?'bad':'ok'}">${over>0?`⚠ Runs ${dpDur(over)} past ${dpClock(endM)}. Untick a stop or change your hours.`:`✓ Fits your day: ${dpClock(dpMin(H.start))} to ${dpClock(sc.end)}${-over>=10?` (${dpDur(-over)} spare)`:''}`}</div>
     <div class="meta">${dpDur(sc.drive)} driving · ${Math.round(sc.km)} km · ${H.stop} min a stop. ${roadTxt}, plus usual rush-hour traffic${DP.dow===0||DP.dow===6?' (weekend, so lighter)':''}. ${st?'Starts from '+esc(st.label)+'.':esc(DP.meTxt||'Starts at the first stop.')}</div></div>
-    <div class="dpacts">${links.map((u,i)=>`<a class="btn primary" href="${esc(u)}" target="_blank" rel="noopener">🚗 ${links.length>1?`Google Maps, part ${i+1} (stops ${i*10+1}–${Math.min(order.length,i*10+10)})`:'Start in Google Maps'}</a>`).join('')}${st&&st.kind==='me'?'<button type="button" class="small" id="dpRelocate">📍 Update my location</button>':''}${DP.ex.size||DP.add.size?'<button type="button" class="small ghost" id="dpResetPicks">Undo my ticks</button>':''}</div>
-    ${sc.rows.map(row).join('')}
+    <div class="dpacts">${links.map((u,i)=>`<a class="btn primary" href="${esc(u)}" target="_blank" rel="noopener">🚗 ${links.length>1?`Stops ${i*10+1}–${Math.min(order.length,i*10+10)} in Google Maps`:'Start in Google Maps'}</a>`).join('')}${st&&st.kind==='me'?'<button type="button" class="small" id="dpRelocate">📍 Update my location</button>':''}${DP.ex.size||DP.add.size?'<button type="button" class="small ghost" id="dpResetPicks">Undo my ticks</button>':''}</div>
+    ${dpSwapHtml(R)}${sc.rows.map(row).join('')}
     ${sc.back?`<div class="dpleg">🚗 ${dpDur(sc.back.min)} · ${sc.back.km.toFixed(1)} km</div><div class="dpnote">🏁 Back ${st&&st.kind==='home'?'home':'at the start'} about <b>${dpClock(sc.end)}</b></div>`:`<div class="dpnote">🏁 Done about <b>${dpClock(sc.end)}</b></div>`}
     ${sc.lunchAt===-1?`<div class="dpnote">🥪 Lunch (${H.lunch} min) at the end</div>`:''}
     ${left.length?`<details${DP.openLeft?' open':''} data-dpdet="left"><summary>${R.F.max&&order.length>=R.F.max?'More that match':'Didn’t fit in your hours'} (${left.length})</summary>${left.slice(0,40).map(c=>lrow(c,'')).join('')}</details>`:''}
@@ -4376,8 +4385,10 @@ function dpMapDraw(){const R=DP.res;if(!DP.map||!R)return;DP.layer.clearLayers()
   order.forEach((c,i)=>L.marker([c.lat,c.lng],{icon:L.divIcon({className:'pdpin',html:String(i+1),iconSize:[28,28]}),zIndexOffset:3000,title:(i+1)+'. '+c.head}).on('click',()=>openSite(c.m[0].id,true)).addTo(DP.layer));
   const fk=order.map(c=>c.k).join(',')+'|'+(st?st.lat.toFixed(3):'');
   if(fk!==DP.fitKey){DP.fitKey=fk;const b=ll.length?ll:left.slice(0,20).map(c=>[c.lat,c.lng]);if(b.length)try{DP.map.fitBounds(L.latLngBounds(b).pad(.12),{maxZoom:14})}catch{}}}
+function dpRemove(k){const c=DP.res&&DP.res.order.find(x=>x.k===k);DP.ex.add(k);DP.add.delete(k);DP.swap=c?{k,head:c.head,lat:c.lat,lng:c.lng}:null;dpKeep();dpRun();
+  if(DP.swap)setTimeout(()=>{const b=document.querySelector('.dpswap');b&&b.scrollIntoView({behavior:'smooth',block:'nearest'})},60)}
 function rPlan(){if(!DP.map)dpShown();else dpRun()}
-function dpGo(q){DP.q=String(q??$('#dpQ').value).trim();$('#dpQ').value=DP.q;DP.off.clear();DP.ex.clear();DP.add.clear();dpKeep();
+function dpGo(q){DP.swap=null;DP.q=String(q??$('#dpQ').value).trim();$('#dpQ').value=DP.q;DP.off.clear();DP.ex.clear();DP.add.clear();dpKeep();
   if(DP.q){const r=[DP.q,...(DP.set.recent||[]).filter(x=>x!==DP.q)].slice(0,8);DP.set.recent=r;dpSaveSet();dpIdeas()}dpRun()}
 $('#dpForm').addEventListener('submit',e=>{e.preventDefault();clearTimeout(DP.tmr);dpGo();$('#dpQ').blur()});
 $('#dpQ').addEventListener('input',()=>{clearTimeout(DP.tmr);DP.tmr=setTimeout(()=>{const v=$('#dpQ').value.trim();if(v===DP.q)return;DP.q=v;DP.off.clear();DP.ex.clear();DP.add.clear();dpKeep();dpRun()},800)});
@@ -4388,6 +4399,10 @@ $('[data-v="plan"]').addEventListener('click',async e=>{const T=e.target;
   const off=T.closest('[data-dpoff]');if(off){const k=off.dataset.dpoff;DP.off.has(k)?DP.off.delete(k):DP.off.add(k);dpKeep();dpRun();return}
   if(T.closest('#dpSave')){const q=DP.q.trim();if(q){DP.set.presets=[q,...(DP.set.presets||[]).filter(x=>x!==q)].slice(0,10);dpSaveSet();dpIdeas();dpGot();toast('Saved. It’s a button above the bar now.')}return}
   {const tp=T.closest('[data-dptp]');if(tp){if(typeof openTpStop!=='function'){toast('Touch points aren’t available here');return}openTpStop();if($('#tpDrawer').hidden)return;tpPick(tp.dataset.dptp);return}}
+  {const rm=T.closest('[data-dprm]');if(rm){dpRemove(rm.dataset.dprm);return}}
+  {const sw=T.closest('[data-dpswap]');if(sw){DP.add.add(sw.dataset.dpswap);DP.ex.delete(sw.dataset.dpswap);DP.swap=null;dpKeep();dpRun();toast('Added to today');return}}
+  if(T.closest('[data-dpswapno]')){DP.swap=null;dpDraw();return}
+  {const un=T.closest('[data-dpundo]');if(un){DP.ex.delete(un.dataset.dpundo);DP.swap=null;dpKeep();dpRun();return}}
   if(T.closest('#dpRelocate')){dpLocate(true);dpRun();return}
   if(T.closest('#dpResetPicks')){DP.ex.clear();DP.add.clear();dpKeep();dpRun();return}
   if(T.closest('#dpHomeHere')){if(!('geolocation' in navigator)){toast('This device can’t share its location');return}toast('Finding your location…');
@@ -4399,7 +4414,7 @@ $('[data-v="plan"]').addEventListener('click',async e=>{const T=e.target;
 Return {"rewrite": a short plain request using ONLY these phrases joined by " and ": "overdue", "due today", "due this week", "flagged", "missing info", "high priority", "low priority", "never visited", "not visited in N weeks", "along the lake", "near me", "near <Ontario town>", "within N km", "N stops", "from H:MM am to H:MM pm", "half day", "N min each", "lunch N min", "tomorrow", "active", "upcoming", "watching", "back home", "one way", "start from home"}.`;
       const j=await window.__aiJson(prompt,[]);const rw=j&&String(j.rewrite||'').trim();if(rw){DP.ai=false;dpGo(rw);toast('AI read it as: '+rw)}else throw 0}catch{DP.ai=false;dpGot();toast('AI couldn’t read that one. Try the buttons above.')}return}});
 $('[data-v="plan"]').addEventListener('change',e=>{const T=e.target;
-  const x=T.dataset.dpx;if(x){DP.ex.add(x);DP.add.delete(x);dpKeep();dpRun();return}
+  const x=T.dataset.dpx;if(x){dpRemove(x);return}
   const a=T.dataset.dpin;if(a){DP.add.add(a);DP.ex.delete(a);dpKeep();dpRun();return}
   const map={dpStart:'start',dpEnd:'end',dpStop:'stop',dpLunch:'lunch',dpFrom:'from',dpBack:'back'}[T.id];if(!map)return;
   let v=T.value;if(map==='stop'||map==='lunch')v=+v;if(map==='from'&&v==='home'&&!DP.set.home){toast('Set your home address first (below)');}
@@ -5473,6 +5488,7 @@ const timer=null;
 :where(html.glass) .dpbar input{border-radius:10px}
 :where(html.glass) .dpchip{border-radius:10px}
 :where(html.glass) .dptag{border-radius:10px}
+:where(html.glass) .dpswap{border-radius:10px}
 :where(html.glass.gdark) .dpu.dput{color:#f49671}
 :where(html.glass.gdark) .dpdot{border:2px solid rgba(255,255,255,.14)}
 :where(html.glass.gdark) .leaflet-container{background:rgba(255,255,255,0.083)}
@@ -6126,7 +6142,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217132838";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261217133010";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
