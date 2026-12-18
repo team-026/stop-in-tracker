@@ -3810,27 +3810,28 @@ function tsecInit(){$$('details.tsec[data-tsec]').forEach(d=>{if(!d.closest('#to
 /* ---------- daily activity (stops made, customers added) ---------- */
 const locDay=v=>{if(!v)return '';const t=String(v);if(/^\d{4}-\d{2}-\d{2}$/.test(t))return t;const d=new Date(t);return isNaN(d)?t.slice(0,10):iso(d)};
 function actIndex(rep){const inRep=r=>!rep||(rep==='__none'?!r:r===rep);
-  const stops={},nc={},ns={},tp={},td={};const put=(o,d,k,v)=>{if(!d)return;(o[d]=o[d]||new Map());const m=o[d];if(!m.has(k))m.set(k,v);return m.get(k)};
+  const stops={},nc={},ns={},tp={},td={},act={};const put=(o,d,k,v)=>{if(!d)return;(o[d]=o[d]||new Map());const m=o[d];if(!m.has(k))m.set(k,v);return m.get(k)};
   const seen=new Set();
   for(const s of S.stops){if(!inRep(s.rep))continue;const m=siteOf(s),sk=m[0].id;
-    for(const h of visTouches(s)){if(!h.date||/^Status/.test(h.kind||''))continue;tp[h.date]=(tp[h.date]||0)+1;
+    for(const h of visTouches(s)){if(!h.date||/^Status/.test(h.kind||''))continue;tp[h.date]=(tp[h.date]||0)+1;act[h.date]=(act[h.date]||0)+1;
       if(VISK.has(h.kind||'')){const e=put(stops,h.date,sk,{m,cos:new Set()});e.cos.add(s.company||'')}}
-    if(!seen.has(sk)){seen.add(sk);for(const v of (siteVal(m,'siteVisits')||[])){if(!v.date)continue;const e=put(stops,v.date,sk,{m,cos:new Set()});(v.spoke||[]).forEach(p=>p&&p.company&&e.cos.add(p.company))}
+    if(!seen.has(sk)){seen.add(sk);for(const v of (siteVal(m,'siteVisits')||[])){if(!v.date)continue;if(!(v.spoke||[]).some(p=>p&&p.company))act[v.date]=(act[v.date]||0)+1;const e=put(stops,v.date,sk,{m,cos:new Set()});(v.spoke||[]).forEach(p=>p&&p.company&&e.cos.add(p.company))}
       const sd=m.filter(x=>inRep(x.rep)).map(x=>locDay(x.createdAt)).filter(Boolean).sort()[0];if(sd)put(ns,sd,sk,m)}}
-  for(const c of S.custs){if(!inRep(c.rep))continue;for(const h of (c.touches||[]))if(h.date)tp[h.date]=(tp[h.date]||0)+1}
+  for(const c of S.custs){if(!inRep(c.rep))continue;for(const h of (c.touches||[]))if(h.date){tp[h.date]=(tp[h.date]||0)+1;act[h.date]=(act[h.date]||0)+1}}
   for(const c of customers()){if(!inRep(c.rep))continue;const d=[...c.sites.map(x=>locDay(x.createdAt)),locDay(c.doc.createdAt)].filter(Boolean).sort()[0];if(d)put(nc,d,c.key,c)}
   for(const t of S.tasks){if(t.status==='done'&&t.doneAt){const d=locDay(t.doneAt);td[d]=(td[d]||0)+1}}
-  return {stops,nc,ns,tp,td}}
+  return {stops,nc,ns,tp,td,act}}
 const actSum=(A,a,b)=>{const n=o=>Object.entries(o).filter(([d])=>d>=a&&d<=b).reduce((x,[,v])=>x+(typeof v==='number'?v:v.size),0);
   const days=new Set(Object.keys(A.stops).filter(d=>d>=a&&d<=b));return {stops:n(A.stops),nc:n(A.nc),ns:n(A.ns),tp:n(A.tp),td:n(A.td),days:days.size}};
 S.actOpen=S.actOpen||new Set();
-function actLists(A,d,pre){const st=[...(A.stops[d]?.values()||[])],nc=[...(A.nc[d]?.values()||[])],ns=[...(A.ns[d]?.values()||[])];
+function actLists(A,d,pre,noSt){const st=[...(A.stops[d]?.values()||[])],nc=[...(A.nc[d]?.values()||[])],ns=[...(A.ns[d]?.values()||[])];
   const one=(k,cls,n,lbl,body)=>`<details class="dsum ${cls}" data-actk="${pre+k}"${S.actOpen.has(pre+k)?' open':''}><summary><b>${n}</b> ${lbl}</summary><div class="dl">${body}</div></details>`;
   const out=[];
-  if(st.length)out.push(one('st','st',st.length,st.length===1?'stop made':'stops made',st.map(e=>{const cos=[...e.cos].filter(Boolean);const all=[...new Set(e.m.map(x=>x.company).filter(Boolean))];return `<div><a href="#" data-open="${esc(e.m[0].id)}">${esc(siteHead(e.m))}</a><div class="muted">${esc((cos.length?cos:all).slice(0,4).join(', '))}${(cos.length?cos:all).length>4?' +'+((cos.length?cos:all).length-4):''}</div></div>`}).join('')));
+  if(st.length&&!noSt)out.push(one('st','st',st.length,st.length===1?'stop made':'stops made',st.map(e=>{const cos=[...e.cos].filter(Boolean);const all=[...new Set(e.m.map(x=>x.company).filter(Boolean))];return `<div><a href="#" data-open="${esc(e.m[0].id)}">${esc(siteHead(e.m))}</a><div class="muted">${esc((cos.length?cos:all).slice(0,4).join(', '))}${(cos.length?cos:all).length>4?' +'+((cos.length?cos:all).length-4):''}</div></div>`}).join('')));
   if(nc.length)out.push(one('nc','nc',nc.length,nc.length===1?'new customer':'new customers',nc.map(c=>`<div><a href="#" data-cust="${esc(c.key)}">${esc(c.name)}</a>${c.sites.length?`<div class="muted">${esc(c.sites.map(x=>x.address||'').filter(Boolean).slice(0,2).join(' · '))}</div>`:''}</div>`).join('')));
   if(ns.length)out.push(one('ns','ns',ns.length,ns.length===1?'new site':'new sites',ns.map(m=>`<div><a href="#" data-open="${esc(m[0].id)}">${esc(siteHead(m))}</a><div class="muted">${esc([...new Set(m.map(x=>x.company).filter(Boolean))].slice(0,3).join(', '))}</div></div>`).join('')));
   return out.join('')}
+function actStBody(A,d){const st=[...(A.stops[d]?.values()||[])];return st.map(e=>{const cos=[...e.cos].filter(Boolean);const all=[...new Set(e.m.map(x=>x.company).filter(Boolean))];const l=cos.length?cos:all;return `<div><a href="#" data-open="${esc(e.m[0].id)}">${esc(siteHead(e.m))}</a><div class="muted">${esc(l.slice(0,4).join(', '))}${l.length>4?' +'+(l.length-4):''}</div></div>`}).join('')}
 document.addEventListener('click',e=>{const sm=e.target.closest('details[data-actk]>summary');if(!sm)return;const d=sm.parentElement,k=d.dataset.actk;if(d.open)S.actOpen.delete(k);else S.actOpen.add(k)},true);
 function rAct(){const box=$('#actCard');if(!box)return;if(!S.loaded){box.innerHTML='';return}
   const A=actIndex(''),t=today(),dt=new Date(t+'T12:00'),wd=(dt.getDay()+6)%7,ws=addDays(-wd,t),lws=addDays(-7,ws),lwe=addDays(-1,ws),ms=t.slice(0,8)+'01',pm=new Date(dt.getFullYear(),dt.getMonth()-1,1,12),pms=iso(pm),pme=addDays(-1,ms);
@@ -3873,13 +3874,13 @@ function rCal(){calInit();const C=S.cal,first=new Date(C.y,C.m,1,12),start=addDa
   const items=calItems(start,end),by={};items.forEach(x=>(by[x.date]=by[x.date]||[]).push(x));
   const ord=x=>(x.done?2:x.proj?1:0);Object.values(by).forEach(l=>l.sort((p,q)=>ord(p)-ord(q)||p.title.localeCompare(q.title)));
   const A=actIndex(C.rep);C.A=A;const cd=$('#calDay');if(cd&&cd.parentElement===$('#calGrid'))$('.calwrap').appendChild(cd);
-  let h='';for(let i=0;i<42;i++){const d=addDays(i,start),dt=new Date(d+'T12:00'),l=by[d]||[],ns=A.stops[d]?.size||0,nn=A.nc[d]?.size||0,pl=l.filter(x=>!x.done&&x.src!=='log'),np=pl.length,po=pl.some(x=>!x.proj&&x.date<T);
-    h+=`<div class="cday${dt.getMonth()!==C.m?' out':''}${dt.getDay()%6===0?' wknd':''}${d===T?' today':''}${d===C.sel?' sel':''}" data-day="${d}" role="button" tabindex="0" aria-label="${esc(dt.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}: ${ns} stops made, ${nn} new customers, ${np} planned">
-      <span class="dn">${dt.getDate()}</span><span class="csum">${ns?`<span class="cs st" title="${ns} stop${ns===1?'':'s'} made"><b>${ns}</b> stop${ns===1?'':'s'}</span>`:''}${nn?`<span class="cs nc" title="${nn} customer${nn===1?'':'s'} added"><b>${nn}</b> new</span>`:''}${np?`<span class="cs pl${po?' over':''}" title="${np} follow-up${np===1?'':'s'} or to-do${np===1?'':'s'} due${po?', overdue':''}"><b>${np}</b> due</span>`:''}</span>
+  let h='';for(let i=0;i<42;i++){const d=addDays(i,start),dt=new Date(d+'T12:00'),l=by[d]||[],ns=A.act[d]||0,nn=A.nc[d]?.size||0,pl=l.filter(x=>!x.done&&x.src!=='log'),np=pl.length,po=pl.some(x=>!x.proj&&x.date<T);
+    h+=`<div class="cday${dt.getMonth()!==C.m?' out':''}${dt.getDay()%6===0?' wknd':''}${d===T?' today':''}${d===C.sel?' sel':''}" data-day="${d}" role="button" tabindex="0" aria-label="${esc(dt.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}: ${ns} activities, ${nn} new customers, ${np} planned">
+      <span class="dn">${dt.getDate()}</span><span class="csum">${ns?`<span class="cs st" title="${ns} site stop${ns===1?'':'s'} and customer touch point${ns===1?'':'s'}"><b>${ns}</b> done</span>`:''}${nn?`<span class="cs nc" title="${nn} customer${nn===1?'':'s'} added"><b>${nn}</b> new</span>`:''}${np?`<span class="cs pl${po?' over':''}" title="${np} follow-up${np===1?'':'s'} or to-do${np===1?'':'s'} due${po?', overdue':''}"><b>${np}</b> due</span>`:''}</span>
       <span class="cdots">${ns?'<i class="st"></i>':''}${nn?'<i class="nc"></i>':''}${np?`<i class="pl${po?' over':''}"></i>`:''}</span></div>`}
   const g=$('#calGrid');g.innerHTML=h;if(C.anim){g.style.setProperty('--dx',C.anim==='prev'?'-30px':'30px');g.classList.remove('anim');void g.offsetWidth;g.classList.add('anim');C.anim=''}
   calPlace();
-  $('#calLegend').innerHTML='<span><i style="background:#16a34a"></i>📍 Stops made</span><span><i style="background:#2563eb"></i>➕ New customers</span><span><i style="background:#71717a"></i>🗓 Follow-ups and to-dos due</span><span style="flex-basis:100%;height:0"></span>'+FTYPES.map(t=>`<span style="${tvars(t[0])}"><i></i>${t[0]==='Task'?'To-do':t[0]}</span>`).join('')+'<span><i style="background:transparent;border:1.5px dashed #999"></i>Repeats</span><span style="flex-basis:100%">Tap a day to see its stops, new customers and plans. Drag a follow-up from the day list onto another day to move it.</span>';
+  $('#calLegend').innerHTML='<span><i style="background:#16a34a"></i>📍 Activity (site stops + customer touch points)</span><span><i style="background:#2563eb"></i>➕ New customers</span><span><i style="background:#71717a"></i>🗓 Follow-ups and to-dos due</span><span style="flex-basis:100%;height:0"></span>'+FTYPES.map(t=>`<span style="${tvars(t[0])}"><i></i>${t[0]==='Task'?'To-do':t[0]}</span>`).join('')+'<span><i style="background:transparent;border:1.5px dashed #999"></i>Repeats</span><span style="flex-basis:100%">Tap a day to see its stops, new customers and plans. Drag a follow-up from the day list onto another day to move it.</span>';
   calDay()}
 function evCard(x,i){const T=today(),od=!x.done&&!x.proj&&x.date<T,ft=FT(x.type);
   return `<div class="ev${x.done?' done':''}${x.proj?' proj':''}" style="${tvars(x.type)};--i:${i}" data-ev="${esc(x.uid)}"${x.proj||x.done||x.src==='log'?'':` draggable="true" data-drag="${esc(x.uid)}"`}>
@@ -3891,7 +3892,7 @@ function evCard(x,i){const T=today(),od=!x.done&&!x.proj&&x.date<T,ft=FT(x.type)
 function calDay(){let C=S.cal,d=C.sel,T=today(),dt=new Date(d+'T12:00'),l=calItems(d,d).sort((p,q)=>(p.done-q.done)||(!!p.proj-!!q.proj));
   const over=d===T?calItems('2000-01-01',addDays(-1)).filter(x=>!x.done&&!x.proj&&x.src!=='log'):[];let i=0;
   const A=C.A||actIndex(C.rep),logs=l.filter(x=>x.src==='log');l=l.filter(x=>x.src!=='log');
-  const lk='cal:log',sums=actLists(A,d,'cal:')+(logs.length?`<details class="dsum lg" data-actk="${lk}"${S.actOpen.has(lk)?' open':''}><summary><b>${logs.length}</b> touch point${logs.length===1?'':'s'} logged</summary><div class="dl lgl">${logs.map(x=>evCard(x,0)).join('')}</div></details>`:'');
+  const lk='cal:act',na=A.act[d]||0,stB=actStBody(A,d),sums=(na||stB||logs.length?`<details class="dsum st" data-actk="${lk}"${S.actOpen.has(lk)?' open':''}><summary><b>${na}</b> ${na===1?'activity':'activities'} <span class="muted" style="font-weight:500">· site stops + customer touch points</span></summary><div class="dl">${stB?`<div class="agsec" style="margin:2px 0 4px">📍 Sites stopped at</div>${stB}`:''}${logs.length?`<div class="agsec" style="margin:8px 0 4px">🤝 Touch points</div><div class="lgl">${logs.map(x=>evCard(x,0)).join('')}</div>`:''}</div></details>`:'')+actLists(A,d,'cal:',1);
   const box=$('#calDay');box.innerHTML=`<div class="ahead"><div><h2>${esc(d===T?'Today':d===addDays(1)?'Tomorrow':dt.toLocaleDateString(undefined,{weekday:'long'}))}</h2><div class="asub">${esc(dt.toLocaleDateString(undefined,{weekday:d===T||d===addDays(1)?'long':undefined,month:'long',day:'numeric',year:'numeric'}))}</div></div><button type="button" class="small primary" data-caladd="${d}">+ Add</button></div>
     ${sums?`<div class="dsums">${sums}</div>`:(d<=T?'<div class="dnone">No stops or new customers on this day.</div>':'')}
     ${over.length||l.length?'<div class="agsec">Planned</div>':''}
@@ -4077,7 +4078,7 @@ function rComp(){drawSupMgr();
 /* ---------- reports ---------- */
 function rReports(){
   const t=today(),T=allTouches(),wkStart=n=>addDays(-6-7*n);
-  const wk=[...Array(8)].map((_,i)=>{const n=7-i,a=wkStart(n),b=addDays(-7*n);return {a,b,n:T.filter(x=>x.date>=a&&x.date<=b).length,cur:n===0}});
+  const AT=actIndex('').act,wk=[...Array(8)].map((_,i)=>{const n=7-i,a=wkStart(n),b=addDays(-7*n);return {a,b,n:Object.entries(AT).reduce((z,[d,v])=>z+(d>=a&&d<=b?v:0),0),cur:n===0}});
   const mx=Math.max(1,...wk.map(w=>w.n));
   $('#weeks').innerHTML=wk.map(w=>`<div class="wk"><b>${w.n}</b><i class="${w.cur?'cur':''}" style="height:${Math.round(120*w.n/mx)}px"></i><span>${esc(fmt(w.a))}</span></div>`).join('');
   const won=S.deals.filter(d=>d.stage==='won').length,lost=S.deals.filter(d=>d.stage==='lost').length;
@@ -6347,7 +6348,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261218163011";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261218163551";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
