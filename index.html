@@ -2768,6 +2768,7 @@ const VISK=new Set(['','Visit','Site visit']);
 const lastStop=m=>{let b='';for(const x of m){for(const h of stopTouches(x))if(h.date&&VISK.has(h.kind||'')&&h.date>b)b=h.date}for(const v of (siteVal(m,'siteVisits')||[]))if(v.date>b)b=v.date;return b};
 const stopTouches=s=>{const h=[...(s.history||[])];if(s.lastTouch&&!h.some(x=>x.date===s.lastTouch))h.push({date:s.lastTouch,contact:s.contactName});return h};
 const isMadeTp=h=>!!h&&h.kind==='Site created';const visTouches=s=>stopTouches(s).filter(h=>!isMadeTp(h));
+const siteLastTp=m=>{let d='';for(const x of m)for(const h of visTouches(x))if(h.date&&!/^Status/.test(h.kind||'')&&h.date>d)d=h.date;for(const v of (siteVal(m,'siteVisits')||[]))if(v&&v.date>d)d=v.date;return d};
 const allTouches=()=>{const out=[];S.stops.forEach(s=>visTouches(s).forEach(t=>out.push({...t,company:s.company,rep:s.rep,site:s.address})));S.custs.forEach(c=>(c.touches||[]).forEach(t=>out.push({...t,company:c.name,rep:c.rep,site:t.kind||'Call / other'})));return out};
 const person=n=>S.reps.find(r=>r.name===n);
 const roleOf=n=>person(n)?.role||'';
@@ -2979,7 +2980,7 @@ function sitePopupHtml(m){const all=grpOf(m[0])||m,lead=all.find(x=>x.isGC)||m[0
   if(!cn){const x=all.find(x=>x.contactName);if(x){cn=x.contactName;cp=x.contactPhone||'';cr=x.contactRoleFor===x.contactName?(x.contactRole||''):'';cc=all.length>1?x.company:''}}
   const more=(Array.isArray(siteVal(all,'siteMore'))?siteVal(all,'siteMore'):[]).filter(c=>c&&c.name).length,sub=[cr,cc].filter(Boolean).join(' · ');
   const con=cn?`<div class="ppcon"><b>${esc(cn)}</b>${cp?` · <a href="tel:${esc(String(cp).replace(/[^\d+]/g,''))}">${esc(fmtPhone(cp))}</a>`:''}${sub||more?`<div class="muted">${esc(sub)}${more?`${sub?' · ':''}+${more} more`:''}</div>`:''}</div>`:'<div class="ppcon muted">None yet</div>';
-  return `<div class="pp">${all.some(isAttn)?'<div class="attnb ppattn">🚩 Needs attention</div>':''}<div class="pphead">${esc(siteHead(all))}</div><div class="ppptype">${siteVal(all,'projType')?esc(siteVal(all,'projType')):'<span class="muted">Project type unknown</span>'}<span class="muted" style="font-size:.9em"> · Last touch ${(()=>{let d='';for(const x of all){if(x.lastTouch>d)d=x.lastTouch;for(const h of stopTouches(x))if(h.date>d)d=h.date}for(const v of (siteVal(all,'siteVisits')||[]))if(v.date>d)d=v.date;return d?esc(fmt(d)):'none'})()}</span></div>
+  return `<div class="pp">${all.some(isAttn)?'<div class="attnb ppattn">🚩 Needs attention</div>':''}<div class="pphead">${esc(siteHead(all))}</div><div class="ppptype">${siteVal(all,'projType')?esc(siteVal(all,'projType')):'<span class="muted">Project type unknown</span>'}<span class="muted" style="font-size:.9em"> · Last touch ${(d=>d?esc(fmt(d)):'none')(siteLastTp(all))}</span></div>
   <div class="ppcos"><span class="ppil">On site</span>${cos.join('')||'<span class="muted">None yet</span>'}</div>
   <div class="ppconrow"><span class="ppil">Contact</span>${con}</div>
   <div class="ppbtns"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">Directions</a><a class="btn small ppopen" href="#" data-pedit="${esc(lead.id)}" data-tagdone="1">Open</a></div></div>`}
@@ -3066,9 +3067,9 @@ function arrHtml(id,dm){const s0=swFind(id);if(!s0)return '';const all=siteOf(s0
   const con=cn?`<div class="arrcon"><div class="arrcn"><b>${esc(cn)}</b>${sub?` <span class="muted">· ${esc(sub)}</span>`:''}${moreC.length?` <span class="muted">· +${moreC.length} more</span>`:''}</div><div class="arrcb">${cp?`<a class="btn small primary" href="tel:${esc(tel(cp))}" title="Call ${esc(fmtPhone(cp))}" aria-label="Call ${esc(fmtPhone(cp))}">📞</a>`:''}${ce?`<a class="btn small" href="mailto:${esc(ce)}" title="Email" aria-label="Email">✉️</a>`:''}</div></div>`
     :'<div class="arrcon muted">No site contact saved yet</div>';
   const more=moreC.length?`<div class="arrmore">${moreC.map(c=>`<div><b>${esc(c.name)}</b>${[c.role,c.co].filter(Boolean).length?` <span class="muted">${esc([c.role,c.co].filter(Boolean).join(' · '))}</span>`:''}${c.phone?` · <a href="tel:${esc(tel(c.phone))}">${esc(fmtPhone(c.phone))}</a>`:''}</div>`).join('')}</div>`:'';
-  let lt='';for(const x of all){if(x.lastTouch>lt)lt=x.lastTouch;for(const h of stopTouches(x))if(h.date>lt)lt=h.date}
-  const ls=lastStop(all),due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',fq=arrFreq(siteVal(all,'followEvery')),t=today();
-  const chips=[`<span class="arrchip">Last stop <b>${ls?esc(fmt(ls)):lt?esc(fmt(lt)):'never'}</b></span>`,
+  const lt=siteLastTp(all);
+  const ls=lt,due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',fq=arrFreq(siteVal(all,'followEvery')),t=today();
+  const chips=[`<span class="arrchip">Last touch <b>${lt?esc(fmt(lt)):'never'}</b></span>`,
     due?`<span class="arrchip${due<t?' od':due===t?' dt':''}">${due<t?'Overdue':due===t?'Due today':'Next'} <b>${esc(fmt(due))}</b></span>`:'',
     fq?`<span class="arrchip"><b>${esc(fq)}</b></span>`:''].filter(Boolean).join('');
   const vis=[...(siteVal(all,'siteVisits')||[])].filter(v=>v&&v.note).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
@@ -6346,7 +6347,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261217184347";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261218163011";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
