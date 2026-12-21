@@ -2811,7 +2811,7 @@ function nEditor(){const body=$('#nBody');const id=S.nOpen;NS.del=false;
     <div class="nquick full"><span>Quick due:</span><button type="button" class="small" data-ndue="2h">In 2 hours</button><button type="button" class="small" data-ndue="tom">Tomorrow 8 AM</button><button type="button" class="small" data-ndue="mid">Mid next week</button><button type="button" class="small" data-ndue="">No due date</button></div>
     <label class="full">Tab name <small>(fills itself from your note; type here to change it)</small><input name="label" autocomplete="off"></label>
     <div class="nai full"><div class="nairow"><button type="button" class="primary nrecb" data-nrec="1" title="Put your phone on speaker next to the tablet and keep this screen on. When you tap Stop, AI adds call notes and a summary.">🎙 Listen to a call</button><button type="button" class="nsumb" data-nsum="1">✨ Summarize this note</button></div>
-      <div class="nrecst" id="nRecSt" hidden><span class="nlvl"><i id="nLvl"></i></span><span id="nRecTx"></span></div>
+      <div class="nrecst" id="nRecSt" hidden><span class="nlvl"><i id="nLvl"></i></span><span id="nRecTx" style="white-space:pre-line"></span></div>
       <div class="nhint">Put your phone on speaker next to the tablet, tap <b>Listen to a call</b> and keep this screen on. When you tap Stop, AI adds call notes to your note and writes the summary below.</div></div>
     <label class="full">Note<textarea name="body" placeholder="Write your note…"></textarea></label>
     <label class="full">Summary<textarea name="summary" class="nsumta" placeholder="Tap ✨ Summarize this note, or listen to a call, and a summary shows up here. You can edit it."></textarea></label>
@@ -2870,9 +2870,28 @@ function nApply(id,ch){/* put AI results on a note, in the editor if it is open 
 const nGet=(id,k)=>{if(S.nOpen===id){const el=$(`#nBody [name=${k}]`);if(el)return el.value}const n=S.notes.find(x=>x.id===id)||NS.cache[id]||{};return n[k]||''};
 const nWhoTxt=id=>{const c=nGet(id,'customer'),p=nGet(id,'contact');return c||p?' The customer is '+[p,c].filter(Boolean).join(' from ')+'.':''};
 function nAiErr(e){return e&&e.message||'AI couldn’t do that right now. Try again in a minute.'}
+/* microphone: try the tuned settings, then plain audio; explain failures in plain steps (iPad first) */
+async function nMicGet(){const md=navigator.mediaDevices;
+  try{return await md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
+  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;
+    await new Promise(r=>setTimeout(r,300));return await md.getUserMedia({audio:true})}}
+function nMicHelp(e){const n=e&&e.name||'',ua=navigator.userAgent||'';
+  const ios=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const home=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  const chrome=/CriOS/.test(ua),edge=/EdgiOS/.test(ua),ff=/FxiOS/.test(ua);
+  if(n==='NotAllowedError'||n==='SecurityError'){
+    if(ios&&(chrome||edge||ff)){const app=chrome?'Chrome':edge?'Edge':'Firefox';
+      return `The microphone is turned off for ${app}. To fix it:\n1. Open the iPad Settings app.\n2. Tap Apps, then ${app} (on older iPads, scroll down to ${app}).\n3. Turn Microphone on.\n4. Come back here, reload the page, tap Listen to a call, and tap Allow.`}
+    if(ios&&home)return 'The microphone isn’t allowed for the Stop-Ins home screen app. To fix it:\n1. Open the iPad Settings app, tap Apps, then Safari.\n2. Scroll to Microphone and pick Ask or Allow.\n3. Swipe the Stop-Ins app closed, open it again, tap Listen to a call, and tap Allow.\nStill blocked? Open the website in Safari instead and use it from there.';
+    if(ios)return 'Safari is blocking the microphone for this site. To fix it:\n1. Tap the page settings button at the left of the address bar (it looks like aA or a small page icon).\n2. Tap Website Settings, set Microphone to Allow, and tap Done.\n3. Tap Listen to a call again.\nIf Microphone is already Allow: open the iPad Settings app, tap Apps, then Safari, scroll to Microphone, and pick Ask or Allow.';
+    return 'The browser is blocking the microphone for this site. Click the icon at the left of the web address, set Microphone to Allow, reload the page, and try again.'}
+  if(n==='NotReadableError'||n==='AbortError'||n==='TrackStartError')
+    return 'The microphone is busy with something else.'+(ios?' If the call is on this same iPad, the iPad won’t let another app listen in. Take the call on your phone on speaker, set it next to the tablet, and tap Listen to a call.':' Close other apps or tabs using the microphone and try again.');
+  if(n==='NotFoundError'||n==='OverconstrainedError')return 'No microphone was found on this device.';
+  return 'Couldn’t start the microphone'+(n?' ('+n+')':'')+'. Reload the page and try again.'}
 async function nRecStart(){if(!window.__aiJson){toast('Listening to calls works on the website version, where your AI setup lives.');return}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('This browser can’t record. Try Chrome or Safari.');return}
-  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}catch{toast('The microphone is blocked. Allow the microphone for this site, then try again.');return}
+  let st;try{st=await nMicGet()}catch(e){NR.id=S.nOpen;NR.msg='';nRecUi(nMicHelp(e));toast(e&&e.name==='NotAllowedError'?'The microphone isn’t allowed yet. Steps are under the button.':'Couldn’t use the microphone. Details are under the button.');return}
   if(S.nOpen==='__new'){NS.force=true;NS.dirty=true;const at=$('#nBody [name=at]');if(at&&!at.value)at.value=nNow();await nSave()}
   if(!S.nOpen||S.nOpen==='__new'){st.getTracks().forEach(t=>t.stop());toast('Couldn’t start the note. Try again.');return}
   Object.assign(NR,{on:true,id:S.nOpen,stream:st,segs:[],parts:[],pend:[],t0:Date.now(),seq:0});
@@ -6348,7 +6367,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261218163551";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261221152906";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
