@@ -1,0 +1,75 @@
+/* ================= BACKGROUND LIBRARY (20) =================
+   Every background is drawn from theme tokens, so it follows light/dark. */
+.bgl{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict;transition:opacity .4s var(--ease)}
+.bgl.thumb{position:absolute;z-index:0}
+.bgl>*{position:absolute;inset:0}
+.bgl svg{width:100%;height:100%}
+.bgl.swap{opacity:0}
+/* 1 contour */
+.b-contour path{fill:none;stroke:rgb(var(--ink-rgb)/.05);stroke-width:1;vector-effect:non-scaling-stroke}
+.b-contour path.hot{stroke:color-mix(in oklch,var(--acc) 28%,transparent)}
+.b-contour svg{will-change:transform;animation:bgDrift 60s linear infinite alternate}
+/* 2 graphite */
+.b-graphite>i{background:radial-gradient(80% 60% at 50% -10%,rgb(var(--ink-rgb)/.07),transparent 70%),radial-gradient(circle,rgb(var(--ink-rgb)/.13) 1px,transparent 1.3px) 0 0/26px 26px;-webkit-mask-image:linear-gradient(#000,transparent 80%);mask-image:linear-gradient(#000,transparent 80%)}
+/* 3 dusk */
+.b-dusk>i{inset:auto -15% -45% -15%;height:85%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklch,var(--acc) 42%,transparent),color-mix(in oklch,oklch(55% .17 350) 16%,transparent) 55%,transparent);filter:blur(30px);animation:bgBreath 16s ease-in-out infinite alternate}
+/* 4 red glow */
+.b-glow>i{border-radius:50%;filter:blur(80px);animation:bgDrift 28s var(--ease) infinite alternate}
+.b-glow>i:nth-child(1){inset:auto;width:90%;height:120%;left:-35%;top:-60%;background:var(--acc);opacity:.32}
+.b-glow>i:nth-child(2){inset:auto;width:60%;height:80%;right:-25%;top:20%;background:oklch(55% .2 20);opacity:.15;animation-delay:-9s}
+/* 5 mesh */
+.b-mesh>i{background:radial-gradient(40% 50% at 15% 15%,color-mix(in oklch,var(--acc) 30%,transparent),transparent),radial-gradient(35% 45% at 85% 20%,color-mix(in oklch,var(--violet) 22%,transparent),transparent),radial-gradient(40% 40% at 70% 95%,color-mix(in oklch,var(--acc-2) 18%,transparent),transparent),radial-gradient(30% 40% at 30% 80%,color-mix(in oklch,var(--blue) 12%,transparent),transparent);filter:blur(10px);animation:bgMesh 24s ease-in-out infinite alternate}
+/* 6 blueprint */
+.b-blueprint>i{background:linear-gradient(rgb(var(--ink-rgb)/.07) 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,rgb(var(--ink-rgb)/.07) 1px,transparent 1px) 0 0/120px 120px,linear-gradient(rgb(var(--ink-rgb)/.035) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgb(var(--ink-rgb)/.035) 1px,transparent 1px) 0 0/24px 24px;-webkit-mask-image:radial-gradient(90% 80% at 50% 20%,#000,transparent);mask-image:radial-gradient(90% 80% at 50% 20%,#000,transparent)}
+/* 7 waves */
+.b-waves path{fill:none;stroke:rgb(var(--ink-rgb)/.07);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.b-waves path:nth-child(3n){stroke:color-mix(in oklch,var(--acc) 35%,transparent)}
+.b-waves svg{width:114%;will-change:transform;animation:bgSlide 30s linear infinite alternate}
+/* 8 grain */
+.b-grain>i:first-child{background:radial-gradient(120% 90% at 50% 0%,color-mix(in oklch,var(--acc) 9%,transparent),transparent 60%),radial-gradient(140% 120% at 50% 50%,transparent 55%,rgb(var(--ink-rgb)/.06))}
+.b-grain>i:last-child{opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* 9 aurora */
+.b-aurora>i{inset:auto -30%;top:-10%;height:55%;transform:rotate(-8deg);background:linear-gradient(90deg,transparent,color-mix(in oklch,var(--acc) 60%,transparent),color-mix(in oklch,var(--violet) 50%,transparent),color-mix(in oklch,var(--acc-2) 40%,transparent),transparent);filter:blur(60px);opacity:.38;animation:bgAurora 18s ease-in-out infinite alternate}
+html.glight .b-aurora>i{opacity:.22}
+/* 10 pinstripe */
+.b-pinstripe>i{background:repeating-linear-gradient(135deg,rgb(var(--ink-rgb)/.05) 0 1px,transparent 1px 16px);-webkit-mask-image:linear-gradient(135deg,#000,transparent 70%);mask-image:linear-gradient(135deg,#000,transparent 70%)}
+.b-pinstripe>i+i{background:radial-gradient(50% 40% at 0% 0%,color-mix(in oklch,var(--acc) 14%,transparent),transparent);-webkit-mask-image:none;mask-image:none}
+/* 11 halo */
+.b-halo>i{background:repeating-radial-gradient(circle at 85% 8%,transparent 0 44px,rgb(var(--ink-rgb)/.06) 45px 46px),radial-gradient(30% 30% at 85% 8%,color-mix(in oklch,var(--acc) 22%,transparent),transparent);-webkit-mask-image:radial-gradient(70% 70% at 85% 8%,#000,transparent);mask-image:radial-gradient(70% 70% at 85% 8%,#000,transparent);animation:bgBreath 14s ease-in-out infinite alternate}
+/* 12 spotlight */
+.b-spotlight>i{background:radial-gradient(520px circle at var(--sx,50%) var(--sy,25%),color-mix(in oklch,var(--acc) 18%,transparent),transparent 65%),radial-gradient(circle,rgb(var(--ink-rgb)/.07) 1px,transparent 1.3px) 0 0/22px 22px;transition:background .1s}
+.bgl.thumb.b-spotlight>i{background:radial-gradient(60% 60% at 40% 30%,color-mix(in oklch,var(--acc) 22%,transparent),transparent),radial-gradient(circle,rgb(var(--ink-rgb)/.1) 1px,transparent 1.3px) 0 0/10px 10px}
+/* 13 dust */
+.b-dust>i{background:radial-gradient(1.5px 1.5px at 20% 30%,rgb(var(--ink-rgb)/.5),transparent),radial-gradient(1px 1px at 70% 60%,rgb(var(--ink-rgb)/.45),transparent),radial-gradient(1.2px 1.2px at 40% 80%,rgb(var(--ink-rgb)/.35),transparent),radial-gradient(2px 2px at 85% 15%,color-mix(in oklch,var(--acc) 70%,transparent),transparent);background-size:220px 220px,160px 160px,300px 300px,420px 420px;opacity:.6}
+.b-dust>i+i{background:radial-gradient(60% 50% at 50% 0%,color-mix(in oklch,var(--violet) 10%,transparent),transparent);opacity:1;animation:none}
+/* 14 hex */
+.b-hex path{fill:none;stroke:rgb(var(--ink-rgb)/.06);stroke-width:1}
+.b-hex svg{-webkit-mask-image:radial-gradient(80% 70% at 20% 10%,#000,transparent);mask-image:radial-gradient(80% 70% at 20% 10%,#000,transparent)}
+/* 15 embers */
+.b-embers b{position:absolute;bottom:-10px;width:var(--s);height:var(--s);border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc);opacity:0;animation:bgRise var(--d) linear infinite;animation-delay:var(--dl)}
+.b-embers>i{background:radial-gradient(100% 50% at 50% 100%,color-mix(in oklch,var(--acc) 12%,transparent),transparent)}
+/* 16 split */
+.b-split>i{background:linear-gradient(115deg,color-mix(in oklch,var(--acc) 11%,transparent) 0 44%,transparent 52%)}
+.b-split>i+i{background:linear-gradient(115deg,transparent calc(48% - 1px),rgb(var(--ink-rgb)/.08) 48%,transparent calc(48% + 1px))}
+/* 17 orbs */
+.b-orbs b{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgb(var(--ink-rgb)/.08),color-mix(in oklch,var(--c) 14%,transparent) 60%,transparent 72%);box-shadow:inset 0 0 0 1px rgb(var(--ink-rgb)/.05);animation:bgFloat var(--d) ease-in-out infinite alternate}
+/* 18 roads */
+.b-roads path{fill:none;stroke:rgb(var(--ink-rgb)/.06);stroke-linecap:round;vector-effect:non-scaling-stroke}
+.b-roads circle{fill:var(--acc);opacity:.5}
+.b-roads circle.p{fill:none;stroke:var(--acc);stroke-width:1;opacity:.6}
+/* 19 sweep */
+.b-sweep>i{inset:auto;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;background:conic-gradient(from 0deg,color-mix(in oklch,var(--acc) 30%,transparent),transparent 25%,color-mix(in oklch,var(--violet) 22%,transparent) 50%,transparent 75%,color-mix(in oklch,var(--acc) 30%,transparent));filter:blur(90px);opacity:.35;animation:bgSpin 70s linear infinite}
+.bgl.thumb.b-sweep>i{width:300%;height:300%;margin:-150% 0 0 -150%;filter:blur(20px)}
+html.glight .b-sweep>i{opacity:.22}
+/* 20 plain — nothing */
+@keyframes bgDrift{to{transform:translate(3%,2%) scale(1.06)}}
+@keyframes bgBreath{to{transform:translateY(-3%) scale(1.06);opacity:.85}}
+@keyframes bgMesh{to{transform:scale(1.15) rotate(6deg)}}
+@keyframes bgSlide{to{transform:translateX(-12%)}}
+@keyframes bgAurora{to{transform:rotate(-2deg) translateX(10%)}}
+@keyframes bgRise{0%{transform:translateY(0);opacity:0}10%{opacity:.8}100%{transform:translateY(-110vh);opacity:0}}
+@keyframes bgFloat{to{transform:translate(4%,-6%)}}
+@keyframes bgSpin{to{transform:rotate(1turn)}}
+.bgl.thumb .b-embers b,.bgl.thumb.b-embers b{animation-name:bgRiseT}
+@keyframes bgRiseT{0%{transform:translateY(0);opacity:0}15%{opacity:.8}100%{transform:translateY(-160px);opacity:0}}
+
