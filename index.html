@@ -2058,6 +2058,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .prof.one textarea{border-radius:10px;font-size:14px;padding:6px 10px}
 .prof.one .bignotes{min-height:64px!important;max-height:320px;field-sizing:content;font-size:14px;line-height:1.45}
 .prof.one button.small,.prof.one .btn.small{min-height:28px;padding:2px 10px;font-size:12.5px}
+.cnbox{margin:2px 0 6px}.cnview{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cnview .l{margin:0}.cnview b{font-size:15px}.cnview button{min-height:30px;padding:3px 10px;font-size:13px}.cnedit input{width:100%;max-width:420px;font-weight:600}
 .prof.one form[data-csave] .row button.primary{min-height:32px;padding:4px 14px;font-size:13.5px}
 .prof.one .logbox{padding:8px 10px;gap:6px;border-radius:12px}
 .prof.one .logbox .top{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px 8px}
@@ -3265,6 +3266,29 @@ async function saveCTags(w,fn){if(!S.db)return;const k=w.dataset.ctags,old=S.cus
   try{await S.db.collection('customers').doc(k).set(doc);toast('Tags saved')}catch{toast('Couldn’t save tags. Try again.')}}
 const TKINDS=['Visit','Call','Email','Text','Meeting','Other'];
 const contactRow=(p={},siteId,site)=>`<div class="crow"${siteId?` data-site="${esc(siteId)}"`:''}>${siteId?`<div class="sitelbl">Site contact · ${esc(site||'')}</div>`:''}<input name="cn" value="${esc(p.name||'')}" placeholder="Name" aria-label="Name">${crSel('name="cr" aria-label="Role"',(siteId||p.name||p.phone||p.email)?(p.role||''):null)}<input name="cp" type="tel" value="${esc(fmtPhone(p.phone||''))}" placeholder="Phone" aria-label="Phone"><input name="ce" type="email" value="${esc(p.email||'')}" placeholder="Email" aria-label="Email">${siteId?'<button type="button" class="ghost" data-crm="site" aria-label="Remove this site contact" title="Remove this site contact">✕</button>':'<button type="button" class="ghost" data-crm="1" aria-label="Remove contact">✕</button>'}</div>`;
+async function renameCust(c,nn,doc){const old=c.name,ok=c.key,nk=ckey(nn),now=new Date().toISOString();
+  const other=nk!==ok?customers().find(x=>x.key===nk):null;
+  if(other&&!confirm(`There's already a customer called “${other.name}”. Merge “${old}” into it?`)){toast('Saved. Name not changed.');return}
+  if(other)nn=other.name;
+  const same=v=>v&&ckey(v)===ok;
+  for(const s of c.sites)await S.db.collection('stops').doc(s.id).update({company:nn,updatedAt:now});
+  for(const s of S.stops){const u={};if(same(s.siteConCo))u.siteConCo=nn;
+    if((s.siteMore||[]).some(x=>same(x.co)))u.siteMore=s.siteMore.map(x=>same(x.co)?{...x,co:nn}:x);
+    if((s.siteVisits||[]).some(v=>(v.spoke||[]).some(x=>same(x.company))))u.siteVisits=s.siteVisits.map(v=>({...v,spoke:(v.spoke||[]).map(x=>same(x.company)?{...x,company:nn}:x)}));
+    if(Object.keys(u).length){u.updatedAt=now;await S.db.collection('stops').doc(s.id).update(u)}}
+  for(const d of S.deals.filter(x=>same(x.company)))await S.db.collection('deals').doc(d.id).update({company:nn});
+  for(const d of S.tasks.filter(x=>same(x.company)))await S.db.collection('tasks').doc(d.id).update({company:nn});
+  for(const d of (S.fups||[]).filter(x=>same(x.company)))await S.db.collection('followups').doc(d.id).update({company:nn});
+  for(const d of (S.notes||[]).filter(x=>same(x.customer))){const{id,...r}=d;await S.db.collection('notes').doc(id).set({...r,customer:nn})}
+  let nd={...doc,name:nn};delete nd.id;
+  if(other){const t=S.custs.find(x=>x.id===nk)||{};nd={...nd,...Object.fromEntries(Object.entries(t).filter(([,v])=>v!==''&&v!=null&&!(Array.isArray(v)&&!v.length))),name:nn};
+    nd.contacts=[...(t.contacts||[]),...(doc.contacts||[]).filter(p=>!(t.contacts||[]).some(q=>cacNorm(q.name)===cacNorm(p.name)))];
+    nd.touches=[...(t.touches||[]),...(doc.touches||[])];nd.tags=[...new Set([...(t.tags||[]),...(doc.tags||[])])];
+    if(t.notes&&doc.notes&&t.notes!==doc.notes)nd.notes=t.notes+'\n\n'+doc.notes;delete nd.id}
+  await S.db.collection('customers').doc(nk).set(nd);
+  if(nk!==ok&&S.custs.some(x=>x.id===ok))await S.db.collection('customers').doc(ok).delete();
+  if(nk!==ok){if(S.openC.delete(ok))S.openC.add(nk);S.cTab.set(nk,'gen')}
+  toast(other?`Merged into ${nn}`:`Renamed to ${nn}`);render()}
 async function saveTagLib(list){if(!S.db)return;try{await S.db.collection('settings').doc('tags').set({list,updatedAt:new Date().toISOString()})}catch{toast('Couldn’t save the tag list')}}
 function drawTagMgr(){const box=$('#tagMgr');if(box.hidden)return;const cs=customers();const n=t=>cs.filter(c=>c.ctags.includes(t)).length+S.stops.filter(s=>(s.tags||[]).includes(t)).length;
   box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Your tags</h2><button type="button" class="small ghost" id="tagMgrClose">Done</button></div>
@@ -3352,6 +3376,7 @@ function rCust(){drawTagMgr();
         ${d.otherContacts?`<label class="l">Older contact notes</label><textarea name="other" style="min-height:56px">${esc(d.otherContacts)}</textarea>`:''}
         </div>
         <div class="pane p-gen">
+        <div class="cnbox"><div class="cnview"><span class="l">Customer name</span><b>${esc(c.name)}</b><button type="button" class="small" data-cedit="1">✏️ Edit customer info</button></div><div class="cnedit" hidden><label class="l">Customer name</label><input name="cname" value="${esc(c.name)}" autocomplete="off" aria-label="Customer name"><div class="hint">Press Save changes. The new name goes on all their sites, to-dos, deals and notes.</div></div></div>
         <h4>Account</h4>
         <div class="facts">
           <div><label class="l">Stephensons rep</label><select name="rep"><option value="">No rep yet</option>${assignNames(c.rep).map(n=>`<option ${n===c.rep?'selected':''} value="${esc(n)}">${esc(repLabel(n))}</option>`).join('')}<option value="__newrep">+ Add a new rep…</option></select></div>
@@ -3391,6 +3416,7 @@ $('#custs').addEventListener('change',e=>{if(e.target.dataset?.ctagin)addCTag(e.
 $('#custs').addEventListener('click',async e=>{const T=e.target;
   const ta=T.closest('[data-ctagadd]');if(ta){const t=ta.dataset.ctagadd;saveCTags(ta.closest('[data-ctags]'),a=>a.includes(t)?a:[...a,t]);return}
   const tr=T.closest('[data-ctagrm]');if(tr){const t=tr.dataset.ctagrm;saveCTags(tr.closest('[data-ctags]'),a=>a.filter(x=>x!==t));return}
+  const ce=T.closest('[data-cedit]');if(ce){const b=ce.closest('.cnbox');b.querySelector('.cnview').hidden=true;b.querySelector('.cnedit').hidden=false;const i=b.querySelector('[name=cname]');i.focus();i.select();return}
   if(T.closest('[data-addcontact]')){const f=T.closest('form');f.querySelector('.contacts').insertAdjacentHTML('beforeend',contactRow());f.querySelector('.nocont')?.remove();f.dataset.dirty='1';f.querySelector('.contacts .crow:last-child [name=cn]').focus();return}
   const rm=T.closest('[data-crm]');if(rm){const f=rm.closest('form'),row=rm.closest('.crow');if(rm.dataset.crm==='site'){row.querySelectorAll('[name=cn],[name=cp],[name=ce]').forEach(i=>i.value='');row.hidden=true;f.dataset.dirty='1';toast('Site contact removed. Press Save changes to keep it.');return}row.remove();f.dataset.dirty='1';return}
   const sd=T.closest('[data-sdel]');if(sd&&S.db){if(!sd.dataset.armed){sd.dataset.armed='1';sd.textContent='Tap again to remove';return}
@@ -3418,7 +3444,8 @@ $('#custs').addEventListener('submit',async e=>{e.preventDefault();if(!S.db)retu
           Object.assign(u,{contactName:r.name,contactPhone:r.phone,contactEmail:r.email})}
         if(r){const want=r.name?r.role:'',had=s.contactRoleFor===s.contactName?(s.contactRole||''):null;if(want!==had||(r.name||'')!==(s.contactRoleFor||'')){u.contactRole=want;u.contactRoleFor=r.name||''}}
         if(Object.keys(u).length){u.updatedAt=new Date().toISOString();await S.db.collection('stops').doc(s.id).update(u)}}
-      delete f.dataset.dirty;toast('Saved')}catch{toast('Couldn’t save. Try again.')}}
+      delete f.dataset.dirty;const nn=String(f.elements.cname?.value||'').trim().replace(/\s+/g,' ');
+      if(nn&&nn!==(c?.name||f.dataset.cname))await renameCust(c||{key:k,name:f.dataset.cname,sites:[],deals:[],tasks:[]},nn,doc);else toast('Saved')}catch{toast('Couldn’t save. Try again.')}}
   if(f.dataset.ctouch){const k=f.dataset.ctouch,date=f.elements.date.value;if(!date){toast('Pick a date');return}
     const kind=f.elements.kind.value,pk=tpConRead(f),note=f.elements.note.value.trim(),siteId=f.elements.site?.value||'';if(!pk)return;const contact=pk.contact,cu=customers().find(x=>x.key===k)||{key:k,name:f.dataset.cname};
     try{const base=pk.neu?await tpSaveCon(cu,pk.neu):null;
@@ -6367,7 +6394,7 @@ html.glass.glight .stmbox{background:linear-gradient(170deg,rgba(250,251,253,.98
 })();
 /* open animation only when the person opens a section, not every time the app redraws it */
 (function(){document.addEventListener('click',function(e){var s=e.target.closest&&e.target.closest('summary');if(!s)return;var d=s.parentElement;if(!d||d.tagName!=='DETAILS')return;d.classList.add('glAnim');setTimeout(function(){d.classList.remove('glAnim')},600)},true)})();
-</script><script>window.__BUILD__="20261221152906";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261221155053";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
