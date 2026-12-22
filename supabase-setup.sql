@@ -108,3 +108,13 @@ create policy records_update on public.records for update to authenticated
   with check (owner = auth.uid() or coll in ('stops','customers'));
 drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles for select to authenticated using (true);
+
+-- A shared teammate can view and edit a site or customer, but only its owner can hand it to someone else
+create or replace function public.records_keep_owner() returns trigger language plpgsql set search_path='' as $b$
+begin
+  if (new.owner,new.coll,new.id) is distinct from (old.owner,old.coll,old.id) and auth.uid() is not null and old.owner<>auth.uid() then
+    raise exception 'Only the owner can hand this over to someone else' using errcode='42501';
+  end if;
+  return new;
+end $b$;
+create or replace trigger records_keep_owner before update on public.records for each row execute function public.records_keep_owner();
