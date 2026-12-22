@@ -1,15 +1,15 @@
 {
-  "name": "Stephenson's Stop-In Tracker",
-  "short_name": "Stop-Ins",
-  "description": "Job site stop-ins, follow-ups and tasks for Stephensons reps.",
+  "name": "SiteLine",
+  "short_name": "SiteLine",
+  "description": "Every site. Every stop. In line.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#191a18",
-  "theme_color": "#191a18",
+  "background_color": "#14181f",
+  "theme_color": "#14181f",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "siteline-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "siteline-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "siteline-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }

@@ -1,4 +1,4 @@
-# Stop-In Tracker
+# SiteLine
 
 Job-site stop-in tracker for sales reps. Live at https://team-026.github.io/stop-in-tracker/
 

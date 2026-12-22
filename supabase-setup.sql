@@ -1,4 +1,4 @@
--- Stop-In Tracker: database setup. Paste all of this into Supabase > SQL Editor and click Run.
+-- SiteLine: database setup. Paste all of this into Supabase > SQL Editor and click Run.
 
 -- Every record (site, customer, deal, rep, task...) belongs to one signed-in rep.
 create table if not exists public.records (

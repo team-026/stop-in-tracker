@@ -19,7 +19,7 @@ const street=cv('rastertiles/voyager'),light=cv('light_all'),dark=cv('dark_all')
 const bases={'Streets':street,'Light':light,'Dark':dark};street.addTo(map);
 L.control.layers(bases,null,{position:'topright',collapsed:true}).addTo(map);
 """ + s[b:]
-s = s.replace('<title>Stop-In Tracker (local)</title>', '<title>Stop-In Tracker (style test)</title>')
+s = s.replace('<title>SiteLine (local)</title>', '<title>SiteLine (style test)</title>')
 if css:
     js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'glass.js')).read()
     tg = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'toggle.js')).read()

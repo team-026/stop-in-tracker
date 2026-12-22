@@ -14,7 +14,7 @@ a=s.index('<script>/* Local copy:');b=s.index('</script>',a)+len('</script>')
 shim=open('cloud_shim.js').read()
 ai=open('ai_shim.js').read() if __import__('os').path.exists('ai_shim.js') else ''
 s=s[:a]+'<script>window.__SB__='+json.dumps(cfg)+';</script><script>'+shim+'</script>'+('<script>'+ai+'</script>' if ai else '')+s[b:]
-s=s.replace('<title>Stop-In Tracker (local)</title>','<title>Stop-In Tracker</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#07080b"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Stop-Ins">',1)
+s=s.replace('<title>SiteLine (local)</title>','<title>SiteLine</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#07080b"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="siteline-192.png"><link rel="apple-touch-icon" href="siteline-touch-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SiteLine">',1)
 assert 'rel="manifest"' in s
 t="const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claude account and try again in a moment.')},10000);"
 assert s.count(t)==1; s=s.replace(t,"const timer=null;")

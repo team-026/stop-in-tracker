@@ -1,6 +1,6 @@
-/* Stop-In Tracker service worker: lets the site install as an app and open without signal.
+/* SiteLine service worker: lets the site install as an app and open without signal.
    The page is fetched fresh when online (network first); data always goes straight to the database. */
-var CACHE='stopins-v2',SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+var CACHE='siteline-v1',SHELL=['./','./index.html','./manifest.webmanifest','./siteline-192.png','./siteline-512.png','./siteline-touch-180.png','./favicon.svg'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==CACHE}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
