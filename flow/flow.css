@@ -31,9 +31,9 @@ html.flow .rail{position:sticky;top:0;left:auto;right:auto;bottom:auto;height:10
  background:none;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden auto;scrollbar-width:none;color:var(--railInk)}
 html.flow .rail::-webkit-scrollbar{display:none!important}
 html.flow .brand2{padding:6px 8px 12px;gap:0;align-items:flex-start}
-html.flow .brand2 .slogo{max-width:158px;margin:0}
-html.flow .slogo{filter:none}
-html.flow.glight .slogo{filter:url(#fLogo)}
+html.flow .brand2 .slogo{margin:0}
+html.flow .slogo{color:#fff}html.flow.glight .slogo{color:#14181f}html.flow.glight .slogo .sla{fill:#e8431f}
+html.flow .slslog{color:var(--muted);opacity:1}
 html.flow .brand2 .welcome{display:none}
 html.flow .fgrp{flex:none;font:500 11px var(--font);color:var(--ink-3);padding:12px 12px 4px;white-space:nowrap}
 html.flow .nav{position:relative;flex:none;flex-direction:row;gap:12px;width:100%;min-width:0;min-height:38px;height:38px;padding:0 11px;border-radius:11px!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--railInk);font:500 14.5px var(--font);align-items:center;justify-content:flex-start;transition:color .2s,background .2s}
@@ -55,13 +55,13 @@ html.flow.fmini .nav .ftx,html.flow.fmini .fcap span,html.flow.fmini .fgrp span,
 html.flow.fmini .fgrp{padding:8px 0 2px;height:14px}html.flow.fmini .fgrp::after{content:"";display:block;height:1px;margin:0 14px;background:var(--line)}
 html.flow.fmini .nav .badge{position:absolute;top:2px;right:7px;font-size:10px}
 html.flow.fmini .brand2{padding:6px 4px 12px}
-html.flow.fmini .brand2 .slogo{width:44px;height:36px;object-fit:cover;object-position:0 50%}
+html.flow.fmini .brand2{align-items:center}html.flow.fmini .brand2 .sltx{display:none}
 html.flow.fmini .fme{justify-content:center;padding:7px 0}
 
 /* ---- top bar ---- */
 html.flow .mbrand{display:none!important}
 html.flow .fbar{display:flex;align-items:center;gap:6px;padding:calc(14px + env(safe-area-inset-top,0px)) max(clamp(16px,3.2vw,44px),env(safe-area-inset-right,0px)) 0 clamp(16px,3.2vw,44px)}
-html.flow .fbar .slogo{display:none;width:auto;height:30px;max-width:none}
+html.flow .fbar .slogo{display:none}
 html.flow .fsearch{margin-left:auto;display:flex;align-items:center;justify-content:flex-start;gap:10px;height:40px;min-height:40px;width:min(380px,40vw);padding:0 12px;border-radius:12px;background:var(--card);border:1px solid transparent;color:var(--ink-3);font:400 14px var(--font);box-shadow:none}
 html.flow .fsearch:hover{border-color:var(--border);background:var(--soft)}
 html.flow .fsearch kbd{margin-left:auto;font:500 11px var(--font)}
@@ -359,7 +359,7 @@ html.flow .fdock{display:none}
 html.flow .app,html.flow.fmini .app{grid-template-columns:minmax(0,1fr)}
 html.flow main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 html.flow .fmenub{display:grid;margin-left:-10px}
-html.flow .fbar .slogo{display:block}
+html.flow .fbar .slogo{display:flex}
 html.flow .fsearch{width:42px;height:42px;padding:0;justify-content:center;background:none;color:var(--muted)}html.flow .fsearch span,html.flow .fsearch kbd{display:none}
 html.flow .fdock{position:fixed;z-index:1500;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-around;max-width:760px;margin:0 auto;height:66px;padding:0 8px;border-radius:20px;background:var(--solid);border:1px solid var(--border);box-shadow:var(--pop)}
 html.flow .fdock button{all:unset;box-sizing:border-box;position:relative;z-index:1;flex:1;height:58px;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--ink-3);font:500 11px var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -382,7 +382,7 @@ html.flow .rail .nav .badge{position:absolute!important;top:12px;left:calc(50% +
 html.flow .rail .fcap,html.flow .fcollapse{display:none}
 html.flow .fme{grid-column:1/-1;margin-top:12px}
 html.flow.fmini .nav .ftx,html.flow.fmini .fme .ftx{display:block}html.flow.fmini .fgrp span{display:inline}html.flow.fmini .fgrp{height:auto;padding:14px 8px 4px}html.flow.fmini .fgrp::after{display:none}
-html.flow.fmini .brand2 .slogo{width:auto;height:auto;max-width:158px}html.flow.fmini .fme{justify-content:flex-start;padding:7px 8px}
+html.flow.fmini .brand2 .sltx{display:flex}html.flow.fmini .fme{justify-content:flex-start;padding:7px 8px}
 html.flow .fmenux{display:grid!important}
 html.flow #toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 html.flow #tray{bottom:calc(86px + env(safe-area-inset-bottom,0px));width:max-content}
@@ -450,3 +450,7 @@ html.flow .phase.unset:is(:hover,:focus,:active){background:var(--soft)!importan
 html.flow .kpi[data-kgo]{cursor:pointer}html.flow .kpi[data-kgo]:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 @media(hover:hover){html.flow .kpi[data-kgo]:hover{background:var(--soft)!important}}
 @media(min-width:561px) and (max-width:1180px){html.flow #team th,html.flow #team td{padding-left:7px;padding-right:7px;font-size:12.5px}html.flow #team td .small{padding:4px 9px}html.flow #team td[data-l=Email]{white-space:normal;overflow-wrap:anywhere;min-width:120px}}
+/* phone: the name alone in the top bar; the slogan shows in the menu */
+@media(max-width:600px){html.flow .fbar .slslog{display:none}html.flow .fbar .slogo{gap:7px}html.flow .fbar .slmark{width:28px;height:28px}html.flow .fbar .slword{height:17px;width:86px}}
+@media(max-width:429px){html.flow .fbar .slmark{display:none}}
+@media(max-width:385px){html.flow .fbar .slmark{display:block}html.flow .fbar .sltx{display:none}}

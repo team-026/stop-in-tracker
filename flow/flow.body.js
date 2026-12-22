@@ -4,8 +4,6 @@
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
   var mk=function(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild};
   var rail=$('.rail'),main=$('main'),top=$('.top');if(!rail||!main||!top)return;
-  // light mode logo: white lettering turns dark, the red leaf stays red
-  document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="fLogo" color-interpolation-filters="sRGB"><feColorMatrix values="1 -.9 0 0 0 0 .1 0 0 0 0 0 .12 0 0 0 0 0 1 0"/></filter></svg>');
   var API=function(){return window.__FLOW__||{}};
   var PLUS=svg('<path d="M12 5v14M5 12h14"/>',2.4);
   var nav=function(v){return $('.nav[data-view="'+v+'"]')};
@@ -34,7 +32,7 @@
 
   /* top bar */
   var logo=$('.brand2 .slogo'),bar=mk('<div class="fbar"><button type="button" class="fib fmenub" data-f="menu" aria-label="All screens">'+svg('<path d="M4 7h16M4 12h16M4 17h10"/>',2)+'</button><button type="button" class="fsearch" data-f="search" aria-label="Search">'+svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>')+'<span>Search sites, customers, to-dos</span><kbd>'+(/Mac|iPad|iPhone/.test(navigator.platform||'')?'⌘':'Ctrl ')+'K</kbd></button><button type="button" class="fib" data-f="alerts" aria-label="Alerts" title="Alerts">'+svg('<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/>')+'<span class="dot" hidden></span></button><button type="button" class="fib" data-f="bgs" aria-label="Background" title="Background">'+svg('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5 4 3.5L17 13l4 3.5"/>')+'</button><button type="button" class="fib" id="fMode" data-f="mode"></button><button type="button" class="fib" data-f="acct" aria-label="Account and data" title="Account and data"><span class="fav"></span></button></div>');
-  if(logo){var lg=logo.cloneNode();$('.fsearch',bar).before(lg)}
+  if(logo){var lg=logo.cloneNode(true);$('.fsearch',bar).before(lg)}
   main.prepend(bar);paintMode();
   var vb=mk('<div class="fview" hidden><span></span><button type="button" class="small" data-f="mine">Back to my dashboard</button></div>');bar.after(vb);
   var head=mk('<div class="fkick"></div>'),h1=document.createElement('h1');h1.className='fh1';h1.setAttribute('aria-hidden','true');var tbox=$('#vTitle').parentNode;tbox.prepend(head);head.after(h1);
