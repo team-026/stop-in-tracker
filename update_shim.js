@@ -5,6 +5,7 @@
   var cur=window.__BUILD__;if(!cur||!/^https?:/.test(location.protocol))return;
   var pending=false,last=0,bar=null;
   function busy(){
+    if(window.__callBusy&&window.__callBusy())return true; /* listening to a call, or still writing one up */
     if(document.querySelector('.drawer:not([hidden]),.sitewin:not([hidden]),#authWrap:not([hidden])'))return true;
     var a=document.activeElement;if(a&&a!==document.body&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;
     var t=document.querySelectorAll('textarea');for(var i=0;i<t.length;i++)if(t[i].value.trim()&&t[i].getClientRects().length)return true;

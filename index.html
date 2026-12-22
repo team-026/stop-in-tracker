@@ -2221,6 +2221,10 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .nedit .ngrid textarea[name=body]{min-height:32vh}
 .ntr summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);padding:6px 0}
 .ntr textarea{min-height:160px;font-size:14px!important}
+.ncalls{display:grid;gap:6px;margin-top:4px}
+.ncall{border:1px solid var(--border);border-radius:10px;padding:0 10px}
+.ngrid .ncall summary{font-size:13px;color:var(--ink);padding:10px 0}
+.ncall[open]{padding-bottom:10px}
 @media(max-width:640px){.ngrid{grid-template-columns:minmax(0,1fr)}.ntab{max-width:180px;min-width:104px}.ngrid textarea{min-height:36vh}}
 
 /* compact Notes tab */
@@ -2878,14 +2882,14 @@ function nEditor(){const body=$('#nBody');const id=S.nOpen;NS.del=false;
     <label class="full">Tab name <small>(fills itself from your note; type here to change it)</small><input name="label" autocomplete="off"></label>
     <div class="nai full"><div class="nairow"><button type="button" class="primary nrecb" data-nrec="1" title="Put your phone on speaker next to the tablet and keep this screen on. When you tap Stop, AI adds call notes and a summary.">🎙 Listen to a call</button><button type="button" class="nsumb" data-nsum="1">✨ Summarize this note</button></div>
       <div class="nrecst" id="nRecSt" hidden><span class="nlvl"><i id="nLvl"></i></span><span id="nRecTx" style="white-space:pre-line"></span></div>
-      <div class="nhint">Put your phone on speaker next to the tablet, tap <b>Listen to a call</b> and keep this screen on. When you tap Stop, AI adds call notes to your note and writes the summary below.</div></div>
+      <div class="nhint">Put your phone on speaker next to the tablet, tap <b>Listen to a call</b> and keep this screen on. When you tap Stop, AI adds call notes to your note and writes the summary below. You can listen to as many calls as you like on the same note.</div></div>
     <label class="full">Note<textarea name="body" placeholder="Write your note…"></textarea></label>
     <label class="full">Summary<textarea name="summary" class="nsumta" placeholder="Tap ✨ Summarize this note, or listen to a call, and a summary shows up here. You can edit it."></textarea></label>
-    <details class="full ntr"><summary>Call transcript</summary><textarea name="transcript" placeholder="Word-for-word text from calls you listen to shows up here."></textarea></details></div>
+    <details class="full ntr"><summary id="nCallsHd">Call transcript</summary><textarea name="transcript" aria-label="Call transcript" placeholder="Word-for-word text from calls you listen to shows up here. Each call gets its own entry with the date and time."></textarea><div class="ncalls" id="nCalls" hidden></div></details></div>
     <div class="nfoot"><span class="nsaved" id="nSaved">${id==='__new'?'Starts saving as soon as you type':'Saved'}</span><span style="flex:1"></span>
     ${id==='__new'?'':`<button type="button" class="small" data-ntodo="1">📋 Create to-do</button><button type="button" class="small" data-nstat="1">${n.status==='done'?'↺ Reopen':'✓ Mark done'}</button><button type="button" class="small danger" data-ndel="1">Delete</button>`}</div></div>`;
   NFLD.forEach(k=>{const el=body.querySelector(`[name=${k}]`);if(el)el.value=n[k]||''});
-  nConFill();nLabelHint();S.nEdFor=id;NS.dirty=false;if(typeof nRecUi==='function')nRecUi()}
+  nConFill();nLabelHint();S.nEdFor=id;NS.dirty=false;nCallsDraw();if(typeof nRecUi==='function')nRecUi()}
 function nConFill(){const c=$('#nBody [name=customer]')?.value.trim();$('#nConList').innerHTML=c?conList({company:c}).map(x=>`<option value="${esc(x.name)}">${esc([x.role,fmtPhone(x.phone)].filter(Boolean).join(' · '))}</option>`).join(''):''}
 function nLabelHint(){const v=nVals();if(!v)return;const el=$('#nBody [name=label]');el.placeholder=nSum({...v,label:''})+(nWho(v)?' — for '+nWho(v):'')}
 function rNotes(){{const h=customers().map(c=>`<option value="${esc(c.name)}">`).sort().join('');if(h!==NS.cl){NS.cl=h;$('#nCustList').innerHTML=h;nConFill()}}if(S.nOpen&&S.nOpen!=='__new'&&!S.notes.some(x=>x.id===S.nOpen)&&!NS.cache[S.nOpen])S.nOpen=null;
@@ -2893,7 +2897,7 @@ function rNotes(){{const h=customers().map(c=>`<option value="${esc(c.name)}">`)
   if(!S.nOpen&&!S.nShowDone){const l=nList();S.nOpen=l.length?l[0].id:'__new'}
   if(!S.nOpen&&S.nShowDone){const l=nList();S.nOpen=l.length?l[0].id:null}
   if(S.nEdFor!==S.nOpen||!!$('#nBody .nedit')!==!!S.nOpen)nEditor();
-  else if(S.nOpen&&S.nOpen!=='__new'&&!NS.dirty&&!$('#nBody').contains(document.activeElement)){const n=S.notes.find(x=>x.id===S.nOpen);if(n)NFLD.forEach(k=>{const el=$(`#nBody [name=${k}]`);if(el&&el.value!==(n[k]||''))el.value=n[k]||''})}
+  else if(S.nOpen&&S.nOpen!=='__new'&&!NS.dirty&&!$('#nBody').contains(document.activeElement)){const n=S.notes.find(x=>x.id===S.nOpen);if(n)NFLD.forEach(k=>{const el=$(`#nBody [name=${k}]`);if(el&&el.value!==(n[k]||''))el.value=n[k]||''});nCallsDraw()}
   nTabsDraw()}
 function nSaySaved(t,bad){const el=$('#nSaved');if(el){el.textContent=t;el.classList.toggle('bad',!!bad)}}
 async function nSave(){clearTimeout(NS.timer);if(!S.db||!NS.dirty)return;if(NS.saving){await NS.saving;if(!NS.dirty)return}
@@ -2924,14 +2928,33 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)nFlush()});
 $$('.nav').forEach(b=>b.addEventListener('click',nFlush,true));
 
 /* ---------- notes: AI call listening + summary (website: window.__aiJson from ai_shim) ---------- */
-const NR={on:false,id:null,stream:null,rec:null,segs:[],parts:[],pend:[],t0:0,tick:null,rot:null,wake:null,ac:null,an:null,mime:'',busy:false};
+/* One NR.cur per call being listened to; NR.live also holds calls still being written up, so the next call can start right away. */
+const NR={on:false,cur:null,live:[],jobs:{},msgs:{},tick:null,rot:null,wake:null,starting:false,stopping:false,chain:Promise.resolve()};
+/* The transcript is one text field. Each call starts with a line like "=== Call 2 · Tue, Dec 22, 2026, 4:31 PM · 3 min ===". Text above the first such line is from before calls were dated. */
+function nCalls(t){t=String(t||'');const ms=[...t.matchAll(/^=== (Call \d+ · .+) ===[ \t]*$/gm)],a=[],pre=(ms.length?t.slice(0,ms[0].index):t).trim();if(pre)a.push({h:'',t:pre});
+  ms.forEach((m,i)=>a.push({h:m[1],t:t.slice(m.index+m[0].length,ms[i+1]?ms[i+1].index:undefined).trim()}));return a}
+const nCallsTxt=a=>a.map(c=>(c.h?'=== '+c.h+' ===\n':'')+c.t).join('\n\n');
+const nCallNo=(h,i)=>+(/^Call (\d+)/.exec(h)||[0,i+1])[1];
+function nCallsDraw(){const ta=$('#nBody [name=transcript]'),box=$('#nCalls');if(!ta||!box)return;const a=nCalls(ta.value),any=a.some(c=>c.h);
+  ta.hidden=any;box.hidden=!any;$('#nCallsHd').textContent=any?'Call transcripts ('+a.length+')':'Call transcript';if(!any){box.innerHTML='';return}
+  while(box.children.length>a.length)box.lastElementChild.remove();
+  a.forEach((c,i)=>{let d=box.children[i];if(!d){d=document.createElement('details');d.className='ncall';d.innerHTML='<summary></summary><textarea></textarea>';d.open=a.length===1;box.appendChild(d)}
+    const nm=c.h||'Earlier call (time not saved)',t=d.lastElementChild;d.firstElementChild.textContent=nm;t.setAttribute('aria-label',nm);d.dataset.h=c.h;if(t!==document.activeElement&&t.value!==c.t)t.value=c.t})}
+function nCallsRead(drop){const ta=$('#nBody [name=transcript]');ta.value=nCallsTxt([...$('#nCalls').children].map(d=>({h:d.dataset.h,t:d.lastElementChild.value})).filter(c=>!drop||c.t.trim()));return ta}
+$('#nBody').addEventListener('input',e=>{if(e.target.closest('#nCalls'))nCallsRead().dispatchEvent(new Event('input',{bubbles:true}))});
+$('#nBody').addEventListener('change',e=>{if(e.target.closest('#nCalls')){nCallsRead(true).dispatchEvent(new Event('change',{bubbles:true}));nCallsDraw()}});
+/* put what has been written so far for call c into its own entry; other calls are left alone */
+function nCallPut(c,k){const a=nCalls(nGet(c.id,'transcript')),full=c.parts.filter(Boolean).join('\n\n');let e=a.find(x=>x.h.startsWith(c.key));
+  if(!e){if(!full)return;e={h:'',t:full};const i=a.findIndex((x,ix)=>x.h&&nCallNo(x.h,ix)>c.n);a.splice(i<0?a.length:i,0,e)}
+  else if(k!=null&&c.parts[k]){if(e.t!==c.wrote)c.edited=true;e.t=c.edited?(e.t+'\n\n'+c.parts[k]).trim():full}
+  if(!c.edited)c.wrote=e.t;e.h=c.key+(c.dur?' · '+c.dur:'');return nApply(c.id,{transcript:nCallsTxt(a)})}
 const nTime=()=>new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
-function nRecUi(t){const st=$('#nRecSt'),b=$('#nBody [data-nrec]');const mine=S.nOpen===NR.id;
-  if(b){b.classList.toggle('on',NR.on&&mine);b.textContent=NR.on?(mine?'⏹ Stop and write notes':'🎙 Listening on another note'):NR.busy&&mine?'✍️ Writing notes…':'🎙 Listen to a call';b.disabled=(NR.on&&!mine)||NR.busy}
-  const sb=$('#nBody [data-nsum]');if(sb)sb.disabled=NR.busy;
-  if(st){if(t!=null)NR.msg=t;st.hidden=!(mine&&NR.msg);$('#nRecTx').textContent=NR.msg||'';$('#nLvl').parentNode.hidden=!NR.on}}
+function nRecUi(t,id){if(t!=null)NR.msgs[id||S.nOpen]=t;const st=$('#nRecSt'),b=$('#nBody [data-nrec]'),c=NR.cur,mine=!!c&&S.nOpen===c.id;
+  if(b){b.classList.toggle('on',mine);b.textContent=c?(mine?'⏹ Stop and write notes':'🎙 Listening on another note'):nCalls(nGet(S.nOpen,'transcript')).length||NR.live.some(x=>x.id===S.nOpen)?'🎙 Listen to another call':'🎙 Listen to a call';b.disabled=(!!c&&!mine)||NR.stopping}
+  const sb=$('#nBody [data-nsum]');if(sb)sb.disabled=!!NR.jobs[S.nOpen];
+  if(st){const m=[mine&&c.msg,NR.msgs[S.nOpen]].filter(Boolean).join('\n');st.hidden=!m;$('#nRecTx').textContent=m;$('#nLvl').parentNode.hidden=!mine}}
 function nApply(id,ch){/* put AI results on a note, in the editor if it is open */
-  if(S.nOpen===id&&$('#nBody .nedit')){Object.entries(ch).forEach(([k,v])=>{const el=$(`#nBody [name=${k}]`);if(el)el.value=v});NS.dirty=true;nLabelHint();nTabsDraw();return nSave()}
+  if(S.nOpen===id&&$('#nBody .nedit')){Object.entries(ch).forEach(([k,v])=>{const el=$(`#nBody [name=${k}]`);if(el)el.value=v});NS.dirty=true;nCallsDraw();nLabelHint();nTabsDraw();return nSave()}
   const n=S.notes.find(x=>x.id===id)||NS.cache[id];if(!n||!S.db)return;const doc={...n,...ch,updatedAt:new Date().toISOString()};delete doc.id;NS.cache[id]=doc;S.notes=S.notes.map(x=>x.id===id?{...doc,id}:x);return S.db.collection('notes').doc(id).set(doc)}
 const nGet=(id,k)=>{if(S.nOpen===id){const el=$(`#nBody [name=${k}]`);if(el)return el.value}const n=S.notes.find(x=>x.id===id)||NS.cache[id]||{};return n[k]||''};
 const nWhoTxt=id=>{const c=nGet(id,'customer'),p=nGet(id,'contact');return c||p?' The customer is '+[p,c].filter(Boolean).join(' from ')+'.':''};
@@ -2957,62 +2980,78 @@ function nMicHelp(e){const n=e&&e.name||'',ua=navigator.userAgent||'';
   return 'Couldn’t start the microphone'+(n?' ('+n+')':'')+'. Reload the page and try again.'}
 async function nRecStart(){if(!window.__aiJson){toast('Listening to calls works on the website version, where your AI setup lives.');return}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('This browser can’t record. Try Chrome or Safari.');return}
-  let st;try{st=await nMicGet()}catch(e){NR.id=S.nOpen;NR.msg='';nRecUi(nMicHelp(e));toast(e&&e.name==='NotAllowedError'?'The microphone isn’t allowed yet. Steps are under the button.':'Couldn’t use the microphone. Details are under the button.');return}
-  if(S.nOpen==='__new'){NS.force=true;NS.dirty=true;const at=$('#nBody [name=at]');if(at&&!at.value)at.value=nNow();await nSave()}
+  if(NR.starting)return;NR.starting=true;try{await nRecGo()}finally{NR.starting=false}}
+async function nRecGo(){
+  let st;try{st=await nMicGet()}catch(e){nRecUi(nMicHelp(e));toast(e&&e.name==='NotAllowedError'?'The microphone isn’t allowed yet. Steps are under the button.':'Couldn’t use the microphone. Details are under the button.');return}
+  if(S.nOpen==='__new'){delete NR.msgs.__new;NS.force=true;NS.dirty=true;const at=$('#nBody [name=at]');if(at&&!at.value)at.value=nNow();await nSave()}
   if(!S.nOpen||S.nOpen==='__new'){st.getTracks().forEach(t=>t.stop());toast('Couldn’t start the note. Try again.');return}
-  Object.assign(NR,{on:true,id:S.nOpen,stream:st,segs:[],parts:[],pend:[],t0:Date.now(),seq:0});
-  NR.mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(m=>MediaRecorder.isTypeSupported?.(m))||'';
-  try{NR.ac=new (window.AudioContext||window.webkitAudioContext)();NR.an=NR.ac.createAnalyser();NR.an.fftSize=512;NR.ac.createMediaStreamSource(st).connect(NR.an)}catch{NR.an=null}
-  nWake();nSeg();NR.rot=setInterval(()=>{if(NR.rec&&NR.rec.state==='recording')NR.rec.stop()},4*60*1000);
-  NR.tick=setInterval(()=>{const s=Math.floor((Date.now()-NR.t0)/1000);const done=NR.parts.filter(x=>x!=null).length;
-    if(NR.an){const a=new Uint8Array(NR.an.fftSize);NR.an.getByteTimeDomainData(a);let m=0;for(const v of a)m=Math.max(m,Math.abs(v-128));const l=$('#nLvl');if(l)l.style.width=Math.min(100,m*1.6)+'%'}
-    nRecUi('● Listening '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(done?' · '+done+' part'+(done>1?'s':'')+' written':''));if(s>=90*60)nRecStop()},250);
-  nRecUi('● Listening 0:00');toast('Listening. Keep this screen on.')}
-function nSeg(){const r=new MediaRecorder(NR.stream,NR.mime?{mimeType:NR.mime,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});const ch=[],k=NR.seq++;NR.rec=r;
+  const id=S.nOpen,now=new Date(),n=Math.max(0,...nCalls(nGet(id,'transcript')).map((c,i)=>nCallNo(c.h,i)),...NR.live.filter(c=>c.id===id).map(c=>c.n))+1;
+  const day=now.toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'}).replace(/\./g,''),c={id,n,stream:st,parts:[],pend:[],t0:now.getTime(),seq:0,short:day+', '+nTime()};
+  c.key='Call '+n+' · '+day+', '+now.getFullYear()+', '+nTime();
+  c.mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(m=>MediaRecorder.isTypeSupported?.(m))||'';
+  try{c.ac=new (window.AudioContext||window.webkitAudioContext)();c.an=c.ac.createAnalyser();c.an.fftSize=512;c.ac.createMediaStreamSource(st).connect(c.an)}catch{c.an=null}
+  NR.cur=c;NR.on=true;NR.live.push(c);if(!NR.jobs[id])delete NR.msgs[id];
+  nWake();nSeg(c);NR.rot=setInterval(()=>{if(c.rec&&c.rec.state==='recording')c.rec.stop()},4*60*1000);
+  const ui=()=>{const s=Math.floor((Date.now()-c.t0)/1000),done=c.parts.filter(x=>x!=null).length;
+    c.msg='● Listening'+(n>1?' to call '+n:'')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(done?' · '+done+' part'+(done>1?'s':'')+' written':'');nRecUi();return s};
+  NR.tick=setInterval(()=>{
+    if(c.an){const a=new Uint8Array(c.an.fftSize);c.an.getByteTimeDomainData(a);let m=0;for(const v of a)m=Math.max(m,Math.abs(v-128));const l=$('#nLvl');if(l)l.style.width=Math.min(100,m*1.6)+'%'}
+    if(ui()>=90*60)nRecStop()},250);
+  ui();toast('Listening. Keep this screen on.')}
+function nSeg(c){const r=new MediaRecorder(c.stream,c.mime?{mimeType:c.mime,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});const ch=[],k=c.seq++,at=nTime();c.rec=r;
   r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
-  r.onstop=()=>{const b=new Blob(ch,{type:(r.mimeType||NR.mime||'audio/webm').split(';')[0]});if(NR.on)nSeg();if(b.size>2000)NR.pend.push(nTranscribe(k,b,NR.id));else NR.parts[k]=''};
+  r.onstop=()=>{const b=new Blob(ch,{type:(r.mimeType||c.mime||'audio/webm').split(';')[0]});if(NR.on&&NR.cur===c)nSeg(c);if(b.size>2000)c.pend.push(nTranscribe(c,k,b,at));else c.parts[k]=''};
   r.start(1000)}
-async function nTranscribe(k,b,id){const p=`This is part ${k+1} of a phone call recorded on speakerphone by a Stephensons Rental Equipment rep.${nWhoTxt(id)} Write down what is said, word for word as best you can, with each speaker on a new line labelled "Rep:" or "Customer:" (use a name instead if one is said). Skip silence and hold music. Return JSON {"transcript":"..."}; if no one speaks, return {"transcript":""}.`;
-  for(let i=0;i<3;i++){try{const j=await window.__aiJson(p,[b]);NR.parts[k]=String(j&&j.transcript||'').trim();nApply(id,{transcript:NR.parts.filter(Boolean).join('\n\n')});return}catch(e){NR.err=e;await new Promise(r=>setTimeout(r,4000*(i+1)))}}
-  NR.parts[k]=`[Part ${k+1} of the call couldn’t be written down: ${nAiErr(NR.err)}]`;NR.failed=(NR.failed||[]).concat([b])}
-async function nRecStop(){if(!NR.on)return;NR.on=false;clearInterval(NR.rot);clearInterval(NR.tick);const id=NR.id;
-  await new Promise(res=>{if(NR.rec&&NR.rec.state!=='inactive'){const o=NR.rec.onstop;NR.rec.onstop=()=>{o();res()};NR.rec.stop()}else res()});
-  NR.stream.getTracks().forEach(t=>t.stop());try{NR.ac&&NR.ac.close()}catch{}NR.wake&&NR.wake.release().catch(()=>{});NR.wake=null;
-  NR.busy=true;nRecUi('✍️ Writing down the call…');await Promise.all(NR.pend);
-  const tr=NR.parts.filter(Boolean).join('\n\n');nApply(id,{transcript:tr});
-  if(!tr.replace(/\[Part[^\]]*\]/g,'').trim()){NR.busy=false;nRecUi(NR.failed?'The call couldn’t be written down. '+nAiErr(NR.err):'No talking was picked up. Put the phone on speaker closer to the tablet next time.');return}
-  await nSummarize(id,tr)}
-async function nSummarize(id,callText){if(!window.__aiJson){toast('AI summaries work on the website version, where your AI setup lives.');return}
+async function nTranscribe(c,k,b,at){const who=nWhoTxt(c.id),p=`This is part ${k+1} of a phone call recorded on speakerphone by a Stephensons Rental Equipment rep.${who}${c.n>1?' This is call number '+c.n+' about the same job, so the other person may be someone else.':''} Write down what is said, word for word as best you can, with each speaker on a new line labelled "Rep:" or "Customer:" (use a name instead if one is said${c.n>1?', or "Other person:" if it is clearly not the customer':''}). Skip silence and hold music. Return JSON {"transcript":"..."}; if no one speaks, return {"transcript":""}.`;
+  const stamp=t=>t&&k?'['+at+']\n'+t:t; /* long calls: clock time at the start of each later part */
+  for(let i=0;i<3;i++){let j;try{j=await window.__aiJson(p,[b])}catch(e){c.err=e;await new Promise(r=>setTimeout(r,4000*(i+1)));continue}
+    const t=String(j&&j.transcript||'').trim();if(t)c.heard=true;c.parts[k]=stamp(t);nCallPut(c,k);return}
+  c.failed=true;c.parts[k]=stamp(`[Part ${k+1} of the call couldn’t be written down: ${nAiErr(c.err)}]`);nCallPut(c,k)}
+async function nRecStop(){const c=NR.cur;if(!NR.on||!c)return;NR.on=false;NR.stopping=true;clearInterval(NR.rot);clearInterval(NR.tick);const id=c.id;
+  const s=Math.round((Date.now()-c.t0)/1000);c.dur=s<60?s+' sec':Math.round(s/60)+' min';
+  await new Promise(res=>{if(c.rec&&c.rec.state!=='inactive'){const o=c.rec.onstop;c.rec.onstop=()=>{o();res()};c.rec.stop()}else res()});
+  c.stream.getTracks().forEach(t=>t.stop());try{c.ac&&c.ac.close()}catch{}NR.wake&&NR.wake.release().catch(()=>{});NR.wake=null;
+  NR.cur=null;NR.stopping=false;NR.jobs[id]=(NR.jobs[id]||0)+1;nRecUi('✍️ Writing down call '+c.n+'… You can start another call now.',id);
+  try{await Promise.all(c.pend);await nCallPut(c)}catch(e){console.error(e)}
+  /* one write-up at a time, in the order the calls were made */
+  const run=NR.chain.then(async()=>{NR.live=NR.live.filter(x=>x!==c);
+    if(!c.heard){nRecUi(c.failed?'Call '+c.n+' couldn’t be written down. '+nAiErr(c.err):'No talking was picked up. Put the phone on speaker closer to the tablet next time.',id);return}
+    await nSummarize(id,c.parts.filter(Boolean).join('\n\n'),c)}).catch(e=>console.error(e)).finally(()=>{NR.jobs[id]--;nRecUi()});
+  NR.chain=run;await run}
+async function nSummarize(id,callText,c){if(!window.__aiJson){toast('AI summaries work on the website version, where your AI setup lives.');return}
   const body=nGet(id,'body'),src=callText||body;if(!src.trim()){toast('Write something in the note first.');return}
-  NR.id=id;NR.busy=true;nRecUi(callText?'✍️ Writing call notes and a summary…':'✍️ Writing a summary…');
+  const old=callText?nGet(id,'summary').trim():'',more=!!callText&&(!!old||c.n>1);if(!callText)NR.jobs[id]=(NR.jobs[id]||0)+1;
+  nRecUi(callText?'✍️ Writing notes for call '+c.n+' and a summary… You can start another call now.':'✍️ Writing a summary…',id);
   const nowTxt=new Date().toLocaleString('en-CA',{weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'});
   const p=`You help a Stephensons Rental Equipment rep keep notes about customers (construction companies renting equipment).${nWhoTxt(id)} It is now ${nowTxt}.
-${callText?'Below is a transcript of a phone call (speech-to-text, so names and numbers may be spelled by sound).':'Below is the rep’s own note.'}
+${callText?'Below is a transcript of a phone call (speech-to-text, so names and numbers may be spelled by sound).'+(more?' It is the newest call on a note that already has earlier information, shown first.':''):'Below is the rep’s own note.'}
 Return JSON with:
-"notes": ${callText?'an array of short bullet points covering everything useful that was said (equipment, sizes, quantities, dates, sites, prices, problems, promises)':'an empty array'},
-"summary": 2 to 4 plain sentences summing it up,
-"next": an array of next steps for the rep (can be empty),
+"notes": ${callText?'an array of short bullet points covering everything useful that was said (equipment, sizes, quantities, dates, sites, prices, problems, promises)'+(more?', from the newest call only':''):'an empty array'},
+"summary": ${more?'2 to 5 plain sentences summing up the whole note, the earlier information and the newest call together, keeping anything earlier that still matters':'2 to 4 plain sentences summing it up'},
+"next": an array of next steps for the rep (can be empty)${more?', including earlier ones that are still open and leaving out ones the newest call took care of':''},
 "task": the main task in at most 5 words, starting with a verb (like "Quote 60 ft boom lift"),
 "contact": the customer person's name if one is clear, else "",
 "due": when the main task is due as "YYYY-MM-DDTHH:MM" if a day or time was said, else "".
-${callText?'Transcript':'Note'}:
+${more?'Earlier information:\n'+[body.trim(),old&&'Summary so far:\n'+old].filter(Boolean).join('\n\n')+'\n\n':''}${callText?(more?'Newest call transcript':'Transcript'):'Note'}:
 ${src}`;
   try{const j=await window.__aiJson(p,[]);const ch={};const arr=x=>Array.isArray(x)?x.map(v=>String(v).trim()).filter(Boolean):[];
     const notes=arr(j.notes),next=arr(j.next);
-    if(callText&&notes.length){const b0=nGet(id,'body').replace(/\s+$/,'');ch.body=(b0?b0+'\n\n':'')+'Call notes ('+nTime()+'):\n'+notes.map(x=>'• '+x).join('\n')}
+    if(callText&&notes.length){const b0=nGet(id,'body').replace(/\s+$/,'');ch.body=(b0?b0+'\n\n':'')+'Call '+c.n+' notes ('+c.short+'):\n'+notes.map(x=>'• '+x).join('\n')}
     const sm=String(j.summary||'').trim();if(sm||next.length)ch.summary=sm+(next.length?(sm?'\n\n':'')+'Next steps:\n'+next.map(x=>'• '+x).join('\n'):'');
     if(!nGet(id,'label').trim()&&j.task)ch.label=String(j.task).trim().slice(0,60);
     if(!nGet(id,'contact').trim()&&j.contact)ch.contact=String(j.contact).trim();
     if(!nGet(id,'due')&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(String(j.due||'')))ch.due=j.due;
-    await nApply(id,ch);NR.busy=false;nRecUi(callText?'✓ Call notes and summary added '+nTime():'✓ Summary added '+nTime())}
-  catch(e){NR.busy=false;nRecUi('✗ '+nAiErr(e))}}
+    await nApply(id,ch);nRecUi(callText?'✓ Call '+c.n+' notes and summary added '+nTime():'✓ Summary added '+nTime(),id)}
+  catch(e){nRecUi('✗ '+(callText?'Call '+c.n+' is saved in the transcript, but its notes weren’t written. ':'')+nAiErr(e),id)}
+  finally{if(!callText){NR.jobs[id]--;nRecUi()}}}
 async function nWake(){try{if(navigator.wakeLock&&NR.on)NR.wake=await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NR.on)nWake()});
 $('#nBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.nrec){if(NR.on&&S.nOpen===NR.id)nRecStop();else if(!NR.on&&!NR.busy)nRecStart();return}
+  if(b.dataset.nrec){if(NR.on&&NR.cur&&S.nOpen===NR.cur.id)nRecStop();else if(!NR.on&&!NR.stopping)nRecStart();return}
   if(b.dataset.nsum&&NR.on){toast('Stop listening first, then summarize.');return}
-  if(b.dataset.nsum&&!NR.busy){const id=S.nOpen;if(!id||id==='__new'){toast('Write something in the note first.');return}nSave().then(()=>nSummarize(id))}});
-window.addEventListener('beforeunload',e=>{if(NR.on){e.preventDefault();e.returnValue=''}});
+  if(b.dataset.nsum&&!NR.jobs[S.nOpen]){const id=S.nOpen;if(!id||id==='__new'){toast('Write something in the note first.');return}nSave().then(()=>nSummarize(id))}});
+window.__callBusy=()=>NR.on||NR.live.length>0; /* the website's auto-update waits for this */
+window.addEventListener('beforeunload',e=>{if(NR.on||NR.live.length){e.preventDefault();e.returnValue=''}});
 
 $('#nBody').addEventListener('click',async e=>{const b=e.target.closest('[data-ntodo]');if(!b)return;await nSave();const v=nVals();if(!v)return;
   const sum=String(v.summary||'').trim(),body=String(v.body||'').trim();
@@ -6713,13 +6752,14 @@ const BGS=[
   document.addEventListener('change',function(e){if(e.target.id==='abView')setTimeout(adopt,60)});
   setInterval(adopt,2500);adopt();window.__flowR(view());document.documentElement.classList.add('fready');
 })();
-</script><script>window.__BUILD__="20261222213235";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261222213552";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
   var cur=window.__BUILD__;if(!cur||!/^https?:/.test(location.protocol))return;
   var pending=false,last=0,bar=null;
   function busy(){
+    if(window.__callBusy&&window.__callBusy())return true; /* listening to a call, or still writing one up */
     if(document.querySelector('.drawer:not([hidden]),.sitewin:not([hidden]),#authWrap:not([hidden])'))return true;
     var a=document.activeElement;if(a&&a!==document.body&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;
     var t=document.querySelectorAll('textarea');for(var i=0;i<t.length;i++)if(t[i].value.trim()&&t[i].getClientRects().length)return true;
