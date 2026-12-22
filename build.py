@@ -20,6 +20,7 @@ t="const timer=setTimeout(()=>{if(!S.loaded)fail('Open this page from your Claud
 assert s.count(t)==1; s=s.replace(t,"const timer=null;")
 assert '__SEED__' not in s and 'Branthaven' not in s and 'stephensons.ca' not in s, 'client data leaked'
 # flow design (light/dark, menus, motion) + auto-update of open copies. Rebuild flow-all.css and flow.js with: bash flow/mk.sh
+assert s.count('<body>')==1; s=s.replace('<body>','<body>'+open('flow/intro.html').read().strip(),1)  # opening logo, first thing on the page
 import time
 bid=time.strftime('%Y%m%d%H%M%S',time.gmtime())
 css=open('flow/flow-all.css').read();fjs=open('flow/flow.js').read();gsap=open('flow/gsap.min.js').read();up=open('update_shim.js').read()
