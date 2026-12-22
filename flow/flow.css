@@ -464,3 +464,13 @@ html.flow .drawer form>.row:first-child{flex-wrap:nowrap;align-items:flex-start}
 @media(max-width:560px){html.flow #qsEd>.attntog .muted{display:none}}
 @media(min-width:641px){html.flow .cbar>.cdd:last-child>.cddp{left:auto;right:0}}
 @media(max-width:560px){html.flow .acttbl{width:100%;font-size:12.5px}html.flow .acttbl th{font-size:9.5px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.2;vertical-align:bottom}html.flow .acttbl :is(th,td){padding:6px 3px!important;min-width:0!important}html.flow .acttbl td:first-child{white-space:nowrap}}
+
+/* tablet (both ways up) and phone: the top bar stays on screen while the page scrolls.
+   It gets a solid backing only once something is scrolled under it. Sits under the bottom bar (1500), above the map (1000). */
+@media(max-width:900px),(pointer:coarse){
+html.flow{scroll-padding-top:calc(72px + env(safe-area-inset-top,0px))}
+html.flow .fbar{position:sticky;top:0;z-index:1450}
+html.flow .fbar::before{content:"";position:absolute;z-index:-1;inset:0 0 -8px;background:var(--bg);border-bottom:1px solid var(--line);opacity:0;pointer-events:none;transition:opacity .18s}
+html.flow.fstuck .fbar::before{opacity:1}
+html.flow .dpmapc{top:calc(76px + env(safe-area-inset-top,0px))}
+}

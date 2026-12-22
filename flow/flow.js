@@ -196,6 +196,9 @@ const BGS=[
     if(t===scrim)closePops();else if(!t.closest('.fpop'))if(!pop.hidden||!acct.hidden)closePops()});
   document.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchBox()}else if(e.key==='Escape'){closePops();closeMenu()}});
   addEventListener('resize',function(){motion.mark(true)});
+  /* the pinned top bar (tablet, phone) needs a solid backing once the page is scrolled */
+  function stuck(){root.classList.toggle('fstuck',scrollY>4)}
+  addEventListener('scroll',stuck,{passive:true});stuck();
 
   var last=null;
   window.__flowR=function(v){var changed=v!==last,prev=last;last=v;heading(v);badges();whoAmI();

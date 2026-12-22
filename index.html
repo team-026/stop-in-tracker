@@ -6481,6 +6481,16 @@ html.flow .drawer form>.row:first-child{flex-wrap:nowrap;align-items:flex-start}
 @media(max-width:560px){html.flow #qsEd>.attntog .muted{display:none}}
 @media(min-width:641px){html.flow .cbar>.cdd:last-child>.cddp{left:auto;right:0}}
 @media(max-width:560px){html.flow .acttbl{width:100%;font-size:12.5px}html.flow .acttbl th{font-size:9.5px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.2;vertical-align:bottom}html.flow .acttbl :is(th,td){padding:6px 3px!important;min-width:0!important}html.flow .acttbl td:first-child{white-space:nowrap}}
+
+/* tablet (both ways up) and phone: the top bar stays on screen while the page scrolls.
+   It gets a solid backing only once something is scrolled under it. Sits under the bottom bar (1500), above the map (1000). */
+@media(max-width:900px),(pointer:coarse){
+html.flow{scroll-padding-top:calc(72px + env(safe-area-inset-top,0px))}
+html.flow .fbar{position:sticky;top:0;z-index:1450}
+html.flow .fbar::before{content:"";position:absolute;z-index:-1;inset:0 0 -8px;background:var(--bg);border-bottom:1px solid var(--line);opacity:0;pointer-events:none;transition:opacity .18s}
+html.flow.fstuck .fbar::before{opacity:1}
+html.flow .dpmapc{top:calc(76px + env(safe-area-inset-top,0px))}
+}
 </style><script>/*!
  * GSAP 3.15.1
  * https://gsap.com
@@ -6690,6 +6700,9 @@ const BGS=[
     if(t===scrim)closePops();else if(!t.closest('.fpop'))if(!pop.hidden||!acct.hidden)closePops()});
   document.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchBox()}else if(e.key==='Escape'){closePops();closeMenu()}});
   addEventListener('resize',function(){motion.mark(true)});
+  /* the pinned top bar (tablet, phone) needs a solid backing once the page is scrolled */
+  function stuck(){root.classList.toggle('fstuck',scrollY>4)}
+  addEventListener('scroll',stuck,{passive:true});stuck();
 
   var last=null;
   window.__flowR=function(v){var changed=v!==last,prev=last;last=v;heading(v);badges();whoAmI();
@@ -6700,7 +6713,7 @@ const BGS=[
   document.addEventListener('change',function(e){if(e.target.id==='abView')setTimeout(adopt,60)});
   setInterval(adopt,2500);adopt();window.__flowR(view());document.documentElement.classList.add('fready');
 })();
-</script><script>window.__BUILD__="20261222213146";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261222213235";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
