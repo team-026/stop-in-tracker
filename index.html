@@ -1499,6 +1499,16 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 #terrCard .tcrow{display:flex;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line,#e5e7eb)}
 #terrCard .tcrow b{min-width:22px}#terrCard .tcrow span{flex:1;font-variant-numeric:tabular-nums}
 #terrCard .tcrow button{min-width:38px;padding:4px 8px}
+/* compact Arrival pop-up row in Map tools */
+#arrWrap{align-items:flex-start;gap:0 12px;padding-top:4px;padding-bottom:4px}
+#arrWrap .arrsw{display:inline-flex;align-items:center;gap:9px;min-height:40px;margin:0;font-size:14px;cursor:pointer}
+#arrWrap .arrsw input{flex:none;width:18px;height:18px;margin:0}
+#arrWrap .arrhow{font-size:13px}
+#arrWrap .arrhow[open]{flex:1;min-width:0}
+#arrWrap .arrhow summary{display:inline-block;padding:10px 6px;cursor:pointer;color:var(--accInk);font-weight:600}
+#arrWrap .arrhow summary::marker{content:none}#arrWrap .arrhow summary::-webkit-details-marker{display:none}
+#arrWrap .arrhow summary::after{content:" ▾"}#arrWrap .arrhow[open] summary::after{content:" ▴"}
+#arrWrap .arrhow div{font-size:12.5px;line-height:1.4;padding:0 6px 8px}
 #terrTap[aria-pressed=true]{background:#0f766e;color:#fff;border-color:#0f766e}
 .tcorner{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--tc,#1d4ed8);color:#111;font:700 12px/20px system-ui,sans-serif;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:grab}
 .tmid{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.9);border:2px dashed var(--tc,#1d4ed8);color:var(--tc,#1d4ed8);font:700 15px/15px system-ui,sans-serif;text-align:center;cursor:pointer}
@@ -2283,7 +2293,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
       <button type="button" id="dropMode" class="small" aria-pressed="false" title="When ticked, tapping the map drops a pin">☐ Drop pins</button>
       <div class="hint" id="mapSearchMsg" style="width:100%;margin:0"></div>
     </div>
-    <div id="mtoolsBox" hidden><div class="card pad mtools" id="terrCard"></div><div class="card pad mtools" id="arrWrap"><label style="display:flex;align-items:flex-start;gap:10px;font-size:14px"><input type="checkbox" id="arrToggle" checked style="margin-top:3px"><span><b>📍 Arrival pop-up</b><br><span class="muted" style="font-size:12.5px">When your live location (the map’s locate button) shows you’ve arrived at a site, pop up its contact and a quick snapshot. Once per site per day.</span></span></label></div><div class="card pad mtools" id="mRepWrap"><label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600">Show one rep’s sites<select id="mRep" aria-label="Rep"></select></label></div><div class="card pad" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><span style="font-size:13.5px"><b>Want streets and satellite?</b> Download your sites for Google My Maps (free).</span><span class="row"><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details style="font-size:13px"><summary style="cursor:pointer;color:var(--accInk);font-weight:600">How</summary><ol style="margin:8px 0 0;padding-left:18px;max-width:420px">
+    <div id="mtoolsBox" hidden><div class="card pad mtools" id="terrCard"></div><div class="card pad mtools" id="arrWrap"><label class="arrsw"><input type="checkbox" id="arrToggle" checked><b>📍 Arrival pop-up</b></label><details class="arrhow"><summary>How</summary><div class="muted">When your live location (the map’s locate button) shows you’ve arrived at a site, its contact and a quick snapshot pop up. Once per site per day.</div></details></div><div class="card pad mtools" id="mRepWrap"><label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600">Show one rep’s sites<select id="mRep" aria-label="Rep"></select></label></div><div class="card pad" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><span style="font-size:13.5px"><b>Want streets and satellite?</b> Download your sites for Google My Maps (free).</span><span class="row"><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details style="font-size:13px"><summary style="cursor:pointer;color:var(--accInk);font-weight:600">How</summary><ol style="margin:8px 0 0;padding-left:18px;max-width:420px">
 <li>Go to google.com/mymaps and tap <b>Create a new map</b>.</li><li>In the first layer tap <b>Import</b> and choose the downloaded file.</li><li>Pick <b>Location</b> as the column for the pin and <b>Company</b> as the title.</li><li>Set <b>Base map</b> to <b>Satellite</b>. Use <b>Style</b> to colour pins by Rep or Status.</li><li>To update later, delete the layer and import a fresh download.</li></ol></details></span></div>
 </div>
     <div class="mapwrap">
@@ -6614,7 +6624,7 @@ const BGS=[
   document.addEventListener('change',function(e){if(e.target.id==='abView')setTimeout(adopt,60)});
   setInterval(adopt,2500);adopt();window.__flowR(view());document.documentElement.classList.add('fready');
 })();
-</script><script>window.__BUILD__="20261222020503";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261222021605";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
