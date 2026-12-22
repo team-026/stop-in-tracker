@@ -444,3 +444,9 @@ html.flow #authWrap .lnk{background:none!important;border:0!important;color:var(
 /* touched or hovered: the app's old white button highlight must not show on these two */
 html.flow .mlhead:is(:hover,:focus,:active){background:var(--solid)!important;color:var(--ink)!important}
 html.flow .phase.unset:is(:hover,:focus,:active){background:var(--soft)!important;color:var(--ink)!important}
+
+/* Dec 22 audit: search gets its own full row on tablets, number tiles are buttons, Team actions always fit */
+@media(min-width:561px) and (max-width:1180px){html.flow [data-v=sites] .filters>input[type=search],html.flow [data-v=customers] .filters>input[type=search]{flex:1 1 100%}html.flow [data-v=sites] .filters>select,html.flow [data-v=customers] .filters>select{flex:1 1 150px}html.flow [data-v=customers] .filters>#cSort{flex:1 1 150px}}
+html.flow .kpi[data-kgo]{cursor:pointer}html.flow .kpi[data-kgo]:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+@media(hover:hover){html.flow .kpi[data-kgo]:hover{background:var(--soft)!important}}
+@media(min-width:561px) and (max-width:1180px){html.flow #team th,html.flow #team td{padding-left:7px;padding-right:7px;font-size:12.5px}html.flow #team td .small{padding:4px 9px}html.flow #team td[data-l=Email]{white-space:normal;overflow-wrap:anywhere;min-width:120px}}
