@@ -1,7 +1,4 @@
 /* auto dark map of hard-coded light colours */
-:where(html.glass.gdark) #planDay .pdu.od{color:#e58080}
-:where(html.glass.gdark) #planDay .pdu.td{color:#f49671}
-:where(html.glass.gdark) #planDay .pdu.wk{color:#8adb9a}
 :where(html.glass.gdark) .pdpin{border:2px solid rgba(255,255,255,.14)}
 :where(html.glass.gdark) .pdpin.me{background:rgba(255,255,255,0.104);color:#78b6ed}
 :where(html.glass.gdark) details.mstat>summary{background:var(--card,rgba(255,255,255,0.104))}
