@@ -6445,6 +6445,10 @@ html.flow #authWrap input:-webkit-autofill{-webkit-text-fill-color:var(--ink);bo
 html.flow #authWrap button[type=submit]{background:var(--ink)!important;color:var(--bg)!important;border:0!important;border-radius:12px!important;min-height:46px;font-weight:600}
 html.flow #authWrap .lnk{background:none!important;border:0!important;color:var(--muted)!important;text-decoration:underline}
 @media print{html.flow #printArea,html.flow #printArea :is(th,td,h1,h2,h3,p,div,span,b){color:#000!important}html.flow #printArea th{font-weight:600!important}}
+
+/* touched or hovered: the app's old white button highlight must not show on these two */
+html.flow .mlhead:is(:hover,:focus,:active){background:var(--solid)!important;color:var(--ink)!important}
+html.flow .phase.unset:is(:hover,:focus,:active){background:var(--soft)!important;color:var(--ink)!important}
 </style><script>/*!
  * GSAP 3.15.1
  * https://gsap.com
@@ -6666,7 +6670,7 @@ const BGS=[
   document.addEventListener('change',function(e){if(e.target.id==='abView')setTimeout(adopt,60)});
   setInterval(adopt,2500);adopt();window.__flowR(view());document.documentElement.classList.add('fready');
 })();
-</script><script>window.__BUILD__="20261221231715";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261222010518";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
