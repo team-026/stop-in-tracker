@@ -454,3 +454,12 @@ html.flow .kpi[data-kgo]{cursor:pointer}html.flow .kpi[data-kgo]:focus-visible{o
 @media(max-width:600px){html.flow .fbar .slslog{display:none}html.flow .fbar .slogo{gap:7px}html.flow .fbar .slmark{width:28px;height:28px}html.flow .fbar .slword{height:17px;width:86px}}
 @media(max-width:429px){html.flow .fbar .slmark{display:none}}
 @media(max-width:385px){html.flow .fbar .slmark{display:block}html.flow .fbar .sltx{display:none}}
+
+/* Dec 22 tidy: a tablet held upright was getting the phone layout (every form field on its own full row) */
+@media(min-width:561px) and (max-width:860px){html.flow .drawer .half{grid-column:auto}html.flow .megrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html.flow #qSubAdd,html.flow #qMoreAdd{justify-self:start}
+html.flow [data-v=customers] .filters>button{order:1}
+html.flow .drawer form>.row:first-child{flex-wrap:nowrap;align-items:flex-start}html.flow .drawer form>.row:first-child h2{min-width:0}
+@media(max-width:560px){html.flow #qsEd>.attntog .muted{display:none}}
+@media(min-width:641px){html.flow .cbar>.cdd:last-child>.cddp{left:auto;right:0}}
+@media(max-width:560px){html.flow .acttbl{width:100%;font-size:12.5px}html.flow .acttbl th{font-size:9.5px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.2;vertical-align:bottom}html.flow .acttbl :is(th,td){padding:6px 3px!important;min-width:0!important}html.flow .acttbl td:first-child{white-space:nowrap}}

@@ -1499,16 +1499,21 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 #terrCard .tcrow{display:flex;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line,#e5e7eb)}
 #terrCard .tcrow b{min-width:22px}#terrCard .tcrow span{flex:1;font-variant-numeric:tabular-nums}
 #terrCard .tcrow button{min-width:38px;padding:4px 8px}
-/* compact Arrival pop-up row in Map tools */
-#arrWrap{align-items:flex-start;gap:0 12px;padding-top:4px;padding-bottom:4px}
+/* compact rows in Map tools */
+#mtoolsBox>.mtools{padding-top:6px;padding-bottom:6px;margin-bottom:0;gap:0 12px}#mtoolsBox{margin-bottom:12px}
+#mtoolsBox>#terrCard{gap:8px;min-height:40px;justify-content:center}
+#arrWrap{align-items:flex-start}
 #arrWrap .arrsw{display:inline-flex;align-items:center;gap:9px;min-height:40px;margin:0;font-size:14px;cursor:pointer}
 #arrWrap .arrsw input{flex:none;width:18px;height:18px;margin:0}
-#arrWrap .arrhow{font-size:13px}
-#arrWrap .arrhow[open]{flex:1;min-width:0}
-#arrWrap .arrhow summary{display:inline-block;padding:10px 6px;cursor:pointer;color:var(--accInk);font-weight:600}
-#arrWrap .arrhow summary::marker{content:none}#arrWrap .arrhow summary::-webkit-details-marker{display:none}
-#arrWrap .arrhow summary::after{content:" ▾"}#arrWrap .arrhow[open] summary::after{content:" ▴"}
-#arrWrap .arrhow div{font-size:12.5px;line-height:1.4;padding:0 6px 8px}
+.mreplab{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;font-weight:600;white-space:nowrap}
+.mreplab select{width:auto;min-width:150px;max-width:220px;height:36px;padding-top:4px;padding-bottom:4px}
+#mmWrap .mmtxt{font-size:13.5px}#mmWrap ol{margin:0;padding:0 6px 8px 24px;font-size:12.5px;line-height:1.5}
+.arrhow{font-size:13px}
+#arrWrap .arrhow[open]{flex:1;min-width:0}#mmWrap .arrhow[open]{flex:1 1 100%}
+.arrhow summary{display:inline-block;padding:10px 6px;cursor:pointer;color:var(--accInk);font-weight:600}
+.arrhow summary::marker{content:none}.arrhow summary::-webkit-details-marker{display:none}
+.arrhow summary::after{content:" ▾"}.arrhow[open] summary::after{content:" ▴"}
+.arrhow div{font-size:12.5px;line-height:1.4;padding:0 6px 8px}
 #terrTap[aria-pressed=true]{background:#0f766e;color:#fff;border-color:#0f766e}
 .tcorner{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--tc,#1d4ed8);color:#111;font:700 12px/20px system-ui,sans-serif;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:grab}
 .tmid{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.9);border:2px dashed var(--tc,#1d4ed8);color:var(--tc,#1d4ed8);font:700 15px/15px system-ui,sans-serif;text-align:center;cursor:pointer}
@@ -1827,6 +1832,7 @@ body.swopen{overflow:hidden}
 .swgrid>.c3{grid-column:span 3}.swgrid>.full{grid-column:1/-1}
 .swgrid textarea{min-height:70px}
 .swpin{display:flex;gap:8px}.swpin input{flex:1;min-width:0}
+.swattnb{gap:6px}.swattnb input{width:16px;height:16px;margin:0;accent-color:#d2483f}
 .swpinb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .swmsg{font-size:12.5px;color:var(--muted);margin-top:5px;min-height:0}
 .swmsg.warn{color:#b42318;font-weight:600}
@@ -2293,8 +2299,8 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
       <button type="button" id="dropMode" class="small" aria-pressed="false" title="When ticked, tapping the map drops a pin">☐ Drop pins</button>
       <div class="hint" id="mapSearchMsg" style="width:100%;margin:0"></div>
     </div>
-    <div id="mtoolsBox" hidden><div class="card pad mtools" id="terrCard"></div><div class="card pad mtools" id="arrWrap"><label class="arrsw"><input type="checkbox" id="arrToggle" checked><b>📍 Arrival pop-up</b></label><details class="arrhow"><summary>How</summary><div class="muted">When your live location (the map’s locate button) shows you’ve arrived at a site, its contact and a quick snapshot pop up. Once per site per day.</div></details></div><div class="card pad mtools" id="mRepWrap"><label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600">Show one rep’s sites<select id="mRep" aria-label="Rep"></select></label></div><div class="card pad" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><span style="font-size:13.5px"><b>Want streets and satellite?</b> Download your sites for Google My Maps (free).</span><span class="row"><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details style="font-size:13px"><summary style="cursor:pointer;color:var(--accInk);font-weight:600">How</summary><ol style="margin:8px 0 0;padding-left:18px;max-width:420px">
-<li>Go to google.com/mymaps and tap <b>Create a new map</b>.</li><li>In the first layer tap <b>Import</b> and choose the downloaded file.</li><li>Pick <b>Location</b> as the column for the pin and <b>Company</b> as the title.</li><li>Set <b>Base map</b> to <b>Satellite</b>. Use <b>Style</b> to colour pins by Rep or Status.</li><li>To update later, delete the layer and import a fresh download.</li></ol></details></span></div>
+    <div id="mtoolsBox" hidden><div class="card pad mtools" id="terrCard"></div><div class="card pad mtools" id="arrWrap"><label class="arrsw"><input type="checkbox" id="arrToggle" checked><b>📍 Arrival pop-up</b></label><details class="arrhow"><summary>How</summary><div class="muted">When your live location (the map’s locate button) shows you’ve arrived at a site, its contact and a quick snapshot pop up. Once per site per day.</div></details></div><div class="card pad mtools" id="mRepWrap"><label class="mreplab">Show one rep’s sites<select id="mRep" aria-label="Rep"></select></label></div><div class="card pad mtools" id="mmWrap"><span class="mmtxt"><b>Want streets and satellite?</b> Google My Maps is free.</span><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details class="arrhow"><summary>How</summary><ol>
+<li>Go to google.com/mymaps and tap <b>Create a new map</b>.</li><li>In the first layer tap <b>Import</b> and choose the downloaded file.</li><li>Pick <b>Location</b> as the column for the pin and <b>Company</b> as the title.</li><li>Set <b>Base map</b> to <b>Satellite</b>. Use <b>Style</b> to colour pins by Rep or Status.</li><li>To update later, delete the layer and import a fresh download.</li></ol></details></div>
 </div>
     <div class="mapwrap">
       <div><div class="check" id="mapErr" hidden style="margin-bottom:8px"></div><div id="map" role="region" aria-label="Map of job sites"></div><div class="legend" id="legend"></div></div>
@@ -2360,8 +2366,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
       <h2>Weekly rep digest</h2>
       <div class="two">
         <div>
-          <label class="l" for="dRep">Stephensons rep</label><select id="dRep"></select>
-          <label class="l" for="dEnd">Week ending</label><input id="dEnd" type="date">
+          <div class="megrid"><div><label class="l" for="dRep">Stephensons rep</label><select id="dRep"></select></div><div><label class="l" for="dEnd">Week ending</label><input id="dEnd" type="date"></div></div>
           <div class="row" style="margin-top:14px"><button class="primary" type="button" id="dCopy">Copy digest</button><a class="btn" id="dMail" target="_blank" rel="noopener">Open in email</a><button type="button" id="dCsv">Download CSV</button></div>
           <p class="hint" id="dTo" style="margin-top:10px"></p>
         </div>
@@ -2443,8 +2448,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <label class="l" for="f-address">Job site address</label><input id="f-address" placeholder="Street, town" autocomplete="off">
     <label class="l" for="f-siteName">Site name <span class="muted">(optional)</span></label><input id="f-siteName" placeholder="e.g. Georgetown South, Phase 2" autocomplete="off">
     <label class="l" for="f-pin">Map pin</label>
-    <div class="row" style="flex-wrap:nowrap"><input id="f-pin" placeholder="Paste lat, lng or a Google Maps link" autocomplete="off"><button type="button" id="pickBtn">Pick on map</button></div>
-    <div class="row" style="margin-top:6px;gap:6px"><button type="button" class="small" id="edLoc">📍 My location</button></div>
+    <div class="row" style="gap:6px"><input id="f-pin" placeholder="Paste lat, lng or a Google Maps link" autocomplete="off" style="flex:1 1 240px;width:auto"><button type="button" id="pickBtn">Pick on map</button><button type="button" id="edLoc">📍 My location</button></div>
     <div class="hint" id="geoMsg" aria-live="polite"></div>
     <div class="hint"><a id="gFind" target="_blank" rel="noopener" style="color:var(--accInk);font-weight:600">Find this site in Google Maps</a> to copy exact coordinates (switch to satellite, right-click the spot, click the numbers).</div>
     <div class="half"><label class="l" for="f-rep">Stephensons rep</label><select id="f-rep"></select><input id="f-repNew" hidden><div class="hint">TSC, KAM, SAM or SAE from the <a href="#reps" data-goteam="1" style="color:var(--accInk)">Team</a> tab</div></div>
@@ -2549,8 +2553,8 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
     <label class="l" for="q-pin">Map pin <span class="muted">(optional)</span></label>
     <div class="row" style="gap:8px;flex-wrap:nowrap"><input id="q-pin" autocomplete="off" placeholder="Coordinates or Google Maps link" style="flex:1;min-width:0"><button type="button" id="qLoc" style="white-space:nowrap">📍 My location</button></div>
     <div class="hint" id="qLocMsg"></div>
-    <label class="l" for="q-phase">Site status</label><select id="q-phase"><option value="" selected>Pick a status…</option><option value="Future">Future (to visit)</option><option value="Active">Active</option><option value="Dormant">Dormant</option><option value="Finished">Finished</option></select>
-    <label class="l" for="q-projType">Project type <span class="muted">(optional)</span></label><select id="q-projType" class="ptsel" data-blank="Pick a project type…"></select>
+    <div class="half"><label class="l" for="q-phase">Site status</label><select id="q-phase"><option value="" selected>Pick a status…</option><option value="Future">Future (to visit)</option><option value="Active">Active</option><option value="Dormant">Dormant</option><option value="Finished">Finished</option></select></div>
+    <div class="half"><label class="l" for="q-projType">Project type <span class="muted">(optional)</span></label><select id="q-projType" class="ptsel" data-blank="Pick a project type…"></select></div>
     <label class="attntog" style="margin:12px 0 0"><input type="checkbox" id="q-attn"> 🚩 Needs attention <span class="muted">(shows on Today and flags the pin)</span></label>
     <label class="l" for="q-company">Company <span class="muted">(if you know it)</span></label><input id="q-company" list="custList" autocomplete="off" placeholder="Leave blank if unknown">
     <label class="l">Subcontractors <span class="muted">(optional)</span></label><div id="q-subs"></div><button type="button" class="small" id="qSubAdd" style="margin-top:6px">+ Add another subcontractor</button>
@@ -3781,7 +3785,7 @@ function drawStatMgr(){const box=$('#statMgrBox');if(!box||$('#statMgr').hidden)
   ${list.map((x,i)=>{const n=stSites(x.name),d=S.stmDel===x.name;return `<div class="stmrow"><b>${esc(x.name)}</b><span class="muted">Works like ${esc(PHASE[x.like]?x.like:'Active')} · ${n} site${n===1?'':'s'}</span><button type="button" class="small danger" data-stmdel="${i}">${d?'Cancel':'Delete'}</button>
     ${d?(n?`<div class="stmdel"><span>${n} site${n===1?' uses':'s use'} “${esc(x.name)}”. Move ${n===1?'it':'them'} to</span><select id="stmTo">${Object.keys(PHASE).filter(k=>k!==x.name).map(k=>`<option value="${esc(k)}" ${k===(PHASE[x.like]?x.like:'Active')?'selected':''}>${esc(k)}</option>`).join('')}</select><button type="button" class="small danger" data-stmgo="${i}">Move and delete</button></div>`
       :`<div class="stmdel"><span>No sites use it.</span><button type="button" class="small danger" data-stmgo="${i}">Delete “${esc(x.name)}”</button></div>`):''}</div>`}).join('')}
-  <div class="stmrow" style="border-top:2px solid #ecebe5;margin-top:6px;padding-top:12px"><input id="stmName" maxlength="30" autocomplete="off" placeholder="New status, e.g. Quoting" style="flex:1 1 160px;width:auto" value="${esc(nameV)}"><label class="muted" style="display:flex;gap:6px;align-items:center">Works like <select id="stmLike" style="width:auto">${likeOpts(likeV)}</select></label><button type="button" class="small primary" data-stmadd="1">Add</button></div>
+  <div class="stmrow" style="border-top:2px solid #ecebe5;margin-top:6px;padding-top:12px"><input id="stmName" maxlength="30" autocomplete="off" placeholder="New status, e.g. Quoting" style="flex:1 1 100%" value="${esc(nameV)}"><label class="muted" style="display:flex;gap:6px;align-items:center">Works like <select id="stmLike" style="width:auto">${likeOpts(likeV)}</select></label><button type="button" class="small primary" data-stmadd="1">Add</button></div>
   <div class="hint" id="stmMsg" aria-live="polite"></div>`}
 async function saveSiteStats(list){S.siteStats=list;applySiteStats(list);render();if(S.sw)swDraw();await S.db.collection('settings').doc('sitestatuses').set({list,updatedAt:new Date().toISOString()})}
 $('#statMgr').addEventListener('click',async e=>{const T=e.target;if(T===$('#statMgr')||T.closest('[data-stmx]')){closeStatMgr();return}
@@ -5167,8 +5171,7 @@ function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();
   const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),pinS=m.find(hasPin),lead=pinS||m[0],fl=[...new Set(m.map(flags).filter(Boolean))];
   const sv=f=>esc(siteVal(m,f)),ad=S.sw.adding,tab=S.sw.tab||'det',vis=swVisits(m),ls=lastStop(m),nxs=m.filter(isOpen).map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',ev=String(siteVal(m,'followEvery')||'');
   box.innerHTML=`<div class="swhead"><div><div class="swkick">Job site · ${m.length} customer${m.length>1?'s':''}</div><h2 id="swHead" class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h2>${nm&&addr?`<div class="swname">${esc(nm)}</div>`:''}<label class="swstat">Site status <select class="pill pillsel ${PHCLS[sitePh(m)]}" data-swstatus="1" aria-label="Status for the whole site">${Object.keys(PHASE).map(k=>swOpt(k,k,sitePh(m))).join('')}${swMine()?'<option value="__stmgr">✏️ Add or delete statuses…</option>':''}</select></label>${fl.length||m.some(bigGap)?`<div class="row" style="gap:6px;margin-top:6px">${m.some(bigGap)?`<span class="gapb">⚠ ${m.length>1?m.filter(bigGap).length+' of '+m.length+' customers are':'Customer is'} missing info. See Customers on site</span>`:''}${fl.join('')}</div>`:''}</div><button type="button" class="ghost swx" data-swclose aria-label="Close site">✕</button></div>
-    <label class="attntog swattn"><input type="checkbox" data-swattn="1" ${siteAttnOn(m)?'checked':''}> 🚩 Site needs attention <span class="muted">${siteAttnOn(m)&&siteAttnSince(m)?'(flagged '+esc(fmt(siteAttnSince(m)))+')':'(shows on Today and flags the pin on the map)'}</span></label>
-    <div class="swacts"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">🚗 Directions</a>${pinS?'<button type="button" class="small" data-swmap="1">Show on map</button>':''}<label class="btn small" style="gap:6px"><input type="checkbox" data-swroute="1" ${m.some(x=>S.route.has(x.id))?'checked':''} style="width:16px;height:16px;margin:0"> In today’s route</label></div>
+    <div class="swacts"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">🚗 Directions</a>${pinS?'<button type="button" class="small" data-swmap="1">Show on map</button>':''}<label class="btn small" style="gap:6px"><input type="checkbox" data-swroute="1" ${m.some(x=>S.route.has(x.id))?'checked':''} style="width:16px;height:16px;margin:0"> In today’s route</label><label class="btn small swattnb" title="Shows on Today and flags the pin on the map"><input type="checkbox" data-swattn="1" ${siteAttnOn(m)?'checked':''}> 🚩 Site needs attention${siteAttnOn(m)&&siteAttnSince(m)?' <span class="muted">(since '+esc(fmt(siteAttnSince(m)))+')</span>':''}</label></div>
     <div class="ctabs swtabs" role="tablist">${[['det','Site details',''],['vis','Visits',vis.length||''],['cus','Customers on site',m.length],['act','Site actions','']].map(([k,l,n])=>`<button type="button" role="tab" data-swtab="${k}" aria-selected="${tab===k}">${l}${n!==''?` <span class="n">${n}</span>`:''}</button>`).join('')}</div>
     <section class="swsec swpane" data-pane="det" ${tab==='det'?'':'hidden'}><h3>Site details</h3><div class="swhint">Shared by every customer on this site. Changes save as you go.</div>
       <div class="swgrid swdet">
@@ -5176,8 +5179,7 @@ function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();
         <div class="q"><label class="l" for="sw-siteName">Site name <span class="muted">(optional)</span></label><input id="sw-siteName" data-sf="siteName" value="${sv('siteName')}" placeholder="e.g. Georgetown South, Phase 2" autocomplete="off"></div>
         <div class="q"><label class="l" for="sw-projType">Project type</label><select id="sw-projType" class="ptsel" data-sf="projType" data-blank="Not set">${ptOpts(siteVal(m,'projType'),'Not set')}</select></div>
         <div class="h">${swScHtml(m)}</div>
-        <div class="h"><label class="l" for="sw-pin">Map pin</label><div class="swpin"><input id="sw-pin" data-sf="pin" value="${pinS?esc(pinS.lat+', '+pinS.lng):''}" placeholder="Paste lat, lng or a Google Maps link" autocomplete="off"><button type="button" class="small" data-swloc="1">📍 I’m here</button></div>
-          <div class="swpinb"><button type="button" class="small" data-swpick="1">Pick on map</button></div><div class="swmsg${S.sw.msg&&S.sw.msg.warn?' warn':''}" id="swGeoMsg" aria-live="polite">${esc(S.sw.msg?S.sw.msg.t:'')}</div></div>
+        <div class="h"><label class="l" for="sw-pin">Map pin</label><div class="swpin"><input id="sw-pin" data-sf="pin" value="${pinS?esc(pinS.lat+', '+pinS.lng):''}" placeholder="Paste lat, lng or a Google Maps link" autocomplete="off"><button type="button" class="small" data-swloc="1">📍 I’m here</button><button type="button" class="small" data-swpick="1">Pick on map</button></div><div class="swmsg${S.sw.msg&&S.sw.msg.warn?' warn':''}" id="swGeoMsg" aria-live="polite">${esc(S.sw.msg?S.sw.msg.t:'')}</div></div>
         <div class="q"><label class="l" for="sw-siteAcct">Site account #</label><input id="sw-siteAcct" data-sf="siteAcct" value="${sv('siteAcct')}" placeholder="e.g. 104522" autocomplete="off"></div>
         <div class="q"><label class="l" for="sw-budget">Project budget</label><input id="sw-budget" data-sf="budget" value="${sv('budget')}" inputmode="decimal" placeholder="e.g. 2.5M" autocomplete="off"><div class="swmsg" id="swBudTxt">${siteVal(m,'budget')?esc(budgetTxt(siteVal(m,'budget'))):''}</div></div>
         <div class="q"><label class="l" for="sw-startDate">Start date</label><input id="sw-startDate" data-sf="startDate" type="date" value="${sv('startDate')}"></div>
@@ -6405,6 +6407,15 @@ html.flow .kpi[data-kgo]{cursor:pointer}html.flow .kpi[data-kgo]:focus-visible{o
 @media(max-width:600px){html.flow .fbar .slslog{display:none}html.flow .fbar .slogo{gap:7px}html.flow .fbar .slmark{width:28px;height:28px}html.flow .fbar .slword{height:17px;width:86px}}
 @media(max-width:429px){html.flow .fbar .slmark{display:none}}
 @media(max-width:385px){html.flow .fbar .slmark{display:block}html.flow .fbar .sltx{display:none}}
+
+/* Dec 22 tidy: a tablet held upright was getting the phone layout (every form field on its own full row) */
+@media(min-width:561px) and (max-width:860px){html.flow .drawer .half{grid-column:auto}html.flow .megrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html.flow #qSubAdd,html.flow #qMoreAdd{justify-self:start}
+html.flow [data-v=customers] .filters>button{order:1}
+html.flow .drawer form>.row:first-child{flex-wrap:nowrap;align-items:flex-start}html.flow .drawer form>.row:first-child h2{min-width:0}
+@media(max-width:560px){html.flow #qsEd>.attntog .muted{display:none}}
+@media(min-width:641px){html.flow .cbar>.cdd:last-child>.cddp{left:auto;right:0}}
+@media(max-width:560px){html.flow .acttbl{width:100%;font-size:12.5px}html.flow .acttbl th{font-size:9.5px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.2;vertical-align:bottom}html.flow .acttbl :is(th,td){padding:6px 3px!important;min-width:0!important}html.flow .acttbl td:first-child{white-space:nowrap}}
 </style><script>/*!
  * GSAP 3.15.1
  * https://gsap.com
@@ -6624,7 +6635,7 @@ const BGS=[
   document.addEventListener('change',function(e){if(e.target.id==='abView')setTimeout(adopt,60)});
   setInterval(adopt,2500);adopt();window.__flowR(view());document.documentElement.classList.add('fready');
 })();
-</script><script>window.__BUILD__="20261222021605";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261222022543";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
