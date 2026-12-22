@@ -95,6 +95,7 @@
   function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild}
   var wrap=null;
   function showLogin(msg,mode){mode=mode||'signin';if(!document.body){document.addEventListener('DOMContentLoaded',function(){showLogin(msg,mode)});return}
+    if(!wrap&&mode==='signin'&&window.__slIntro)window.__slIntro(); /* opening logo; not when going back from Forgot password */
     if(wrap)wrap.remove();
     var html=mode==='newpw'
       ?'<div id="authWrap"><form><h1>Set a new password</h1><p>Pick a password you’ll remember (at least 8 characters).</p><input type="password" name="pw" autocomplete="new-password" placeholder="New password" required minlength="8"><input type="password" name="pw2" autocomplete="new-password" placeholder="Type it again" required minlength="8"><div class="err"></div><button type="submit">Save password</button>'+(uid?'<button type="button" class="lnk" data-cancel>Cancel</button>':'')+'</form></div>'

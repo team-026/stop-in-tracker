@@ -1,5 +1,5 @@
 <style id="slIntroCss">
-/* Opening logo: plays on the first open of each day (about 4.8 seconds), tap to skip.
+/* Opening logo: plays on the first open of each day and whenever the sign-in screen comes up (about 4.8 seconds), tap to skip.
    Only opacity and transforms move, so it stays smooth while the app loads behind it. */
 #slIntro{position:fixed;inset:0;z-index:9000;overflow:hidden;background:#07080b;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;animation:slOut .5s ease-in 4.3s both}
 #slIntro.skip{animation:slOut .2s ease-out both}
@@ -39,7 +39,8 @@
   function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
   /* true once per day on this device; if the browser can't remember, never play rather than play every time */
   function due(){try{if(localStorage.getItem(KEY)===today())return false;localStorage.setItem(KEY,today());return localStorage.getItem(KEY)===today()}catch(e){return false}}
-  function play(){if(document.getElementById('slIntro'))return;
+  var began=0;
+  function play(){if(document.getElementById('slIntro'))return;began=Date.now();
     var sv='<svg viewBox="0 0 280 90" aria-hidden="true">',o=document.createElement('div');o.id='slIntro';o.setAttribute('aria-hidden','true');
     o.innerHTML='<div class="sb"><div class="halo"></div><div class="ring r1"></div><div class="ring r2"></div><div class="bloom">'+sv+LOGO+'</svg></div><div class="core"><div class="win"><div class="slide"><div class="pic">'+sv+LOGO+'</svg></div></div></div></div><div class="beam"><i></i></div><div class="slog">'+sv+SLOGAN+'</svg></div></div>';
     function done(){clearTimeout(t);removeEventListener('keydown',skip,true);if(o.parentNode)o.parentNode.removeChild(o)}
@@ -55,6 +56,8 @@
     var t=document.querySelectorAll('textarea');for(var i=0;i<t.length;i++)if(t[i].value.trim()&&t[i].getClientRects().length)return true;
     return false}
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&!busy()&&due())play()});
+  /* the sign-in screen (cloud_shim.js) calls this every time it comes up; not twice in a row when the day's first open just played */
+  window.__slIntro=function(){if(Date.now()-began>15000)play()};
   /* add ?intro to the address to watch it any time */
   if(/[?&]intro\b/.test(location.search)||(!document.hidden&&due()))play();
 })();
