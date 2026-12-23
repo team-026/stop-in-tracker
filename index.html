@@ -3276,7 +3276,7 @@ function rToday(){try{rAct()}catch(err){console.error(err)}if(!S.tsecDone){S.tse
     <div class="due"><b class="${nx<t?'over':''}">${esc(rel(nx))}</b><br><span class="muted">Last ${esc(fmt(ls)||'none')}</span><br><a class="btn small" style="margin-top:6px" href="${esc(gDir(p))}" target="_blank" rel="noopener">Directions</a></div>
     <div class="ql">${quickBtns(s.id)}</div></div>`}).join('')+'</details>':'';
   const html=grp('Overdue',od)+grp('Due today',td)+grp('Next 7 days',week);
-  $('#todayList').innerHTML=html||`<div class="empty"><b>You're all caught up</b>No follow-ups are due in the next 7 days. ${open.length?'Your next one is '+esc(rel(open.map(s=>s.nextFollow).filter(Boolean).sort()[0]||''))+'.':''}</div>`;
+  $('#todayList').innerHTML=html||`<div class="empty"><b>You're all caught up</b>No follow-ups are due in the next 7 days. ${(n=>n?'Your next one is '+esc(rel(n))+'.':'')(open.map(s=>s.nextFollow).filter(Boolean).sort()[0])}</div>`;
   const cd=customers().filter(c=>c.doc.followEvery&&c.next&&c.next<=wk).sort((a,b)=>a.next.localeCompare(b.next));
   $('#cntCustDue').textContent=cd.length;$('#custDue').innerHTML=cd.length?cd.map(c=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><a href="#" data-cust="${esc(c.key)}" style="color:inherit;font-weight:600">${esc(c.name)}</a><span class="${c.next<t?'over':'muted'}" style="font-size:13px">${esc(rel(c.next))}</span></div>`).join(''):'<p class="muted" style="margin:0;font-size:14px">Set a “Touch point every” schedule on a customer profile and they’ll show here when due.</p>';
   {const al=customers().filter(c=>c.doc.needsAttn&&!notMine(c.doc,'customers')).sort((a,b)=>String(a.doc.attnSince||'').localeCompare(String(b.doc.attnSince||''))||a.name.localeCompare(b.name));
@@ -6760,7 +6760,7 @@ const BGS=[
   document.addEventListener('change',function(e){if(e.target.id==='abView')setTimeout(adopt,60)});
   setInterval(adopt,2500);adopt();window.__flowR(view());document.documentElement.classList.add('fready');
 })();
-</script><script>window.__BUILD__="20261223222118";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261223222429";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
