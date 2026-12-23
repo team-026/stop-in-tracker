@@ -38,7 +38,7 @@
 
   /* ---------- in-memory copy + write queue ---------- */
   var data={},subs={},uid=null,view=null,profiles=[],isMgr=false,ready=null,readyRes;ready=new Promise(function(r){readyRes=r});
-  function emit(n){var docs=Object.keys(data[n]||{}).map(function(id){var d=data[n][id];return{id:id,data:function(){return JSON.parse(JSON.stringify(d))}}});(subs[n]||[]).forEach(function(f){try{f({docs:docs})}catch(e){console.error(e)}})}
+  function emit(n){var docs=Object.keys(data[n]||{}).map(function(id){var d=n==='customers'?withMates(id,data[n][id]):data[n][id];return{id:id,data:function(){return JSON.parse(JSON.stringify(d))}}});(subs[n]||[]).forEach(function(f){try{f({docs:docs})}catch(e){console.error(e)}})}
   function emitSoon(n){setTimeout(function(){emit(n)},0)}
   var PREFIX={stops:1,deals:1,tasks:1,followups:1,mappins:1};
   /* Team list is shared by everyone (table team_shared). Falls back to per-rep rows until that table exists. */
@@ -54,9 +54,44 @@
   /* follow-up schedules stay personal: on someone else's shared site/customer I keep my own (saved as my 'sharefollow' rows), and theirs is left untouched */
   var FOLLOWF=['nextFollow','followEvery','followStart','followAuto','followTitle','followType','followCat','followContact','followNote'],origF={};
   function pickF(d){var o={};FOLLOWF.forEach(function(f){if(d&&d[f]!==undefined&&d[f]!=='')o[f]=d[f]});return o}
-  async function loadForeign(out,who){foreign={};theirs={};if(!who||who==='all')return;var me=who===uid;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+who+'&data->shareWith=cs.'+encodeURIComponent('["'+who+'"]'))).json();
-      rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id])return;var fk=x.coll+'/'+x.id,d=x.data||{},ov=out.sharefollow&&out.sharefollow[x.coll+'~'+x.id];if(ov&&ov.followAuto)ov=null; /* set by the old every-2-weeks default, not by the rep */
+  async function loadForeign(out,who){foreign={};theirs={};overlay={};if(!who||who==='all')return;var me=who===uid;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+who+'&data->shareWith=cs.'+encodeURIComponent('["'+who+'"]'))).json();
+      rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id]){if(x.coll==='customers'){var o=x.data||{};FOLLOWF.forEach(function(f){delete o[f]});(overlay[x.id]=overlay[x.id]||[]).push({owner:x.owner,data:o})}return}var fk=x.coll+'/'+x.id,d=x.data||{},ov=out.sharefollow&&out.sharefollow[x.coll+'~'+x.id];if(ov&&ov.followAuto)ov=null; /* set by the old every-2-weeks default, not by the rep */
         origF[fk]=pickF(d);FOLLOWF.forEach(function(f){delete d[f]});if(ov)Object.assign(d,pickF(ov));c[x.id]=d;theirs[fk]=x.owner;if(me)foreign[fk]=x.owner})}catch(e){console.warn('shared items:',e&&e.message)}}
+  /* the same customer kept by two reps: one profile on screen, two records in the database. overlay[id] = teammates' copies.
+     withMates() adds their logged touch points and contacts, and fills account details this rep left blank; minePart() takes it all off again before saving.
+     custpick/<id> holds this rep's own choices: {f:{field: owner whose value I use}, no:{field: their value I turned down}, on:{contact: 1} teammates' contacts in my list} */
+  var overlay={},FILL=['rep','firstCall','secondCall'];
+  function tv(v){return String(v==null?'':v).trim()}
+  function conKey(c){return [c&&c.name,c&&c.email].map(function(v){return tv(v).toLowerCase()}).join('|')+'|'+tv(c&&c.phone).replace(/\D/g,'').slice(-10)}
+  function conName(c){return tv(c&&c.name).toLowerCase()}
+  function conId(c){return conName(c)||conKey(c)}
+  function nameOf(id){if(id===uid&&view)return profName(id)||(sess&&sess.user&&sess.user.email)||'';if(id===uid){var me=data.settings&&data.settings.me;return (me&&me.name)||(sess&&sess.user&&sess.user.email)||''}return profName(id)||(function(m){return m?(m.name||m.email):''})((window.__mates||[]).find(function(x){return x.id===id}))||'a teammate'}
+  function picks(id){return (data.custpick&&data.custpick[id])||{}}
+  /* what a teammate has for this field, and whether it is the value on screen: 'fill' (mine is blank), 'use' (I picked theirs), 'ask' (both filled in, different, not answered) */
+  function mateField(id,k,raw){var l=overlay[id];if(!l||!raw)return null;var P=picks(id),f=(P.f||{})[k],m=l.find(function(o){return tv(o.data[k])&&(!f||o.owner===f)});if(!m)return null;
+    var v=tv(m.data[k]),mine=tv(raw[k]);return{owner:m.owner,name:nameOf(m.owner),value:v,mine:mine,state:f?'use':(P.no||{})[k]===v||mine.toLowerCase()===v.toLowerCase()?'':mine?'ask':'fill'}}
+  function withMates(id,raw){var l=overlay[id];if(!l||!raw)return raw;var d=clean(raw),own={};(raw.contacts||[]).forEach(function(c){own[conKey(c)]=1});
+    FILL.forEach(function(k){var x=mateField(id,k,raw);if(x&&(x.state==='fill'||x.state==='use'))d[k]=x.value});
+    l.forEach(function(o){var m=clean(o.data);
+      if((m.touches||[]).length)d.touches=(d.touches||[]).concat(m.touches.map(function(t){t._mate=o.owner;return t}));
+      var add=(m.contacts||[]).filter(function(c){return !own[conKey(c)]}).map(function(c){c._mate=o.owner;c.byId=c.byId||o.owner;return c});if(add.length)d.contacts=(d.contacts||[]).concat(add)});
+    return d}
+  function minePart(id,d,raw){var l=overlay[id];if(!l||!d)return d;raw=raw||{};
+    var shown=withMates(id,raw),P=clean(picks(id)),ch=false;
+    FILL.forEach(function(k){var x=mateField(id,k,raw);if(!x||(x.state!=='fill'&&x.state!=='use'))return;
+      if(!(k in d)||tv(d[k])===tv(shown[k])){if(k in raw)d[k]=raw[k];else delete d[k]}
+      else{if(P.f)delete P.f[k];P.no=P.no||{};P.no[k]=x.value;ch=true}});
+    if(d.contacts){var own={},th={},now={};(raw.contacts||[]).forEach(function(c){own[conKey(c)]=1});(shown.contacts||[]).forEach(function(c){if(c._mate)th[conKey(c)]=c});d.contacts.forEach(function(c){now[conKey(c)]=1});
+      Object.keys(th).forEach(function(k){var n=conId(th[k]);if(!now[k]&&P.on&&P.on[n]){delete P.on[n];ch=true}}); /* one of theirs changed here is saved as mine */
+      d.contacts=d.contacts.filter(function(c){return own[conKey(c)]||!th[conKey(c)]});d.contacts.forEach(function(c){delete c._mate})}
+    if(d.touches)d.touches=d.touches.filter(function(t){return !t._mate});
+    if(ch){data.custpick=data.custpick||{};data.custpick[id]=P;queue('custpick',id,P);emitSoon('custpick')}
+    return d}
+  /* who added each contact: kept through edits, new ones get the signed-in rep */
+  function stampCons(id,d,raw){if(!d||!d.contacts)return d;var old=((withMates(id,raw)||{}).contacts)||[];
+    d.contacts.forEach(function(c){if(c.byId)return;var k=conKey(c),n=conName(c),m=old.find(function(x){return conKey(x)===k})||old.find(function(x){return n&&!x._mate&&conName(x)===n});
+      if(!m){c.by=nameOf(uid);c.byId=uid}else if(m.byId){c.by=m.by;c.byId=m.byId}});
+    return d}
   function ck(v){return typeof ckey==='function'?ckey(v):String(v||'').trim().toLowerCase()}
   function autoShare(n,id,d){var me=uid,set={},k=String(d.address||'').trim().toLowerCase(),add=function(c,i,y){(y.shareWith||[]).forEach(function(x){set[x]=1});if(foreign[c+'/'+i])set[foreign[c+'/'+i]]=1};
     var def=data.settings&&data.settings.share&&data.settings.share.defaultWith;(Array.isArray(def)?def:[]).forEach(function(x){set[x]=1});
@@ -91,10 +126,10 @@
   function col(n){return{
     onSnapshot:function(f){(subs[n]=subs[n]||[]).push(f);emitSoon(n);return function(){subs[n]=subs[n].filter(function(x){return x!==f})}},
     doc:function(id){id=id||rid();return{id:id,
-      set:async function(d){ro();data[n]=data[n]||{};var old=data[n][id];d=clean(d);
+      set:async function(d){ro();data[n]=data[n]||{};var old=data[n][id];d=clean(d);if(n==='customers')d=minePart(id,stampCons(id,d,old),old);
         if(SHR[n]){if(old&&old.shareWith&&!('shareWith' in d))d.shareWith=old.shareWith;if(!old&&!(d.shareWith&&d.shareWith.length)){var a=autoShare(n,id,d);if(a.length)d.shareWith=a}}
-        data[n][id]=d;queue(n,id,data[n][id]);emitSoon(n)},
-      update:async function(u){ro();data[n]=data[n]||{};if(!data[n][id])throw{code:'not_found'};var x=data[n][id];u=clean(u);Object.keys(u).forEach(function(k){if(u[k]&&u[k].__delete__)delete x[k];else x[k]=u[k]});queue(n,id,x);emitSoon(n)},
+        data[n][id]=d;queue(n,id,data[n][id]);emitSoon(n);if(n==='custpick')emitSoon('customers')},
+      update:async function(u){ro();data[n]=data[n]||{};if(!data[n][id])throw{code:'not_found'};var x=data[n][id],ov=n==='customers'&&overlay[id],raw=x;if(ov)x=withMates(id,raw);u=clean(u);Object.keys(u).forEach(function(k){if(u[k]&&u[k].__delete__)delete x[k];else x[k]=u[k]});if(n==='customers')stampCons(id,x,raw);if(ov)data[n][id]=x=minePart(id,x,raw);queue(n,id,x);emitSoon(n)},
       delete:async function(){ro();if(SHR[n]&&foreign[n+'/'+id]&&data[n]&&data[n][id]){var x=data[n][id];x.shareWith=(x.shareWith||[]).filter(function(u){return u!==uid});delete data[n][id];queue(n,id,x);emitSoon(n);return}
         if(data[n])delete data[n][id];queue(n,id,null);emitSoon(n)}}}}}
   var db={collection:col};
@@ -249,7 +284,8 @@
     if(/Firefox\//.test(ua))return showSteps('Install the app','<p style="margin:6px 0 0">Firefox on a computer can’t install web apps. Open this page in <b>Chrome</b> or <b>Edge</b> and tap this button again, or on your phone use Chrome (Android) or Safari (iPhone).</p>');
     if(/Safari\//.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua))return showSteps('Add to your Dock','<p style="margin:6px 0 0">In Safari’s menu bar choose <b>File → Add to Dock…</b>, then click <b>Add</b>.</p>');
     showSteps('Install the app','<p style="margin:6px 0 0">Click the install icon <b>⊕</b> at the right end of the address bar, or open the browser menu <b>⋮</b> and choose <b>Install SiteLine</b> (in Edge: <b>Apps → Install this site as an app</b>).</p><p style="margin:10px 0 0;color:#555;font-size:13.5px">If you don’t see it yet, reload the page once and try again.</p>')}
-  window.__cloud={myId:function(){return uid},dashId:function(){return view||uid},fromMate:function(c,id){return !!theirs[c+'/'+id]},mates:async function(){await ready;if(!window.__mates){try{window.__mates=await teammates()}catch(e){window.__mates=[]}}return window.__mates},
+  window.__cloud={myId:function(){return uid},dashId:function(){return view||uid},fromMate:function(c,id){return !!theirs[c+'/'+id]},ownerOf:function(c,id){return theirs[c+'/'+id]||view||uid},nameOf:nameOf,conId:conId,
+    mateField:function(id,k){return mateField(id,k,data.customers&&data.customers[id])},mateNotes:function(id){return (overlay[id]||[]).map(function(o){return{name:nameOf(o.owner),notes:[o.data.notes,o.data.otherContacts].map(tv).filter(Boolean).join('\n\n')}}).filter(function(x){return x.notes})},mates:async function(){await ready;if(!window.__mates){try{window.__mates=await teammates()}catch(e){window.__mates=[]}}return window.__mates},
     shareInfo:function(id,c){var o=foreign[(c||'stops')+'/'+id];if(!o)return {by:'',owner:''};var m=(window.__mates||[]).find(function(p){return p.id===o});return {by:m?(m.name||m.email):'a teammate',owner:o}},
     getDefaultShare:function(){var d=data.settings&&data.settings.share&&data.settings.share.defaultWith;return Array.isArray(d)?d.slice():[]},
     setDefaultShare:function(a){if(view&&view!==uid)return;data.settings=data.settings||{};data.settings.share={defaultWith:a};queue('settings','share',data.settings.share)},
@@ -2135,6 +2171,11 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .prof.one .site .thumbs{margin-top:4px}
 .prof.one .csite .ptype{color:var(--ink);font-weight:600}.prof.one .csite [data-tagsite]{margin:0!important}
 .cbar{position:relative;z-index:45;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.mategrp{margin-top:10px}.mategrp>summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0}.mategrp>summary .n{opacity:.6;font-weight:500}
+.matef{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12.5px;margin-top:5px;color:var(--muted)}.matef b{color:var(--ink)}
+.mategrp .crow{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 60px}
+@media(max-width:640px){.mategrp .crow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 60px}}
+.matent{white-space:pre-wrap;font-size:14px}
 .cbar .attntog{margin:0;padding:3px 10px;font-size:13px;border-radius:999px;gap:6px;background:#fff;border-color:var(--line)}
 .cbar .attntog:has(input:checked){background:#fff4f2;border-color:#f3c7c1;color:#9b1c13}
 .cbar .attntog input{width:16px;height:16px}
@@ -2665,7 +2706,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
         <div style="flex:1 1 140px;min-width:0"><label class="l" for="t-date">Date</label><input id="t-date" type="date"></div>
         <div style="flex:1 1 120px;min-width:0"><label class="l" for="t-kind">Type</label><select id="t-kind"></select></div>
         <div style="flex:1 1 140px;min-width:0"><label class="l" for="t-next">Next follow-up <span class="muted">(optional)</span></label><input id="t-next" type="date"></div></div>
-      <div class="hint" style="margin-top:4px">Leave Next follow-up blank to use the site’s visit frequency.</div>
+      <div class="hint" id="t-nexthint" style="margin-top:4px">Leave Next follow-up blank to use the site’s visit frequency.</div>
       <label class="l">Who did you speak to?</label><div class="swvc" id="t-who"></div>
       <div class="hint" id="t-whohint" style="margin-top:4px"></div>
       <label class="l" for="t-note">Notes <span class="muted">(optional)</span></label><div class="withmic"><textarea id="t-note" style="min-height:90px" placeholder="What happened, what they need, next step"></textarea><button type="button" class="mic" data-mic="t-note" aria-label="Dictate notes" hidden>🎤</button></div>
@@ -2835,7 +2876,10 @@ const budgetNum=v=>{const t=String(v??'').toLowerCase().replace(/[$,\s]/g,'');co
 const budgetTxt=v=>{const n=budgetNum(v);return n==null?String(v):n>=1e6?'$'+(+(n/1e6).toFixed(2)).toLocaleString()+'M':money(n)};
 /* records a teammate shared with this dashboard: their site and customer info shows, their schedule, flags and logged activity don't count as this rep's work */
 const notMine=(x,c='stops')=>!!(x&&window.__cloud?.fromMate?.(c,x.id));
-const myLog=(theirs,h)=>!theirs||!!(h&&h.byId&&h.byId===window.__cloud?.dashId?.());
+const myLog=(theirs,h)=>!(theirs||(h&&h._mate))||!!(h&&h.byId&&h.byId===window.__cloud?.dashId?.()); /* _mate = came in from a teammate's copy of the same customer */
+const allTheirs=m=>m.length>0&&m.every(x=>notMine(x)); /* a site that is only here because it was shared: no Next stop, no schedule */
+const tpLocked=(c,x)=>!myLog(x._sid?notMine({id:x._sid}):notMine(c.doc,'customers'),x);
+const autoNext=(x,d)=>notMine(x)?'':addDays(14,d); /* logging on a shared site never makes up a follow-up date */
 const attnMine=s=>siteOf(s).some(x=>x.siteAttn&&!notMine(x))||!!S.custs.find(c=>c.id===ckey(s.company)&&c.needsAttn&&!notMine(c,'customers'));
 const siteAttnOn=m=>m.some(x=>x.siteAttn);
 const siteAttnSince=m=>m.map(x=>x.siteAttn&&x.siteAttnSince).filter(Boolean).sort()[0]||'';
@@ -3194,7 +3238,7 @@ function arrHtml(id,dm){const s0=swFind(id);if(!s0)return '';const all=siteOf(s0
     :'<div class="arrcon muted">No site contact saved yet</div>';
   const more=moreC.length?`<div class="arrmore">${moreC.map(c=>`<div><b>${esc(c.name)}</b>${[c.role,c.co].filter(Boolean).length?` <span class="muted">${esc([c.role,c.co].filter(Boolean).join(' · '))}</span>`:''}${c.phone?` · <a href="tel:${esc(tel(c.phone))}">${esc(fmtPhone(c.phone))}</a>`:''}</div>`).join('')}</div>`:'';
   const lt=siteLastTp(all);
-  const ls=lt,due=open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',fq=arrFreq(siteVal(all,'followEvery')),t=today();
+  const ls=lt,shd=allTheirs(all),due=shd?'':open.map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',fq=shd?'':arrFreq(siteVal(all,'followEvery')),t=today();
   const chips=[`<span class="arrchip">Last touch <b>${lt?esc(fmt(lt)):'never'}</b></span>`,
     due?`<span class="arrchip${due<t?' od':due===t?' dt':''}">${due<t?'Overdue':due===t?'Due today':'Next'} <b>${esc(fmt(due))}</b></span>`:'',
     fq?`<span class="arrchip"><b>${esc(fq)}</b></span>`:''].filter(Boolean).join('');
@@ -3301,7 +3345,7 @@ function rMap(){const me=$('#mapErr');if(me)me.hidden=true;
   const msites=[];{const seen=new Set();for(const x of list){const k=siteOf(x)[0].id;if(!seen.has(k)){seen.add(k);const m=siteOf(x);msites.push({s:list.find(y=>hasPin(y)&&m.includes(y))||x,m})}}}
   $('#mapList').innerHTML=!mlOpen()?'':msites.length?msites.map(({s,m})=>{const on=m.some(x=>S.route.has(x.id)),nx=m.filter(isOpen).map(x=>x.nextFollow).filter(Boolean).sort()[0]||'';return `<div class="mapcard${on?' sel':''}"><input type="checkbox" data-route="${esc(s.id)}" ${on?'checked':''} aria-label="Add ${esc(coList(m))} to route">
     <div><div style="font-weight:600;cursor:pointer" data-focus="${esc(s.id)}">${esc(coList(m))}</div><div class="muted" style="font-size:13px">${esc(siteHead(m))}</div>
-    <div class="row" style="margin-top:4px"><span class="pill ${esc(PHCLS[sitePh(m)])}">${esc(sitePh(m))}</span><span class="${m.some(overdue)?'over':'muted'}" style="font-size:12.5px">Next ${esc(fmt(nx)||'not set')}</span>${missing(s)?flags(s):''}</div></div></div>`}).join(''):'<div class="empty"><b>No sites match</b></div>';
+    <div class="row" style="margin-top:4px"><span class="pill ${esc(PHCLS[sitePh(m)])}">${esc(sitePh(m))}</span>${allTheirs(m)?'':`<span class="${m.some(overdue)?'over':'muted'}" style="font-size:12.5px">Next ${esc(fmt(nx)||'not set')}</span>`}${missing(s)?flags(s):''}</div></div></div>`}).join(''):'<div class="empty"><b>No sites match</b></div>';
   {const op=mlOpen(),box=$('#mapList');box.innerHTML=`<button type="button" class="mlhead" data-mltog="1" aria-expanded="${op}"><span>Job sites <span class="muted" style="font-weight:500">(${msites.length})</span></span><span class="muted" style="font-weight:500">${op?'Hide ▴':'Show ▾'}</span></button>`+(op?box.innerHTML:'');mlLayout()}
   try{pinLayer.clearLayers();const placed=new Set();list.filter(hasPin).forEach(s=>{if(placed.has(s.id))return;const m=(grpOf(s)||[s]).filter(x=>hasPin(x)&&list.includes(x)&&!placed.has(x.id)&&distM(s,x)<35);if(!m.includes(s))m.unshift(s);const lead=m.find(x=>x.isGC)||m[0];m.forEach(x=>placed.add(x.id));
     let ic=pinIcon(lead,m);const att=m.some(isAttn),pk=pinScale(m),pz=siteDorm(m);if(att)ic=L.divIcon({className:'pin attnpin attnonly',iconSize:[26*pk,28*pk],iconAnchor:[6*pk,26*pk],popupAnchor:[4*pk,-24*pk],html:pinWrap(attnFlag(URG[siteUrg(m)][0],pz),26,28,pk)+(m.length>1?`<span class="pincount">${m.length}</span>`:'')});else if(m.length>1){ic=L.divIcon({className:ic.options.className,iconSize:ic.options.iconSize,iconAnchor:ic.options.iconAnchor,popupAnchor:ic.options.popupAnchor,html:ic.options.html+`<span class="pincount">${m.length}</span>`})}
@@ -3330,7 +3374,7 @@ function rSites(){
     return `<article class="scard${siteAttnOn(m)?' attn':''}${gN?' gap':''}" data-site="${esc(m[0].id)}" tabindex="0" role="button" aria-label="Open site ${esc(siteHead(m))}">
       <div class="sc-top"><div><h3 class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h3>${nm&&addr?`<div class="sc-name">${esc(nm)}</div>`:''}</div><div class="sc-st">${gN?`<span class="gapb" title="${gN===1&&m.length===1?'This customer is':gN+' customer'+(gN>1?'s are':' is')} missing this. Open the site to add it.">⚠ ${gapTxt(m)}</span>`:''}${siteAttnOn(m)?'<span class="attnb" title="This site is flagged">🚩 Needs attention</span>':''}<span class="pill ${PHCLS[sitePh(m)]}" title="Site status"><b>${esc(sitePh(m))}</b></span>${(b=>b?`<span class="pill shpill" title="Shared with you by ${esc(b)}">🤝 From ${esc(String(b).split(' ')[0])}</span>`:'')(m.map(shBy).find(Boolean))}</div></div>
       <div class="sc-custs"><span class="sc-lbl">${m.length>1?'Customers':'Customer'}</span>${m.map(x=>{const bg=bigGap(x);return `<a href="#" class="cchip${bg?' gap':''}" data-cust="${esc(ckey(x.company))}" title="${bg?esc(gapTxt([x]))+'. ':''}Open ${esc(x.company||'this customer')}’s profile">${bg&&m.length>1?'⚠ ':''}${esc(x.company||'Company unknown')}${x.isGC?'<span class="gcb">GC</span>':''}</a>`}).join('')}${m.length>1&&!m.some(x=>x.isGC)?'<span class="flag">GC not set</span>':''}</div>
-      <div class="sc-meta">${reps.map(repChip).join('')}<span>Next stop <b class="${od?'over':''}">${esc(nx?rel(nx):'not set')}</b></span><span>Last stop <b>${esc(fmt(ls)||'none')}</b></span>${bud?`<span>Budget <b>${esc(budgetTxt(bud))}</b></span>`:''}${PHCLS[sitePh(m)]==='Closed'&&ed?`<span>${sd?esc(fmt(sd))+' to ':''}Finished <b>${esc(fmt(ed))}</b></span>`:sd||ed?`<span>${esc(sd?fmt(sd):'?')} to ${esc(ed?fmt(ed):'?')}</span>`:''}</div>
+      <div class="sc-meta">${reps.map(repChip).join('')}${allTheirs(m)?'':`<span>Next stop <b class="${od?'over':''}">${esc(nx?rel(nx):'not set')}</b></span>`}<span>Last stop <b>${esc(fmt(ls)||'none')}</b></span>${bud?`<span>Budget <b>${esc(budgetTxt(bud))}</b></span>`:''}${PHCLS[sitePh(m)]==='Closed'&&ed?`<span>${sd?esc(fmt(sd))+' to ':''}Finished <b>${esc(fmt(ed))}</b></span>`:sd||ed?`<span>${esc(sd?fmt(sd):'?')} to ${esc(ed?fmt(ed):'?')}</span>`:''}</div>
       ${tg.length||fl.length?`<div class="row" style="gap:6px">${tg.map(tagHtml).join('')}${fl.join('')}</div>`:''}
     </article>`};
   $('#siteList').innerHTML=sites.length?sgrpHtml(sites,card):`<div class="card empty"><b>No sites match</b>Try clearing the search or filters.</div>`;
@@ -3378,7 +3422,7 @@ const ctagBox=c=>`<div class="cddh">Customer tags<button type="button" class="sm
 async function saveCTags(w,fn){if(!S.db)return;const k=w.dataset.ctags,old=S.custs.find(x=>x.id===k)||{},tags=fn([...(old.tags||[])]);const doc={...old,name:old.name||w.dataset.cname,tags};delete doc.id;
   try{await S.db.collection('customers').doc(k).set(doc);toast('Tags saved')}catch{toast('Couldn’t save tags. Try again.')}}
 const TKINDS=['Visit','Call','Email','Text','Meeting','Other'];
-const contactRow=(p={},siteId,site)=>`<div class="crow"${siteId?` data-site="${esc(siteId)}"`:''}>${siteId?`<div class="sitelbl">Site contact · ${esc(site||'')}</div>`:''}<input name="cn" value="${esc(p.name||'')}" placeholder="Name" aria-label="Name">${crSel('name="cr" aria-label="Role"',(siteId||p.name||p.phone||p.email)?(p.role||''):null)}<input name="cp" type="tel" value="${esc(fmtPhone(p.phone||''))}" placeholder="Phone" aria-label="Phone"><input name="ce" type="email" value="${esc(p.email||'')}" placeholder="Email" aria-label="Email">${siteId?'<button type="button" class="ghost" data-crm="site" aria-label="Remove this site contact" title="Remove this site contact">✕</button>':'<button type="button" class="ghost" data-crm="1" aria-label="Remove contact">✕</button>'}</div>`;
+const contactRow=(p={},siteId,site,x={})=>`<div class="crow"${siteId?` data-site="${esc(siteId)}"`:''}>${x.by?`<div class="sitelbl">👤 ${esc(x.by)}</div>`:''}${siteId?`<div class="sitelbl">Site contact · ${esc(site||'')}</div>`:''}<input name="cn" value="${esc(p.name||'')}" placeholder="Name" aria-label="Name">${crSel('name="cr" aria-label="Role"',(siteId||p.name||p.phone||p.email)?(p.role||''):null)}<input name="cp" type="tel" value="${esc(fmtPhone(p.phone||''))}" placeholder="Phone" aria-label="Phone"><input name="ce" type="email" value="${esc(p.email||'')}" placeholder="Email" aria-label="Email">${siteId?'<button type="button" class="ghost" data-crm="site" aria-label="Remove this site contact" title="Remove this site contact">✕</button>':x.keep?`<button type="button" class="small ghost" data-ckeep="${esc(x.keep)}" data-kept="${x.kept?1:''}" title="${x.kept?'Take out of my list':'Keep in my list'}" aria-label="${x.kept?'Take out of my list':'Keep in my list'}">${x.kept?'✕':'+ Keep'}</button>`:'<button type="button" class="ghost" data-crm="1" aria-label="Remove contact">✕</button>'}</div>`;
 async function renameCust(c,nn,doc){const old=c.name,ok=c.key,nk=ckey(nn),now=new Date().toISOString();
   const other=nk!==ok?customers().find(x=>x.key===nk):null;
   if(other&&!confirm(`There's already a customer called “${other.name}”. Merge “${old}” into it?`)){toast('Saved. Name not changed.');return}
@@ -3454,14 +3498,14 @@ function rCust(){drawTagMgr();
     const gS=c.sites.filter(bigGap),ctab=S.cTab.get(c.key)||'touch';
     return `<details class="card cust${gS.length?' gap':''}" data-ckey="${esc(c.key)}" ${S.openC.has(c.key)?'open':''}><summary>
       <span class="av" style="background:${c.rep?`radial-gradient(circle at 30% 28%,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 42%),radial-gradient(circle at 75% 82%,rgba(0,0,0,.3) 0,rgba(0,0,0,0) 55%),${repColor(c.rep)}`:'var(--orb)'}">${esc(ini)}</span><span class="nm">${esc(c.name)} ${c.doc.needsAttn?'<span class="attnb">🚩 Needs attention</span>':''}${gS.length?`<span class="gapb" title="Open the profile to add it">⚠ ${gapTxt(gS)}${c.sites.length>1?' on '+gS.length+' site'+(gS.length>1?'s':''):''}</span>`:''}${phaseBtn(c)}</span>
-      <span class="when"><b class="${od?'over':''}">${c.next?esc(rel(c.next)):'No follow-up set'}</b><span class="muted">${c.last?'Last touch '+esc(fmt(c.last)):'Not visited yet'}</span></span>
+      <span class="when">${!c.next&&(notMine(c.doc,'customers')||allTheirs(c.sites))?'':`<b class="${od?'over':''}">${c.next?esc(rel(c.next)):'No follow-up set'}</b>`}<span class="muted">${c.last?'Last touch '+esc(fmt(c.last)):'Not visited yet'}</span></span>
       <span class="row" style="font-size:13px">${c.rep?repChip(c.rep):''}<span class="muted">${c.sites.length} site${c.sites.length===1?'':'s'} · ${(n=>`${n} touch point${n===1?'':'s'}`)(c.touches.filter(x=>!isMadeTp(x)).length)}${c.deals.length?' · '+c.deals.length+' deal'+(c.deals.length>1?'s':''):''}${openT(c.tasks)?' · <b style="color:var(--ink,#111)">'+openT(c.tasks)+' open to-do'+(openT(c.tasks)>1?'s':'')+'</b>':''}</span>${c.tags.map(tagHtml).join('')}${c.sites.some(x=>!x.address)?'<span class="flag">⚠ No address</span>':c.sites.some(x=>!hasPin(x))?'<span class="flag">⚠ No map pin</span>':''}</span>
     </summary>${full!==true&&!S.openC.has(c.key)&&!dirty.has(c.key)?'<div class="prof one" data-lazy="1"></div></details>':`<div class="prof one" data-tab="${ctab}">
       <div class="cbar"><label class="attntog" title="Shows on Today and flags their sites on the map"><input type="checkbox" data-attn="${esc(c.key)}" data-cname="${esc(c.name)}" ${c.doc.needsAttn?'checked':''}> 🚩 Needs attention</label>
       <label class="prisel" title="Sets how big this customer's site pins are on the map"><span>⭐ Priority</span><select data-cpri="${esc(c.key)}" data-cname="${esc(c.name)}">${Object.entries(PRI).map(([v,[l]])=>`<option value="${v}" ${(PRI[c.doc.pri]?c.doc.pri:PRI_DEF)===v?'selected':''}>${l}</option>`).join('')}</select></label>
       <details class="cdd" data-dd="${esc(c.key)}|tags" ${S.ddOpen.has(c.key+'|tags')?'open':''}><summary title="Customer tags">🏷 ${c.ctags.length?c.ctags.map(tagHtml).join(''):'<span class="muted" style="font-weight:500">Add tags</span>'}<span class="car">▾</span></summary><div class="cddp ctagwrap" data-ctags="${esc(c.key)}" data-cname="${esc(c.name)}">${ctagBox(c)}</div></details>
       ${(sh=>sh?`<details class="cdd" data-dd="${esc(c.key)}|share" ${S.ddOpen.has(c.key+'|share')?'open':''}><summary title="Share this customer with teammates">🤝 ${(c.doc.shareWith||[]).length?'Shared with '+(c.doc.shareWith||[]).length:'Share'}<span class="car">▾</span></summary><div class="cddp">${sh}</div></details>`:'')(window.__cloud?custShareBox(c):'')}</div>
-      <div class="ctabs" role="tablist">${[['touch','Touch/Sites',''],['con','Contacts',cur.length+(d.contacts||[]).length||''],['gen','General',''],['task','To-do',openT(c.tasks)||'']].map(([k,l,n])=>`<button type="button" role="tab" data-ctab="${k}" aria-selected="${ctab===k}">${l}${n!==''?` <span class="n">${n}</span>`:''}</button>`).join('')}</div>
+      <div class="ctabs" role="tablist">${[['touch','Touch/Sites',''],['con','Contacts',cur.length+conShown(c).length||''],['gen','General',mateAsks(c)?mateAsks(c)+' to check':''],['task','To-do',openT(c.tasks)||'']].map(([k,l,n])=>`<button type="button" role="tab" data-ctab="${k}" aria-selected="${ctab===k}">${l}${n!==''?` <span class="n">${n}</span>`:''}</button>`).join('')}</div>
       <div class="pane p-touch">
         <h4>Touch points</h4>
         <form class="logbox" data-ctouch="${esc(c.key)}" data-cname="${esc(c.name)}">
@@ -3475,7 +3519,7 @@ function rCust(){drawTagMgr();
           <div class="withmic"><textarea name="note" id="tn-${esc(c.key)}" placeholder="What happened, what they need, next step"></textarea><button type="button" class="mic small" data-mic="tn-${esc(c.key)}" aria-label="Dictate note" ${S.dict?'':'hidden'}>🎤</button></div>
           <div><button class="primary small" type="submit">Log touch point</button> <span class="hint" style="display:inline">Logging on a site also updates its last touch and next follow-up.</span></div>
         </form>
-        <ul class="tl2">${c.touches.length?c.touches.map(x=>tpIsEd(c,x)?tpForm(c,x):`<li class="${x._doc?'':'st'}"><div class="hd"><b>${esc(fmt(x.date))}</b>${x.kind&&x.kind!=='Call / other'?`<span class="pill">${esc(x.kind)}</span>`:x._doc?'<span class="pill">Call / other</span>':'<span class="pill">Visit</span>'}${x.site?`<span class="muted">${esc(x.site)}</span>`:''}${x.contact?`<span>with <b style="font-weight:600">${esc(x.contact)}</b></span>`:''}${x.by?`<span class="tpby" title="Logged by ${esc(x.by)}">👤 ${esc(x.by)}</span>`:''}<span class="tpbtns">${x._doc?`<button type="button" class="small ghost x" data-tdel="${esc(c.key)}" data-ti="${x._i}">Remove</button>`:`<button type="button" class="small ghost x" data-sdel="${esc(x._sid)}" data-hi="${x._hi}" data-date="${esc(x.date||'')}">Remove</button>`}<button type="button" class="small ghost x" data-tpedit="${esc(tpKey(c,x))}">Edit</button></span></div>${x.note?`<div class="nt">${esc(x.note)}</div>`:''}</li>`).join(''):'<li class="muted">No touch points yet. Log the first one above.</li>'}</ul>
+        <ul class="tl2">${c.touches.length?c.touches.map(x=>tpIsEd(c,x)?tpForm(c,x):`<li class="${x._doc?'':'st'}"><div class="hd"><b>${esc(fmt(x.date))}</b>${x.kind&&x.kind!=='Call / other'?`<span class="pill">${esc(x.kind)}</span>`:x._doc?'<span class="pill">Call / other</span>':'<span class="pill">Visit</span>'}${x.site?`<span class="muted">${esc(x.site)}</span>`:''}${x.contact?`<span>with <b style="font-weight:600">${esc(x.contact)}</b></span>`:''}${x.by?`<span class="tpby" title="Logged by ${esc(x.by)}">👤 ${esc(x.by)}</span>`:''}${tpLocked(c,x)?'':`<span class="tpbtns">${x._doc?`<button type="button" class="small ghost x" data-tdel="${esc(c.key)}" data-ti="${x._i}">Remove</button>`:`<button type="button" class="small ghost x" data-sdel="${esc(x._sid)}" data-hi="${x._hi}" data-date="${esc(x.date||'')}">Remove</button>`}<button type="button" class="small ghost x" data-tpedit="${esc(tpKey(c,x))}">Edit</button></span>`}</div>${x.note?`<div class="nt">${esc(x.note)}</div>`:''}</li>`).join(''):'<li class="muted">No touch points yet. Log the first one above.</li>'}</ul>
         <div class="row" style="justify-content:space-between;align-items:baseline"><h4>Sites</h4><span class="row" style="gap:4px"><button class="small" type="button" data-cnew="${esc(c.name)}">+ Site</button><button class="small" type="button" data-dnew="${esc(c.name)}">+ Deal</button></span></div>${c.sites.length?c.sites.map(s=>`<div class="site csite"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><b><a href="#" data-open="${esc(s.id)}" data-notag="1" style="color:inherit;text-decoration:underline;text-underline-offset:3px">${esc(s.address||s.siteName||'No address yet')}</a>${roleBadge(s)}</b><span class="pill ${esc(s.status||'Active')}">${esc(STL[s.status||'Active'])}</span></div>
           <div class="sbtm"><span class="muted">${s.projType?`<b class="ptype">${esc(s.projType)}</b> · `:''}${(s.status==='Closed'||isFinPh(s.sitePhase))&&s.endDate?`Finished <b>${esc(fmt(s.endDate))}</b> · `:''}Last stop-in ${esc(fmt(s.lastTouch)||'none')}</span><a class="btn small" href="${esc(gDir(s))}" target="_blank" rel="noopener">Directions</a><button class="small" type="button" data-open="${esc(s.id)}">Open</button></div></div>`).join(''):'<div class="muted">No sites yet.</div>'}
         ${c.deals.length?`<h4>Deals</h4>${c.deals.map(x=>`<div class="site" style="cursor:pointer" data-deal="${esc(x.id)}"><b>${esc(x.title)}</b> · ${esc(STAGES.find(s=>s[0]===x.stage)?.[1])}${x.value?' · '+money(x.value):''}${closedTxt(x)?` · <span class="closedb ${x.stage}">${esc(closedTxt(x))}</span>`:''}</div>`).join('')}`:''}
@@ -3483,9 +3527,10 @@ function rCust(){drawTagMgr();
       <form data-csave="${esc(c.key)}" data-cname="${esc(c.name)}">
         <div class="pane p-con">
         <h4>Contacts</h4>
-        <div class="contacts">${cur.map(p=>contactRow(p,p.siteId,p.site)).join('')}${(d.contacts||[]).map(p=>contactRow(p)).join('')}</div>
+        <div class="contacts">${cur.map(p=>contactRow(p,p.siteId,p.site)).join('')}${conRows(c)}</div>
         ${!cur.length&&!(d.contacts||[]).length?'<div class="muted nocont" style="font-size:13.5px;margin-bottom:6px">No contacts yet.</div>':''}
         <button class="small" type="button" data-addcontact="1">+ Add contact</button>
+        ${conMates(c)}
         ${past.length?`<div class="ppl" style="margin-top:10px">${past.map(p=>`<div class="muted">${esc(p.name)}${p.phone?' · '+esc(fmtPhone(p.phone)):''} <small>(past contact until ${esc(fmt(p.until))})</small></div>`).join('')}</div>`:''}
         ${d.otherContacts?`<label class="l">Older contact notes</label><textarea name="other" style="min-height:56px">${esc(d.otherContacts)}</textarea>`:''}
         </div>
@@ -3493,15 +3538,16 @@ function rCust(){drawTagMgr();
         <div class="cnbox"><div class="cnview"><span class="l">Customer name</span><b>${esc(c.name)}</b><button type="button" class="small" data-cedit="1">✏️ Edit customer info</button></div><div class="cnedit" hidden><label class="l">Customer name</label><input name="cname" value="${esc(c.name)}" autocomplete="off" aria-label="Customer name"><div class="hint">Press Save changes. The new name goes on all their sites, to-dos, deals and notes.</div></div></div>
         <h4>Account</h4>
         <div class="facts">
-          <div><label class="l">Stephensons rep</label><select name="rep"><option value="">No rep yet</option>${assignNames(c.rep).map(n=>`<option ${n===c.rep?'selected':''} value="${esc(n)}">${esc(repLabel(n))}</option>`).join('')}<option value="__newrep">+ Add a new rep…</option></select></div>
+          <div><label class="l">Stephensons rep</label><select name="rep"><option value="">No rep yet</option>${assignNames(c.rep).map(n=>`<option ${n===c.rep?'selected':''} value="${esc(n)}">${esc(repLabel(n))}</option>`).join('')}<option value="__newrep">+ Add a new rep…</option></select>${mateNote(c,'rep')}</div>
           <div><label class="l">Touch point every</label><select name="every"><option value="">No set schedule</option>${Object.entries(EVL).map(([k,l])=>`<option value="${k}" ${String(d.followEvery||'')===k?'selected':''}>${l}</option>`).join('')}</select></div>
           <div><label class="l">Starting on</label><input type="date" name="start" value="${esc(d.followStart||'')}"></div>
-          <div><label class="l">Their first call for rentals</label><input name="first" list="rentList" value="${esc(d.firstCall||'')}" placeholder="e.g. Stephensons"></div>
-          <div><label class="l">Their second call</label><input name="second" list="rentList" value="${esc(d.secondCall||'')}" placeholder="e.g. Sunbelt"></div>
+          <div><label class="l">Their first call for rentals</label><input name="first" list="rentList" value="${esc(d.firstCall||'')}" placeholder="e.g. Stephensons">${mateNote(c,'firstCall')}</div>
+          <div><label class="l">Their second call</label><input name="second" list="rentList" value="${esc(d.secondCall||'')}" placeholder="e.g. Sunbelt">${mateNote(c,'secondCall')}</div>
         </div>
         ${c.rentals.length?`<div class="hint">Seen on their sites: ${esc(c.rentals.join(', '))}</div>`:''}
         <h4>Notes</h4>
         <div class="withmic"><textarea name="notes" id="cn-${esc(c.key)}" class="bignotes" placeholder="What they build, who decides, what they rent, pricing, anything worth remembering">${esc(d.notes||'')}</textarea><button type="button" class="mic small" data-mic="cn-${esc(c.key)}" aria-label="Dictate notes" ${S.dict?'':'hidden'}>🎤</button></div>
+        ${mateNotes(c)}
         </div>
         <div class="row" style="margin-top:12px"><button class="primary" type="submit" title="Saves the Contacts and General tabs">Save changes</button><button class="small" type="button" data-cnew="${esc(c.name)}">+ Site</button><button class="small" type="button" data-dnew="${esc(c.name)}">+ Deal</button><span style="flex:1"></span><button class="small danger" type="button" data-cdel="${esc(c.key)}">Delete customer</button></div>
       </form>
@@ -3518,6 +3564,32 @@ function rCust(){drawTagMgr();
   if(S.tagFocus){const k=S.tagFocus;const i=document.querySelector(`#custs [data-ctags="${CSS.escape(k)}"] [data-ctagin]`);if(i&&i.closest('details.cdd')?.open)i.focus()}
 }
 $('#custs').addEventListener('click',e=>{const b=e.target.closest('[data-ctab]');if(!b)return;const p=b.closest('.prof'),k=b.closest('details.cust')?.dataset.ckey;p.dataset.tab=b.dataset.ctab;p.querySelectorAll('[data-ctab]').forEach(x=>x.setAttribute('aria-selected',x===b));if(k)S.cTab.set(k,b.dataset.ctab)});
+/* contacts and details a teammate added (choices are this rep's own, in custpick/<customer>) */
+const conPick=c=>(S.picks||{})[c.key]||{};
+const conBy=(c,p)=>p.byId||window.__cloud.ownerOf('customers',c.key);
+function conSplit(c){const L=c.doc.contacts||[];if(!window.__cloud?.conId)return{mine:L,rest:[]};const on=conPick(c).on||{},me=window.__cloud.dashId(),mine=[],rest=new Map();
+  L.forEach(p=>{const b=conBy(c,p);if(b===me||on[window.__cloud.conId(p)])mine.push(p);else rest.set(b,[...(rest.get(b)||[]),p])});return{mine,rest:[...rest]}}
+const conShown=c=>{const g=conSplit(c);return g.mine.length?g.mine:g.rest.flatMap(x=>x[1])};
+const mateName=id=>window.__cloud.nameOf(id);
+const mateRow=(c,p,kept)=>contactRow(p,'','',swMine()?{keep:window.__cloud.conId(p),kept,by:kept?mateName(conBy(c,p)):''}:{});
+function conRows(c){const g=conSplit(c),me=window.__cloud?.dashId?.();return g.mine.map(p=>me&&conBy(c,p)!==me?mateRow(c,p,true):contactRow(p)).join('')}
+function conMates(c){const g=conSplit(c);return g.rest.map(([id,L])=>{const n=mateName(id),h=`${esc(n)}’s contacts`,k=`${c.key}|con|${id}`,rows=L.map(p=>mateRow(c,p,false)).join('');
+  return g.mine.length?`<details class="mategrp" data-dd="${esc(k)}" ${S.ddOpen.has(k)?'open':''}><summary>${h} <span class="n">${L.length}</span></summary><div class="contacts">${rows}</div></details>`:`<div class="mategrp"><div class="l">${h}</div><div class="contacts">${rows}</div></div>`}).join('')}
+const MFLD={rep:'rep',firstCall:'first',secondCall:'second'};
+const mateF=(c,k)=>swMine()&&window.__cloud?.mateField?.(c.key,k)||null;
+const mateAsks=c=>Object.keys(MFLD).filter(k=>mateF(c,k)?.state==='ask').length;
+function mateNote(c,k){const x=mateF(c,k);if(!x||!x.state)return '';const v=k==='rep'?repDisp(x.value):x.value,b=(u,l)=>`<button type="button" class="small" data-mfield="${k}" data-use="${u}">${l}</button>`;
+  return `<div class="matef${x.state==='ask'?' ask':''}">${x.state==='ask'?`${esc(x.name)} has <b>${esc(v)}</b> ${b(1,'Use it')}${b('','Keep mine')}`:`From ${esc(x.name)}${x.mine?' '+b('','Use mine'):''}`}</div>`}
+const mateNotes=c=>(swMine()&&window.__cloud?.mateNotes?.(c.key)||[]).map(x=>`<label class="l">${esc(x.name)}’s notes</label><div class="nt matent">${esc(x.notes)}</div>`).join('');
+async function pickSet(k,fn){const {id,...P}=(S.picks||{})[k]||{},n={f:{...P.f},no:{...P.no},on:{...P.on}};fn(n);try{await S.db.collection('custpick').doc(k).set(n);return true}catch{toast('Couldn’t save that. Try again.');return false}}
+$('#custs').addEventListener('click',async e=>{const kb=e.target.closest('[data-ckeep]'),mb=e.target.closest('[data-mfield]');if((!kb&&!mb)||!S.db)return;const f=e.target.closest('form[data-csave]'),k=f.dataset.csave;
+  if(kb){const on=!kb.dataset.kept,row=kb.closest('.crow'),nm=row.querySelector('[name=cn]').value||'Contact';
+    if(!await pickSet(k,P=>{if(on)P.on[kb.dataset.ckeep]=1;else delete P.on[kb.dataset.ckeep]}))return;
+    if(f.isConnected&&f.dataset.dirty&&on){f.querySelector('.contacts').append(row);kb.dataset.kept='1';kb.textContent='✕'}
+    toast(on?`${nm} is in your list`:`${nm} is out of your list`);return}
+  const x=window.__cloud.mateField(k,mb.dataset.mfield);if(!x)return;const use=!!mb.dataset.use,fld=mb.dataset.mfield,el=f.elements[MFLD[fld]],v=use?x.value:x.mine;
+  if(!await pickSet(k,P=>{if(use){P.f[fld]=x.owner;delete P.no[fld]}else{delete P.f[fld];P.no[fld]=x.value}}))return;
+  if(f.isConnected){if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v;mb.closest('.matef').remove()}});
 function custFill(d){const z=d&&d.querySelector(':scope>.prof[data-lazy]');if(!z||!rCust.card)return;const c=customers().find(x=>x.key===d.dataset.ckey);if(!c)return;
   const t=document.createElement('template');t.innerHTML=rCust.card(c,true).trim();z.replaceWith(t.content.querySelector('.prof'))}
 $('#custs').addEventListener('click',e=>{const sm=e.target.closest('summary'),d=sm&&sm.parentElement;if(d&&d.dataset.ckey&&!d.open)custFill(d)},true);
@@ -3568,7 +3640,7 @@ $('#custs').addEventListener('submit',async e=>{e.preventDefault();if(!S.db)retu
     const kind=f.elements.kind.value,pk=tpConRead(f),note=f.elements.note.value.trim(),siteId=f.elements.site?.value||'';if(!pk)return;const contact=pk.contact,cu=customers().find(x=>x.key===k)||{key:k,name:f.dataset.cname};
     try{const base=pk.neu?await tpSaveCon(cu,pk.neu):null;
       if(siteId){const s=S.stops.find(x=>x.id===siteId);const u={history:[...(s.history||[]),{date,kind,contact,note,...tpBy()}],updatedAt:new Date().toISOString()};
-        if(!s.lastTouch||date>=s.lastTouch){u.lastTouch=date;u.nextFollow=s.followEvery?nextSched(s.followEvery,s.followStart,date):(s.nextFollow&&s.nextFollow>date?s.nextFollow:addDays(14,date))}
+        if(!s.lastTouch||date>=s.lastTouch){u.lastTouch=date;u.nextFollow=s.followEvery?nextSched(s.followEvery,s.followStart,date):(s.nextFollow&&s.nextFollow>date?s.nextFollow:autoNext(s,date))}
         await S.db.collection('stops').doc(siteId).update(u);toast(u.nextFollow?`Logged. Next follow-up ${fmt(u.nextFollow)}.`:'Logged')}
       else{const old=base||S.custs.find(c=>c.id===k)||{};const doc={...old,name:old.name||f.dataset.cname,touches:[...(old.touches||[]),{date,contact,note,kind,...tpBy()}]};delete doc.id;await col.doc(k).set(doc);toast('Touch point logged')}
       if(pk.neu)toast('Logged. '+pk.neu.name+' added to '+(cu.name||f.dataset.cname)+(/s$/i.test(cu.name||f.dataset.cname||'')?'’':'’s')+' contacts.');
@@ -3771,7 +3843,7 @@ function tpHere(){if(TP.asked||!('geolocation' in navigator))return;TP.asked=tru
   if(LOC.last&&Date.now()-LOC.last.t<120000){TP.here={lat:LOC.last.ll[0],lng:LOC.last.ll[1]};return}
   navigator.geolocation.getCurrentPosition(p=>{TP.here={lat:p.coords.latitude,lng:p.coords.longitude};if(!$('#tpDrawer').hidden&&!TP.ids)tpList()},()=>{},{enableHighAccuracy:false,maximumAge:120000,timeout:9000})}
 const tpMem=()=>(TP.ids||[]).map(swFind).filter(Boolean);
-function tpPick(k){const s=swFind(k);if(!s)return;const m=siteOf(s);TP.ids=m.map(x=>x.id);
+function tpPick(k){const s=swFind(k);if(!s)return;const m=siteOf(s);TP.ids=m.map(x=>x.id);$('#t-nexthint').hidden=allTheirs(m);
   const cos=[...new Set(m.map(x=>x.company).filter(Boolean))];
   $('#t-site').innerHTML=`<div><b>${esc(siteHead(m))}</b><span class="tpm">${esc(cos.join(', ')||'No contractor yet')}</span></div><button type="button" class="small" data-tpchg>Change</button>`;
   const withCo=m.filter(x=>x.company);
@@ -3806,7 +3878,7 @@ $('#tpEd').addEventListener('submit',async e=>{e.preventDefault();const msg=$('#
     for(const x of m){const p=picked.find(q=>q.x.id===x.id),u={updatedAt:now};if(visits)u.siteVisits=visits;
       if(p){u.history=[...(x.history||[]),{date,kind:isV?'Visit':kind,contact:p.pk.contact,note,...(isV?{visitId:vid}:{}),...by}];if(!x.lastTouch||date>=x.lastTouch)u.lastTouch=date}
       if(nxt&&(isV||p)){u.nextFollow=nxt;if(x.followEvery)u.followStart=nxt}
-      else if(isV?(!L||date>=L):(p&&(!x.lastTouch||date>=x.lastTouch))){if(x.followEvery){u.followStart=date;u.nextFollow=nextSched(x.followEvery,date,date)}else{const nf=x.nextFollow&&x.nextFollow>date?x.nextFollow:addDays(14,date);if(nf!==x.nextFollow)u.nextFollow=nf}}
+      else if(isV?(!L||date>=L):(p&&(!x.lastTouch||date>=x.lastTouch))){if(x.followEvery){u.followStart=date;u.nextFollow=nextSched(x.followEvery,date,date)}else{const nf=x.nextFollow&&x.nextFollow>date?x.nextFollow:autoNext(x,date);if(nf!==(x.nextFollow||''))u.nextFollow=nf}}
       if(Object.keys(u).length<2)continue;
       await S.db.collection('stops').doc(x.id).update(u);const n=u.nextFollow??x.nextFollow;if(isOpen(x)&&n&&(!nx||n<nx))nx=n}
     const nw=picked.filter(p=>p.pk.neu).map(p=>p.pk.neu.name+' added to '+p.x.company+(/s$/i.test(p.x.company||'')?'’':'’s')+' contacts');
@@ -3982,7 +4054,7 @@ function actIndex(rep){const inRep=r=>!rep||(rep==='__none'?!r:r===rep);
     if(!seen.has(sk)){seen.add(sk);const gm=m.some(x=>notMine(x));for(const v of (siteVal(m,'siteVisits')||[])){if(!v.date||!myLog(gm,v))continue;if(!(v.spoke||[]).some(p=>p&&p.company))act[v.date]=(act[v.date]||0)+1;const e=put(stops,v.date,sk,{m,cos:new Set()});(v.spoke||[]).forEach(p=>p&&p.company&&e.cos.add(p.company))}
       const sd=m.filter(x=>inRep(x.rep)).map(x=>locDay(x.createdAt)).filter(Boolean).sort()[0];if(sd&&!gm)put(ns,sd,sk,m)}}
   for(const c of S.custs){if(!inRep(c.rep))continue;const nm=notMine(c,'customers');for(const h of (c.touches||[]))if(h.date&&myLog(nm,h)){tp[h.date]=(tp[h.date]||0)+1;act[h.date]=(act[h.date]||0)+1}}
-  for(const c of customers()){if(!inRep(c.rep)||notMine(c.doc,'customers')||c.sites.some(x=>notMine(x)))continue;const d=[...c.sites.map(x=>locDay(x.createdAt)),locDay(c.doc.createdAt)].filter(Boolean).sort()[0];if(d)put(nc,d,c.key,c)}
+  for(const c of customers()){if(!inRep(c.rep)||notMine(c.doc,'customers')||(!c.doc.id&&c.sites.some(x=>notMine(x))))continue;const d=[...c.sites.filter(x=>!notMine(x)).map(x=>locDay(x.createdAt)),locDay(c.doc.createdAt)].filter(Boolean).sort()[0];if(d)put(nc,d,c.key,c)}
   for(const t of S.tasks){if(t.status==='done'&&t.doneAt){const d=locDay(t.doneAt);td[d]=(td[d]||0)+1}}
   return {stops,nc,ns,tp,td,act}}
 const actSum=(A,a,b)=>{const n=o=>Object.entries(o).filter(([d])=>d>=a&&d<=b).reduce((x,[,v])=>x+(typeof v==='number'?v:v.size),0);
@@ -4157,7 +4229,7 @@ function taskList(ts,showCo){const op=ts.filter(x=>x.status!=='done').sort(tSort
   if(showCo)return `<ul class="tasks">${op.map(x=>taskItem(x,1)).join('')}</ul>`;
   return (op.length?`<ul class="tasks">${op.map(x=>taskItem(x)).join('')}</ul>`:'<div class="muted" style="font-size:13.5px;margin-bottom:6px">No open to-dos.</div>')+
     (dn.length?`<div class="donehead">Completed and cancelled (${dn.length})</div><ul class="tasks">${dn.map(x=>taskItem(x)).join('')}</ul>`:'')}
-function custPeople(name){const c=customers().find(x=>x.key===ckey(name));if(!c)return[];const n=new Set();c.sites.forEach(s=>{if(s.contactName)n.add(s.contactName)});(c.doc.contacts||[]).forEach(p=>p.name&&n.add(p.name));c.touches.forEach(t=>t.contact&&n.add(t.contact));S.tasks.filter(t=>ckey(t.company)===c.key&&t.requestedBy).forEach(t=>n.add(t.requestedBy));return[...n]}
+function custPeople(name){const c=customers().find(x=>x.key===ckey(name));if(!c)return[];const n=new Set();c.sites.forEach(s=>{if(s.contactName)n.add(s.contactName)});conShown(c).forEach(p=>p.name&&n.add(p.name));c.touches.forEach(t=>t.contact&&n.add(t.contact));S.tasks.filter(t=>ckey(t.company)===c.key&&t.requestedBy).forEach(t=>n.add(t.requestedBy));return[...n]}
 function tkFill(siteV){const v=$('#k-company').value,k=ckey(v),sites=v.trim()?S.stops.filter(s=>ckey(s.company)===k):[];
   $('#k-site').innerHTML='<option value="">No specific site</option>'+sites.map(s=>`<option value="${esc(s.id)}">${esc(s.address||s.company)}</option>`).join('');$('#k-site').value=siteV||'';
   $('#kByList').innerHTML=custPeople(v).map(n=>`<option value="${esc(n)}">`).join('')}
@@ -4751,11 +4823,11 @@ async function quickLog(id,kind,one){const s=S.stops.find(x=>x.id===id);if(!s||!
   if(site.length>1&&isOpen(s)){
     if(!VISK.has(kind)){openTpStop();if($('#tpDrawer').hidden)return;tpPick(id);$('#t-kind').value={Called:'Call',Emailed:'Email'}[kind]||'Other';tpHint();return}
     const m=siteOf(s),v=[...(siteVal(m,'siteVisits')||[]),{id:swVid(),date:t,note:kind,spoke:[],...tpBy()}].sort((a,b)=>String(a.date).localeCompare(String(b.date))),now=new Date().toISOString();let nx='';
-    try{for(const x of m){const u={siteVisits:v,updatedAt:now};if(isOpen(x)){u.nextFollow=x.followEvery?nextSched(x.followEvery,t,t):(x.nextFollow&&x.nextFollow>t?x.nextFollow:addDays(14));if(x.followEvery)u.followStart=t;if(!nx||u.nextFollow<nx)nx=u.nextFollow}await S.db.collection('stops').doc(x.id).update(u)}
-      toast(`${kind} logged at ${siteHead(m)}. Next follow-up ${fmt(nx)}.`)}catch{toast('Couldn’t log that')}return}
-  const next=s.followEvery?nextSched(s.followEvery,s.followStart,t):(s.nextFollow&&s.nextFollow>t?s.nextFollow:addDays(14));
+    try{for(const x of m){const u={siteVisits:v,updatedAt:now};if(isOpen(x)){u.nextFollow=x.followEvery?nextSched(x.followEvery,t,t):(x.nextFollow&&x.nextFollow>t?x.nextFollow:autoNext(x,t));if(x.followEvery)u.followStart=t;if(u.nextFollow&&(!nx||u.nextFollow<nx))nx=u.nextFollow}await S.db.collection('stops').doc(x.id).update(u)}
+      toast(`${kind} logged at ${siteHead(m)}.${nx?` Next follow-up ${fmt(nx)}.`:''}`)}catch{toast('Couldn’t log that')}return}
+  const next=s.followEvery?nextSched(s.followEvery,s.followStart,t):(s.nextFollow&&s.nextFollow>t?s.nextFollow:autoNext(s,t));
   const history=[...(s.history||[]),{date:t,kind,contact:s.contactName||'',note:'',...tpBy()}];
-  try{await S.db.collection('stops').doc(id).update({history,lastTouch:t,nextFollow:next,updatedAt:new Date().toISOString()});toast(`${kind} logged for ${s.company}. Next follow-up ${fmt(next)}.`);if(S.editing===id){$('#f-lastTouch').value=t;$('#f-nextFollow').value=next}}catch{toast('Couldn’t log that')}}
+  try{await S.db.collection('stops').doc(id).update({history,lastTouch:t,nextFollow:next,updatedAt:new Date().toISOString()});toast(`${kind} logged for ${s.company}.${next?` Next follow-up ${fmt(next)}.`:''}`);if(S.editing===id){$('#f-lastTouch').value=t;$('#f-nextFollow').value=next}}catch{toast('Couldn’t log that')}}
 
 /* ---------- dictation ---------- */
 let micBtn=null;
@@ -5295,10 +5367,10 @@ function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();
         <div class="q"><label class="l" for="sw-budget">Project budget</label><input id="sw-budget" data-sf="budget" value="${sv('budget')}" inputmode="decimal" placeholder="e.g. 2.5M" autocomplete="off"><div class="swmsg" id="swBudTxt">${siteVal(m,'budget')?esc(budgetTxt(siteVal(m,'budget'))):''}</div></div>
         <div class="q"><label class="l" for="sw-startDate">Start date</label><input id="sw-startDate" data-sf="startDate" type="date" value="${sv('startDate')}"></div>
         <div class="q"><label class="l" for="sw-endDate">End date</label><input id="sw-endDate" data-sf="endDate" type="date" value="${sv('endDate')}"></div>
-        <div class="q"><label class="l" for="sw-every">Visit frequency</label><select id="sw-every" data-sv="every"><option value="">Not set</option>${Object.entries(EVL).map(([k,l])=>swOpt(k,l,ev)).join('')}${ev&&!EVL[ev]?swOpt(ev,'Every '+ev+' days',ev):''}</select></div>
-        <div class="q"><label class="l" for="sw-next">Next stop</label><input id="sw-next" data-sv="next" type="date" value="${esc(nxs)}"></div>
+        ${allTheirs(m)?'':`<div class="q"><label class="l" for="sw-every">Visit frequency</label><select id="sw-every" data-sv="every"><option value="">Not set</option>${Object.entries(EVL).map(([k,l])=>swOpt(k,l,ev)).join('')}${ev&&!EVL[ev]?swOpt(ev,'Every '+ev+' days',ev):''}</select></div>
+        <div class="q"><label class="l" for="sw-next">Next stop</label><input id="sw-next" data-sv="next" type="date" value="${esc(nxs)}"></div>`}
         <div class="q"><label class="l">Last stop</label><div class="swls">${esc(ls?fmt(ls):'Not visited yet')}</div></div>
-        <div class="q swvh"><div class="swmsg">${ev?'Next stop moves ahead each time you log a visit.':'Pick how often you want to be here.'}</div></div>
+        ${allTheirs(m)?'':`<div class="q swvh"><div class="swmsg">${ev?'Next stop moves ahead each time you log a visit.':'Pick how often you want to be here.'}</div></div>`}
         ${swCompHtml(m)}
         <div class="full"><label class="l" for="sw-siteNotes">Site notes</label><textarea id="sw-siteNotes" data-sf="siteNotes" placeholder="Anything about the whole site: gate code, phases, parking, who runs it">${sv('siteNotes')}</textarea></div>
       </div></section>
@@ -5428,7 +5500,7 @@ function swVisitHtml(m,vis){const d=S.sw.vdraft||{};
     <div><button class="primary small" type="submit">Log visit</button></div>
   </form>
   <div class="swsech" style="margin-top:14px"><h3>Visits (${vis.length})</h3></div>
-  <ul class="tl2 swvlist">${vis.length?vis.map(v=>`<li class="${v._old?'st':''}"><div class="hd"><b>${esc(fmt(v.date))}</b><span class="pill">${esc(v._v?'Site visit':v.kind)}</span>${(sp=>sp.length?`<span>${v._v?'Spoke with ':''}${sp.map(p=>`<b style="font-weight:600">${esc(p.company)}</b>${p.contact?' · '+esc(p.contact):''}`).join(', ')}</span>`:'')((v.spoke||[]).filter(p=>p.company||p.contact))}${v._v&&!(v.spoke||[]).length?'<span class="muted">No one spoken to</span>':''}${v.by?`<span class="tpby" title="Logged by ${esc(v.by)}">👤 ${esc(v.by)}</span>`:''}${v._v?`<span class="tpbtns"><button type="button" class="small ghost x" data-swvdel="${esc(v.id)}">Remove</button></span>`:''}</div>${v.note?`<div class="nt">${esc(v.note)}</div>`:''}</li>`).join(''):'<li class="muted">No visits yet. Log the first one above.</li>'}</ul>
+  <ul class="tl2 swvlist">${vis.length?vis.map(v=>`<li class="${v._old?'st':''}"><div class="hd"><b>${esc(fmt(v.date))}</b><span class="pill">${esc(v._v?'Site visit':v.kind)}</span>${(sp=>sp.length?`<span>${v._v?'Spoke with ':''}${sp.map(p=>`<b style="font-weight:600">${esc(p.company)}</b>${p.contact?' · '+esc(p.contact):''}`).join(', ')}</span>`:'')((v.spoke||[]).filter(p=>p.company||p.contact))}${v._v&&!(v.spoke||[]).length?'<span class="muted">No one spoken to</span>':''}${v.by?`<span class="tpby" title="Logged by ${esc(v.by)}">👤 ${esc(v.by)}</span>`:''}${v._v&&myLog(m.some(x=>notMine(x)),v)?`<span class="tpbtns"><button type="button" class="small ghost x" data-swvdel="${esc(v.id)}">Remove</button></span>`:''}</div>${v.note?`<div class="nt">${esc(v.note)}</div>`:''}</li>`).join(''):'<li class="muted">No visits yet. Log the first one above.</li>'}</ul>
   ${vis.some(v=>v._old)?'<div class="swhint">Older entries come from each customer’s touch points. Edit or remove those on the customer’s profile.</div>':''}`}
 const swVid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 async function swLogVisit(f){if(!S.db)return;const m=swMembers(),date=f.elements.date.value,note=f.elements.note.value.trim();if(!date){toast('Pick a date');return}
@@ -5440,7 +5512,7 @@ async function swLogVisit(f){if(!S.db)return;const m=swMembers(),date=f.elements
     let nx='';
     for(const x of m){const p=picked.find(q=>q.x.id===x.id),u={siteVisits:visits,updatedAt:now};
       if(p){u.history=[...(x.history||[]),{date,kind:'Visit',contact:p.pk.contact,note,visitId:vid,...by}];if(!x.lastTouch||date>=x.lastTouch)u.lastTouch=date}
-      if(!L||date>=L){if(x.followEvery){u.followStart=date;u.nextFollow=nextSched(x.followEvery,date,date)}else{const nf=x.nextFollow&&x.nextFollow>date?x.nextFollow:addDays(14,date);if(nf!==x.nextFollow)u.nextFollow=nf}}
+      if(!L||date>=L){if(x.followEvery){u.followStart=date;u.nextFollow=nextSched(x.followEvery,date,date)}else{const nf=x.nextFollow&&x.nextFollow>date?x.nextFollow:autoNext(x,date);if(nf!==(x.nextFollow||''))u.nextFollow=nf}}
       await S.db.collection('stops').doc(x.id).update(u);const n=u.nextFollow??x.nextFollow;if(isOpen(x)&&n&&(!nx||n<nx))nx=n}
     S.sw.vdraft=null;f.reset();
     const nw=picked.filter(p=>p.pk.neu).map(p=>p.pk.neu.name+' added to '+p.x.company+(/s$/i.test(p.x.company||'')?'’':'’s')+' contacts');
@@ -5522,7 +5594,7 @@ function cacPlace(){const b=CAC.box,inp=CAC.inp;if(!b||b.hidden||!inp)return;con
   b.style.left=Math.max(8,r.left)+'px';b.style.width=Math.min(r.width,window.innerWidth-16)+'px';
   if(below<220&&r.top>below){b.style.top='';b.style.bottom=(window.innerHeight-r.top+4)+'px';b.style.maxHeight=Math.min(320,r.top-12)+'px'}else{b.style.bottom='';b.style.top=(r.bottom+4)+'px';b.style.maxHeight=Math.min(320,below-12)+'px'}}
 function conList(stop){const c=customers().find(x=>x.key===ckey(stop.company));const m=new Map();const add=(n,ph,em,role)=>{n=String(n||'').trim();if(!n)return;const k=n.toLowerCase();if(!m.has(k))m.set(k,{name:n,phone:ph||'',email:em||'',role:role||''});else{const o=m.get(k);o.phone=o.phone||ph||'';o.email=o.email||em||''}};
-  add(stop.contactName,stop.contactPhone,stop.contactEmail,'Site contact');if(c){c.sites.forEach(x=>add(x.contactName,x.contactPhone,x.contactEmail,'Site contact'));(c.doc.contacts||[]).forEach(x=>add(x.name,x.phone,x.email,x.role));c.sites.forEach(x=>(x.pastContacts||[]).forEach(q=>add(q.name,q.phone,q.email,'Earlier site contact')))}(stop.pastContacts||[]).forEach(q=>add(q.name,q.phone,q.email,'Earlier site contact'));return [...m.values()]}
+  add(stop.contactName,stop.contactPhone,stop.contactEmail,'Site contact');if(c){c.sites.forEach(x=>add(x.contactName,x.contactPhone,x.contactEmail,'Site contact'));conShown(c).forEach(x=>add(x.name,x.phone,x.email,x.role));c.sites.forEach(x=>(x.pastContacts||[]).forEach(q=>add(q.name,q.phone,q.email,'Earlier site contact')))}(stop.pastContacts||[]).forEach(q=>add(q.name,q.phone,q.email,'Earlier site contact'));return [...m.values()]}
 function cacShow(inp){CAC.inp=inp;if(inp.dataset.swcon){const st=swFind(inp.dataset.swcon);if(!st)return;const q=inp.value.trim(),n=cacNorm(q),all=conList(st);
     const hits=(n&&cacNorm(st.contactName)!==n?all.filter(x=>cacNorm(x.name).includes(n)):all).slice(0,8);CAC.items=hits.map(x=>({name:x.name,sub:[x.role,fmtPhone(x.phone),x.email].filter(Boolean).join(' · '),con:x}));
     if(q&&!all.some(x=>cacNorm(x.name)===n))CAC.items.push({name:q,neu:1,con:{name:q}});CAC.i=q&&hits.length?0:-1;const b=cacBox();if(!CAC.items.length){b.hidden=true;return}
@@ -5795,6 +5867,7 @@ const timer=null;
   db.collection('reps').onSnapshot(snap=>{S.reps=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.name);saeOnce();render()},()=>{});
   db.collection('customers').onSnapshot(snap=>{S.custs=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection('settings').onSnapshot(snap=>{{const me=snap.docs.find(x=>x.id==='me');if(swMine()){S.me=me?me.data():null;try{localStorage.setItem('stopInTracker.me',JSON.stringify(S.me||{}))}catch{}}drawWelcome()}const d=snap.docs.find(x=>x.id==='tags');const v=d?d.data():null;S.tagLib=v&&Array.isArray(v.list)?v.list:null;{const dd=snap.docs.find(x=>x.id==='dayplan');try{typeof dpOnSet==='function'&&dpOnSet(dd?dd.data():null)}catch(err){console.error(err)}}const ptd=snap.docs.find(x=>x.id==='projtypes');const ptv=ptd?ptd.data():null;S.ptLib=ptv&&Array.isArray(ptv.list)?ptv.list:null;{const rd=snap.docs.find(x=>x.id==='roles'),rv=rd?rd.data():null;S.roleLib=rv&&Array.isArray(rv.list)?rv.list:null;S.rlVer=(S.rlVer||0)+1;setTimeout(()=>{fillCrSels();drawRoleMgr()},0)}const ssd=snap.docs.find(x=>x.id==='sitestatuses');const ssv=ssd?ssd.data():null;S.siteStats=ssv&&Array.isArray(ssv.list)?ssv.list:[];applySiteStats(S.siteStats);const sp=snap.docs.find(x=>x.id==='suppliers');const sv=sp?sp.data():null;S.supLib=sv&&Array.isArray(sv.list)?sv.list:null;rebuildComps();render()},()=>{});
+  db.collection('custpick').onSnapshot(snap=>{S.picks=Object.fromEntries(snap.docs.map(d=>[d.id,d.data()]));render()},()=>{});
   db.collection('deals').onSnapshot(snap=>{S.deals=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection('followups').onSnapshot(snap=>{S.fups=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection('mappins').onSnapshot(snap=>{S.mpins=snap.docs.map(d=>({id:d.id,...d.data()}));drawDrops();if(TR.edit)trCard()},()=>{});
@@ -6760,7 +6833,7 @@ const BGS=[
   document.addEventListener('change',function(e){if(e.target.id==='abView')setTimeout(adopt,60)});
   setInterval(adopt,2500);adopt();window.__flowR(view());document.documentElement.classList.add('fready');
 })();
-</script><script>window.__BUILD__="20261223222429";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261223223807";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){

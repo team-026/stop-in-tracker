@@ -21,7 +21,7 @@
 
   /* ---------- in-memory copy + write queue ---------- */
   var data={},subs={},uid=null,view=null,profiles=[],isMgr=false,ready=null,readyRes;ready=new Promise(function(r){readyRes=r});
-  function emit(n){var docs=Object.keys(data[n]||{}).map(function(id){var d=data[n][id];return{id:id,data:function(){return JSON.parse(JSON.stringify(d))}}});(subs[n]||[]).forEach(function(f){try{f({docs:docs})}catch(e){console.error(e)}})}
+  function emit(n){var docs=Object.keys(data[n]||{}).map(function(id){var d=n==='customers'?withMates(id,data[n][id]):data[n][id];return{id:id,data:function(){return JSON.parse(JSON.stringify(d))}}});(subs[n]||[]).forEach(function(f){try{f({docs:docs})}catch(e){console.error(e)}})}
   function emitSoon(n){setTimeout(function(){emit(n)},0)}
   var PREFIX={stops:1,deals:1,tasks:1,followups:1,mappins:1};
   /* Team list is shared by everyone (table team_shared). Falls back to per-rep rows until that table exists. */
@@ -37,9 +37,44 @@
   /* follow-up schedules stay personal: on someone else's shared site/customer I keep my own (saved as my 'sharefollow' rows), and theirs is left untouched */
   var FOLLOWF=['nextFollow','followEvery','followStart','followAuto','followTitle','followType','followCat','followContact','followNote'],origF={};
   function pickF(d){var o={};FOLLOWF.forEach(function(f){if(d&&d[f]!==undefined&&d[f]!=='')o[f]=d[f]});return o}
-  async function loadForeign(out,who){foreign={};theirs={};if(!who||who==='all')return;var me=who===uid;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+who+'&data->shareWith=cs.'+encodeURIComponent('["'+who+'"]'))).json();
-      rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id])return;var fk=x.coll+'/'+x.id,d=x.data||{},ov=out.sharefollow&&out.sharefollow[x.coll+'~'+x.id];if(ov&&ov.followAuto)ov=null; /* set by the old every-2-weeks default, not by the rep */
+  async function loadForeign(out,who){foreign={};theirs={};overlay={};if(!who||who==='all')return;var me=who===uid;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+who+'&data->shareWith=cs.'+encodeURIComponent('["'+who+'"]'))).json();
+      rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id]){if(x.coll==='customers'){var o=x.data||{};FOLLOWF.forEach(function(f){delete o[f]});(overlay[x.id]=overlay[x.id]||[]).push({owner:x.owner,data:o})}return}var fk=x.coll+'/'+x.id,d=x.data||{},ov=out.sharefollow&&out.sharefollow[x.coll+'~'+x.id];if(ov&&ov.followAuto)ov=null; /* set by the old every-2-weeks default, not by the rep */
         origF[fk]=pickF(d);FOLLOWF.forEach(function(f){delete d[f]});if(ov)Object.assign(d,pickF(ov));c[x.id]=d;theirs[fk]=x.owner;if(me)foreign[fk]=x.owner})}catch(e){console.warn('shared items:',e&&e.message)}}
+  /* the same customer kept by two reps: one profile on screen, two records in the database. overlay[id] = teammates' copies.
+     withMates() adds their logged touch points and contacts, and fills account details this rep left blank; minePart() takes it all off again before saving.
+     custpick/<id> holds this rep's own choices: {f:{field: owner whose value I use}, no:{field: their value I turned down}, on:{contact: 1} teammates' contacts in my list} */
+  var overlay={},FILL=['rep','firstCall','secondCall'];
+  function tv(v){return String(v==null?'':v).trim()}
+  function conKey(c){return [c&&c.name,c&&c.email].map(function(v){return tv(v).toLowerCase()}).join('|')+'|'+tv(c&&c.phone).replace(/\D/g,'').slice(-10)}
+  function conName(c){return tv(c&&c.name).toLowerCase()}
+  function conId(c){return conName(c)||conKey(c)}
+  function nameOf(id){if(id===uid&&view)return profName(id)||(sess&&sess.user&&sess.user.email)||'';if(id===uid){var me=data.settings&&data.settings.me;return (me&&me.name)||(sess&&sess.user&&sess.user.email)||''}return profName(id)||(function(m){return m?(m.name||m.email):''})((window.__mates||[]).find(function(x){return x.id===id}))||'a teammate'}
+  function picks(id){return (data.custpick&&data.custpick[id])||{}}
+  /* what a teammate has for this field, and whether it is the value on screen: 'fill' (mine is blank), 'use' (I picked theirs), 'ask' (both filled in, different, not answered) */
+  function mateField(id,k,raw){var l=overlay[id];if(!l||!raw)return null;var P=picks(id),f=(P.f||{})[k],m=l.find(function(o){return tv(o.data[k])&&(!f||o.owner===f)});if(!m)return null;
+    var v=tv(m.data[k]),mine=tv(raw[k]);return{owner:m.owner,name:nameOf(m.owner),value:v,mine:mine,state:f?'use':(P.no||{})[k]===v||mine.toLowerCase()===v.toLowerCase()?'':mine?'ask':'fill'}}
+  function withMates(id,raw){var l=overlay[id];if(!l||!raw)return raw;var d=clean(raw),own={};(raw.contacts||[]).forEach(function(c){own[conKey(c)]=1});
+    FILL.forEach(function(k){var x=mateField(id,k,raw);if(x&&(x.state==='fill'||x.state==='use'))d[k]=x.value});
+    l.forEach(function(o){var m=clean(o.data);
+      if((m.touches||[]).length)d.touches=(d.touches||[]).concat(m.touches.map(function(t){t._mate=o.owner;return t}));
+      var add=(m.contacts||[]).filter(function(c){return !own[conKey(c)]}).map(function(c){c._mate=o.owner;c.byId=c.byId||o.owner;return c});if(add.length)d.contacts=(d.contacts||[]).concat(add)});
+    return d}
+  function minePart(id,d,raw){var l=overlay[id];if(!l||!d)return d;raw=raw||{};
+    var shown=withMates(id,raw),P=clean(picks(id)),ch=false;
+    FILL.forEach(function(k){var x=mateField(id,k,raw);if(!x||(x.state!=='fill'&&x.state!=='use'))return;
+      if(!(k in d)||tv(d[k])===tv(shown[k])){if(k in raw)d[k]=raw[k];else delete d[k]}
+      else{if(P.f)delete P.f[k];P.no=P.no||{};P.no[k]=x.value;ch=true}});
+    if(d.contacts){var own={},th={},now={};(raw.contacts||[]).forEach(function(c){own[conKey(c)]=1});(shown.contacts||[]).forEach(function(c){if(c._mate)th[conKey(c)]=c});d.contacts.forEach(function(c){now[conKey(c)]=1});
+      Object.keys(th).forEach(function(k){var n=conId(th[k]);if(!now[k]&&P.on&&P.on[n]){delete P.on[n];ch=true}}); /* one of theirs changed here is saved as mine */
+      d.contacts=d.contacts.filter(function(c){return own[conKey(c)]||!th[conKey(c)]});d.contacts.forEach(function(c){delete c._mate})}
+    if(d.touches)d.touches=d.touches.filter(function(t){return !t._mate});
+    if(ch){data.custpick=data.custpick||{};data.custpick[id]=P;queue('custpick',id,P);emitSoon('custpick')}
+    return d}
+  /* who added each contact: kept through edits, new ones get the signed-in rep */
+  function stampCons(id,d,raw){if(!d||!d.contacts)return d;var old=((withMates(id,raw)||{}).contacts)||[];
+    d.contacts.forEach(function(c){if(c.byId)return;var k=conKey(c),n=conName(c),m=old.find(function(x){return conKey(x)===k})||old.find(function(x){return n&&!x._mate&&conName(x)===n});
+      if(!m){c.by=nameOf(uid);c.byId=uid}else if(m.byId){c.by=m.by;c.byId=m.byId}});
+    return d}
   function ck(v){return typeof ckey==='function'?ckey(v):String(v||'').trim().toLowerCase()}
   function autoShare(n,id,d){var me=uid,set={},k=String(d.address||'').trim().toLowerCase(),add=function(c,i,y){(y.shareWith||[]).forEach(function(x){set[x]=1});if(foreign[c+'/'+i])set[foreign[c+'/'+i]]=1};
     var def=data.settings&&data.settings.share&&data.settings.share.defaultWith;(Array.isArray(def)?def:[]).forEach(function(x){set[x]=1});
@@ -74,10 +109,10 @@
   function col(n){return{
     onSnapshot:function(f){(subs[n]=subs[n]||[]).push(f);emitSoon(n);return function(){subs[n]=subs[n].filter(function(x){return x!==f})}},
     doc:function(id){id=id||rid();return{id:id,
-      set:async function(d){ro();data[n]=data[n]||{};var old=data[n][id];d=clean(d);
+      set:async function(d){ro();data[n]=data[n]||{};var old=data[n][id];d=clean(d);if(n==='customers')d=minePart(id,stampCons(id,d,old),old);
         if(SHR[n]){if(old&&old.shareWith&&!('shareWith' in d))d.shareWith=old.shareWith;if(!old&&!(d.shareWith&&d.shareWith.length)){var a=autoShare(n,id,d);if(a.length)d.shareWith=a}}
-        data[n][id]=d;queue(n,id,data[n][id]);emitSoon(n)},
-      update:async function(u){ro();data[n]=data[n]||{};if(!data[n][id])throw{code:'not_found'};var x=data[n][id];u=clean(u);Object.keys(u).forEach(function(k){if(u[k]&&u[k].__delete__)delete x[k];else x[k]=u[k]});queue(n,id,x);emitSoon(n)},
+        data[n][id]=d;queue(n,id,data[n][id]);emitSoon(n);if(n==='custpick')emitSoon('customers')},
+      update:async function(u){ro();data[n]=data[n]||{};if(!data[n][id])throw{code:'not_found'};var x=data[n][id],ov=n==='customers'&&overlay[id],raw=x;if(ov)x=withMates(id,raw);u=clean(u);Object.keys(u).forEach(function(k){if(u[k]&&u[k].__delete__)delete x[k];else x[k]=u[k]});if(n==='customers')stampCons(id,x,raw);if(ov)data[n][id]=x=minePart(id,x,raw);queue(n,id,x);emitSoon(n)},
       delete:async function(){ro();if(SHR[n]&&foreign[n+'/'+id]&&data[n]&&data[n][id]){var x=data[n][id];x.shareWith=(x.shareWith||[]).filter(function(u){return u!==uid});delete data[n][id];queue(n,id,x);emitSoon(n);return}
         if(data[n])delete data[n][id];queue(n,id,null);emitSoon(n)}}}}}
   var db={collection:col};
@@ -232,7 +267,8 @@
     if(/Firefox\//.test(ua))return showSteps('Install the app','<p style="margin:6px 0 0">Firefox on a computer can’t install web apps. Open this page in <b>Chrome</b> or <b>Edge</b> and tap this button again, or on your phone use Chrome (Android) or Safari (iPhone).</p>');
     if(/Safari\//.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua))return showSteps('Add to your Dock','<p style="margin:6px 0 0">In Safari’s menu bar choose <b>File → Add to Dock…</b>, then click <b>Add</b>.</p>');
     showSteps('Install the app','<p style="margin:6px 0 0">Click the install icon <b>⊕</b> at the right end of the address bar, or open the browser menu <b>⋮</b> and choose <b>Install SiteLine</b> (in Edge: <b>Apps → Install this site as an app</b>).</p><p style="margin:10px 0 0;color:#555;font-size:13.5px">If you don’t see it yet, reload the page once and try again.</p>')}
-  window.__cloud={myId:function(){return uid},dashId:function(){return view||uid},fromMate:function(c,id){return !!theirs[c+'/'+id]},mates:async function(){await ready;if(!window.__mates){try{window.__mates=await teammates()}catch(e){window.__mates=[]}}return window.__mates},
+  window.__cloud={myId:function(){return uid},dashId:function(){return view||uid},fromMate:function(c,id){return !!theirs[c+'/'+id]},ownerOf:function(c,id){return theirs[c+'/'+id]||view||uid},nameOf:nameOf,conId:conId,
+    mateField:function(id,k){return mateField(id,k,data.customers&&data.customers[id])},mateNotes:function(id){return (overlay[id]||[]).map(function(o){return{name:nameOf(o.owner),notes:[o.data.notes,o.data.otherContacts].map(tv).filter(Boolean).join('\n\n')}}).filter(function(x){return x.notes})},mates:async function(){await ready;if(!window.__mates){try{window.__mates=await teammates()}catch(e){window.__mates=[]}}return window.__mates},
     shareInfo:function(id,c){var o=foreign[(c||'stops')+'/'+id];if(!o)return {by:'',owner:''};var m=(window.__mates||[]).find(function(p){return p.id===o});return {by:m?(m.name||m.email):'a teammate',owner:o}},
     getDefaultShare:function(){var d=data.settings&&data.settings.share&&data.settings.share.defaultWith;return Array.isArray(d)?d.slice():[]},
     setDefaultShare:function(a){if(view&&view!==uid)return;data.settings=data.settings||{};data.settings.share={defaultWith:a};queue('settings','share',data.settings.share)},
