@@ -2081,6 +2081,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .swc.gap{border:2px solid #e0574f;background:#fff4f3}
 .gapline{background:#fde3e1;color:#9b1c13;font-size:13.5px;font-weight:600;padding:7px 10px;border-radius:10px;margin-top:8px}
 .gapline b{font-weight:700}
+.swblank{font-size:12px;line-height:1.35;opacity:.65;margin:2px 0}
 .chkline{background:var(--warn,#fbf0d9);color:var(--warnInk,#8a5a00);font-size:13px;padding:6px 10px;border-radius:10px;margin-top:8px}
 .chkline.red{background:#fde3e1;color:#9b1c13}
 .site.gap{border-color:#e0574f;box-shadow:inset 4px 0 0 #e0574f}
@@ -2794,8 +2795,10 @@ const overdue=s=>isOpen(s)&&s.nextFollow&&s.nextFollow<today();
 const hasPin=s=>s.lat!==''&&s.lat!=null&&Number.isFinite(+s.lat)&&Number.isFinite(+s.lng);
 const missing=s=>!s.address||!hasPin(s);
 const GAPF=[['Site contact',s=>s.contactName||s.siteCon],['Phone or email',s=>s.contactPhone||s.contactEmail||s.siteConPhone||s.siteConEmail],['Address',s=>s.address],['Map pin',s=>hasPin(s)],['Scope of work',s=>s.scope],['Rental companies',s=>{if(s.rentalCo||s.firstCall||s.secondCall||scList(s).length)return 1;const d=S.custs.find(c=>c.id===ckey(s.company));return d&&(d.firstCall||d.secondCall)}]];
-const GAPMIN=3,gaps=s=>GAPF.filter(([,f])=>!f(s)).map(([n])=>n),bigGap=s=>isOpen(s)&&gaps(s).length>=GAPMIN;
-const gapBadge=s=>{if(!bigGap(s))return '';const g=gaps(s);return `<span class="gapb" title="Missing: ${esc(g.join(', '))}">⚠ ${g.length} missing</span>`};
+/* red flag = no contact, address or pin; everything else blank is only listed quietly in the site window */
+const GAPRED={'Site contact':'contact','Address':'address','Map pin':'pin'},gaps=s=>GAPF.filter(([,f])=>!f(s)).map(([n])=>n),redGaps=s=>isOpen(s)?gaps(s).filter(n=>GAPRED[n]):[],bigGap=s=>redGaps(s).length>0;
+const gapTxt=l=>{const w=[...new Set(l.flatMap(redGaps))].map(n=>GAPRED[n]);return w.length?'No '+(w.length>1?w.slice(0,-1).join(', ')+' or '+w[w.length-1]:w[0]):''};
+const gapBadge=s=>{if(!bigGap(s))return '';return `<span class="gapb">⚠ ${gapTxt([s])}</span>`};
 const pinOff=s=>hasPin(s)&&!(+s.lat>41.6&&+s.lat<46.2&&+s.lng>-83.2&&+s.lng<-76.3);
 const flags=s=>(s.address?'':'<span class="flag">⚠ No address</span>')+(hasPin(s)?(pinOff(s)?'<span class="flag" style="background:#fde3e1;color:#9b1c13">⚠ Pin is outside Ontario</span>':''):'<span class="flag">⚠ No map pin</span>');
 const tagHtml=t=>`<span class="tag${/hot/i.test(t)?' hot':/swag/i.test(t)?' swag':''}">${esc(t)}</span>`;
@@ -3196,7 +3199,7 @@ function arrHtml(id,dm){const s0=swFind(id);if(!s0)return '';const all=siteOf(s0
   const note=vis?`<b>${esc(fmt(vis.date))} visit:</b> ${esc(vis.note)}`:sn?esc(sn):lead.notes?esc(String(lead.notes).split('\n')[0]):'';
   const ids=new Set(all.map(x=>x.id)),cl=new Set(all.map(x=>String(x.company||'').trim().toLowerCase()).filter(Boolean));
   const tasks=(S.tasks||[]).filter(x=>x.status!=='done'&&(ids.has(x.siteId)||(!x.siteId&&cl.has(String(x.company||'').trim().toLowerCase()))));
-  const scope=siteVal(all,'scope'),rent=[...new Set([...all.map(x=>x.rentalCo),...scList({siteComps:siteVal(all,'siteComps')}).map(c=>c.name)].filter(Boolean))].join(', '),gp=open.length&&bigGap(lead)?gaps(lead):[];
+  const scope=siteVal(all,'scope'),rent=[...new Set([...all.map(x=>x.rentalCo),...scList({siteComps:siteVal(all,'siteComps')}).map(c=>c.name)].filter(Boolean))].join(', '),gp=open.length?redGaps(lead):[];
   const det=[cos.length?`<div><i>On site</i>${cos.join(', ')}</div>`:'<div><i>On site</i><span class="muted">No contractor yet</span></div>',
     scope?`<div><i>Scope</i>${esc(scope)}</div>`:'',rent?`<div><i>Rental co.</i>${esc(rent)}</div>`:'',
     tasks.length?`<div><i>To-dos</i>${tasks.slice(0,3).map(x=>esc(x.title||'To-do')+(x.due?` <span class="muted">(${esc(fmt(x.due))})</span>`:'')).join('; ')}${tasks.length>3?` +${tasks.length-3} more`:''}</div>`:'',
@@ -3204,7 +3207,7 @@ function arrHtml(id,dm){const s0=swFind(id);if(!s0)return '';const all=siteOf(s0
   return `<div class="arrtop"><span class="arrhi">📍 You’ve arrived${all.some(isAttn)?' <span class="arrattn">🚩</span>':''}</span><button type="button" class="ghost small" data-arrx aria-label="Close">✕</button></div>
   <h3 class="arrh" id="arrHead">${esc(nm||addr||siteHead(all))}</h3><div class="arrsub muted">${[cos.length?cos.join(', '):'',stl?esc(stl):'',pt?esc(pt):''].filter(Boolean).join(' · ')}</div>
   ${con}<div class="arrchips">${chips}</div>${note?`<div class="arrnote">${note}</div>`:''}
-  <details class="arrdet"><summary>More${tasks.length?` · ${tasks.length} to-do${tasks.length>1?'s':''}`:''}${gp.length?' · ⚠ '+gp.length+' missing':''}</summary>${more}<div class="arrrows">${det}</div></details>
+  <details class="arrdet"><summary>More${tasks.length?` · ${tasks.length} to-do${tasks.length>1?'s':''}`:''}${gp.length?' · ⚠ '+gapTxt([lead]):''}</summary>${more}<div class="arrrows">${det}</div></details>
   <div class="arrbtns"><button type="button" class="primary" data-arrlog="${esc(id)}">✓ Log touch point</button><button type="button" class="small" data-arrtp="${esc(id)}" title="Log it with a note or a different contact">📝 Note</button><button type="button" class="small" data-arropen="${esc(id)}">Open</button></div>`}
 function arrShow(id,dm){const w=$('#arrWin');if(!w)return;ARR.id=id;$('#arrBox').innerHTML=arrHtml(id,dm);w.hidden=false;try{navigator.vibrate&&navigator.vibrate(120)}catch{}}
 function arrClose(){$('#arrWin').hidden=true;ARR.id=null;ARR.out=0}
@@ -3235,7 +3238,7 @@ function tdMap(id){const s=S.stops.find(x=>x.id===id);if(!s)return;const p=hasPi
     else{const m=(siteOf(p)||[p]).filter(hasPin);L.popup({maxHeight:320}).setLatLng([+p.lat,+p.lng]).setContent(sitePopupHtml(m.length?m:[p])).openOn(map);toast('This site is hidden by your map filters, so it’s shown on its own.')}},120)}
 
 /* ---------- filters ---------- */
-function fillStatus(sel,extra){const v=sel.value;sel.innerHTML='<option value="">All statuses</option>'+(extra?'<option value="overdue">Follow-up overdue</option><option value="missing">Missing address or pin</option><option value="attn">🚩 Needs attention</option><option value="gaps">⚠ Missing lots of info</option>':'')+Object.entries(STL).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');sel.value=v}
+function fillStatus(sel,extra){const v=sel.value;sel.innerHTML='<option value="">All statuses</option>'+(extra?'<option value="overdue">Follow-up overdue</option><option value="missing">Missing address or pin</option><option value="attn">🚩 Needs attention</option><option value="gaps">⚠ No contact, address or pin</option>':'')+Object.entries(STL).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');sel.value=v}
 fillStatus($('#fStatus'),true);fillStatus($('#mStatus'),true);
 function match(s,q,r,st,tag,comp){
   if(r&&(r==='__none'?s.rep:s.rep!==r))return false;
@@ -3321,8 +3324,8 @@ function rSites(){
     const sts=[...new Set(m.map(x=>x.status||'Active'))],reps=[...new Set(m.map(x=>x.rep).filter(Boolean))],od=m.some(overdue),tg=[...new Set(m.flatMap(x=>x.tags||[]))],fl=[...new Set(m.map(flags).filter(Boolean))];
     const gN=m.filter(bigGap).length;
     return `<article class="scard${siteAttnOn(m)?' attn':''}${gN?' gap':''}" data-site="${esc(m[0].id)}" tabindex="0" role="button" aria-label="Open site ${esc(siteHead(m))}">
-      <div class="sc-top"><div><h3 class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h3>${nm&&addr?`<div class="sc-name">${esc(nm)}</div>`:''}</div><div class="sc-st">${gN?`<span class="gapb" title="${gN===1&&m.length===1?'This customer is':gN+' customer'+(gN>1?'s are':' is')} missing a lot of info. Open the site to see what.">⚠ Missing info</span>`:''}${siteAttnOn(m)?'<span class="attnb" title="This site is flagged">🚩 Needs attention</span>':''}<span class="pill ${PHCLS[sitePh(m)]}" title="Site status"><b>${esc(sitePh(m))}</b></span>${(b=>b?`<span class="pill shpill" title="Shared with you by ${esc(b)}">🤝 From ${esc(String(b).split(' ')[0])}</span>`:'')(m.map(shBy).find(Boolean))}</div></div>
-      <div class="sc-custs"><span class="sc-lbl">${m.length>1?'Customers':'Customer'}</span>${m.map(x=>{const bg=bigGap(x);return `<a href="#" class="cchip${bg?' gap':''}" data-cust="${esc(ckey(x.company))}" title="${bg?'Missing: '+esc(gaps(x).join(', '))+'. ':''}Open ${esc(x.company||'this customer')}’s profile">${bg&&m.length>1?'⚠ ':''}${esc(x.company||'Company unknown')}${x.isGC?'<span class="gcb">GC</span>':''}</a>`}).join('')}${m.length>1&&!m.some(x=>x.isGC)?'<span class="flag">GC not set</span>':''}</div>
+      <div class="sc-top"><div><h3 class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h3>${nm&&addr?`<div class="sc-name">${esc(nm)}</div>`:''}</div><div class="sc-st">${gN?`<span class="gapb" title="${gN===1&&m.length===1?'This customer is':gN+' customer'+(gN>1?'s are':' is')} missing this. Open the site to add it.">⚠ ${gapTxt(m)}</span>`:''}${siteAttnOn(m)?'<span class="attnb" title="This site is flagged">🚩 Needs attention</span>':''}<span class="pill ${PHCLS[sitePh(m)]}" title="Site status"><b>${esc(sitePh(m))}</b></span>${(b=>b?`<span class="pill shpill" title="Shared with you by ${esc(b)}">🤝 From ${esc(String(b).split(' ')[0])}</span>`:'')(m.map(shBy).find(Boolean))}</div></div>
+      <div class="sc-custs"><span class="sc-lbl">${m.length>1?'Customers':'Customer'}</span>${m.map(x=>{const bg=bigGap(x);return `<a href="#" class="cchip${bg?' gap':''}" data-cust="${esc(ckey(x.company))}" title="${bg?esc(gapTxt([x]))+'. ':''}Open ${esc(x.company||'this customer')}’s profile">${bg&&m.length>1?'⚠ ':''}${esc(x.company||'Company unknown')}${x.isGC?'<span class="gcb">GC</span>':''}</a>`}).join('')}${m.length>1&&!m.some(x=>x.isGC)?'<span class="flag">GC not set</span>':''}</div>
       <div class="sc-meta">${reps.map(repChip).join('')}<span>Next stop <b class="${od?'over':''}">${esc(nx?rel(nx):'not set')}</b></span><span>Last stop <b>${esc(fmt(ls)||'none')}</b></span>${bud?`<span>Budget <b>${esc(budgetTxt(bud))}</b></span>`:''}${PHCLS[sitePh(m)]==='Closed'&&ed?`<span>${sd?esc(fmt(sd))+' to ':''}Finished <b>${esc(fmt(ed))}</b></span>`:sd||ed?`<span>${esc(sd?fmt(sd):'?')} to ${esc(ed?fmt(ed):'?')}</span>`:''}</div>
       ${tg.length||fl.length?`<div class="row" style="gap:6px">${tg.map(tagHtml).join('')}${fl.join('')}</div>`:''}
     </article>`};
@@ -3446,7 +3449,7 @@ function rCust(){drawTagMgr();
     const ini=c.name.split(/\s+/).filter(w=>/[a-z0-9]/i.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
     const gS=c.sites.filter(bigGap),ctab=S.cTab.get(c.key)||'touch';
     return `<details class="card cust${gS.length?' gap':''}" data-ckey="${esc(c.key)}" ${S.openC.has(c.key)?'open':''}><summary>
-      <span class="av" style="background:${c.rep?`radial-gradient(circle at 30% 28%,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 42%),radial-gradient(circle at 75% 82%,rgba(0,0,0,.3) 0,rgba(0,0,0,0) 55%),${repColor(c.rep)}`:'var(--orb)'}">${esc(ini)}</span><span class="nm">${esc(c.name)} ${c.doc.needsAttn?'<span class="attnb">🚩 Needs attention</span>':''}${gS.length?`<span class="gapb" title="Open the profile to see what's missing">⚠ Missing info${c.sites.length>1?' on '+gS.length+' site'+(gS.length>1?'s':''):''}</span>`:''}${phaseBtn(c)}</span>
+      <span class="av" style="background:${c.rep?`radial-gradient(circle at 30% 28%,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 42%),radial-gradient(circle at 75% 82%,rgba(0,0,0,.3) 0,rgba(0,0,0,0) 55%),${repColor(c.rep)}`:'var(--orb)'}">${esc(ini)}</span><span class="nm">${esc(c.name)} ${c.doc.needsAttn?'<span class="attnb">🚩 Needs attention</span>':''}${gS.length?`<span class="gapb" title="Open the profile to add it">⚠ ${gapTxt(gS)}${c.sites.length>1?' on '+gS.length+' site'+(gS.length>1?'s':''):''}</span>`:''}${phaseBtn(c)}</span>
       <span class="when"><b class="${od?'over':''}">${c.next?esc(rel(c.next)):'No follow-up set'}</b><span class="muted">${c.last?'Last touch '+esc(fmt(c.last)):'Not visited yet'}</span></span>
       <span class="row" style="font-size:13px">${c.rep?repChip(c.rep):''}<span class="muted">${c.sites.length} site${c.sites.length===1?'':'s'} · ${(n=>`${n} touch point${n===1?'':'s'}`)(c.touches.filter(x=>!isMadeTp(x)).length)}${c.deals.length?' · '+c.deals.length+' deal'+(c.deals.length>1?'s':''):''}${openT(c.tasks)?' · <b style="color:var(--ink,#111)">'+openT(c.tasks)+' open to-do'+(openT(c.tasks)>1?'s':'')+'</b>':''}</span>${c.tags.map(tagHtml).join('')}${c.sites.some(x=>!x.address)?'<span class="flag">⚠ No address</span>':c.sites.some(x=>!hasPin(x))?'<span class="flag">⚠ No map pin</span>':''}</span>
     </summary>${full!==true&&!S.openC.has(c.key)&&!dirty.has(c.key)?'<div class="prof one" data-lazy="1"></div></details>':`<div class="prof one" data-tab="${ctab}">
@@ -4301,7 +4304,7 @@ try{if(localStorage.getItem('stopin.mtools')){$('#mtoolsBox').hidden=false;$('#m
 
 /* map status tick boxes */
 var MST={hide:new Set(),only:new Set()};
-var MST_X=[['overdue','Follow-up overdue',s=>overdue(s)],['attn','🚩 Needs attention',s=>isAttn(s)],['missing','Missing address or pin',s=>missing(s)],['gaps','⚠ Missing lots of info',s=>bigGap(s)]];
+var MST_X=[['overdue','Follow-up overdue',s=>overdue(s)],['attn','🚩 Needs attention',s=>isAttn(s)],['missing','Missing address or pin',s=>missing(s)],['gaps','⚠ No contact, address or pin',s=>bigGap(s)]];
 try{const v=JSON.parse(localStorage.getItem('stopin.mstat')||'null');if(v){MST.hide=new Set(v.hide||[]);MST.only=new Set(v.only||[])}}catch{}
 function mStatOk(s){if(!MST||!MST_X)return true;if(!MST.hide.has(s.status||'Active'))return true;for(const [k,,f] of MST_X)if(MST.only.has(k)&&f(s))return true;return false}
 function mStatDraw(){const keys=Object.keys(STL),shown=keys.filter(k=>!MST.hide.has(k));
@@ -5252,11 +5255,12 @@ const swOpt=(v,l,cur)=>`<option value="${esc(v)}" ${String(cur??'')===String(v)?
 function swCust(x){const id=esc(x.id),k=ckey(x.company),od=overdue(x);
   const bg=bigGap(x);
   return `<div class="swc swmini${x.isGC?' gc':''}${bg?' gap':''}" data-swc="${id}">
-    <div class="swchd">${String(x.company||'').trim()?`<a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company)}<small>Profile ›</small></a>`:`<span class="swcname muted">No contractor yet</span>`}${x.isGC?'<span class="gcb">GC</span>':''}${bg?`<span class="gapb" title="Missing: ${esc(gaps(x).join(', '))}">⚠ ${gaps(x).length} missing</span>`:''}
+    <div class="swchd">${String(x.company||'').trim()?`<a href="#" class="swcname" data-cust="${esc(k)}" title="Open their customer profile">${esc(x.company)}<small>Profile ›</small></a>`:`<span class="swcname muted">No contractor yet</span>`}${x.isGC?'<span class="gcb">GC</span>':''}${bg?`<span class="gapb">⚠ ${gapTxt([x])}</span>`:''}
       <label class="gctog"><input type="checkbox" data-swgc="${id}" ${x.isGC?'checked':''}> GC</label></div>
     ${String(x.company||'').trim()?'':`<div class="swunk"><label for="swunk-${id}">Contractor</label><input id="swunk-${id}" data-swunk="${id}" list="custList" placeholder="Who is the contractor?" autocomplete="off" enterkeyhint="done"><button type="button" class="small primary" data-swunkok="${id}">Save</button></div>`}
     <div class="swcon"><label for="swcon-${id}">Site contact</label><input id="swcon-${id}" data-swcon="${id}" value="${esc(x.contactName||'')}" placeholder="Type to search their contacts" autocomplete="off" enterkeyhint="search">${x.contactPhone?`<a class="btn small" href="tel:${esc(String(x.contactPhone).replace(/[^\d+]/g,''))}">📞 ${esc(fmtPhone(x.contactPhone))}</a>`:''}</div>
     <div class="swnewcon" data-swnewcon="${id}" hidden></div>
+    ${isOpen(x)&&gaps(x).length?`<div class="swblank">Still blank: ${esc(gaps(x).join(', ').toLowerCase())}</div>`:''}
     <div class="swcacts"><button type="button" class="small" data-swfull="${id}">✏️ Edit customer’s info</button><span class="sp"></span>${String(x.company||'').trim()||S.sw.ids.length>1?`<button type="button" class="small danger" data-swdel="${id}">Remove from site</button>`:''}</div>
   </div>`}
 function swCompHtml(m){const L=scList({siteComps:siteVal(m,'siteComps')}),have=new Set(L.map(c=>c.name.toLowerCase())),sug=SUPL().filter(n=>!have.has(n.toLowerCase()));
@@ -5273,7 +5277,7 @@ function swCompAdd(n){n=String(n||'').trim().replace(/\s+/g,' ');if(!n){toast('T
 function swDraw(){const box=$('#swBox'),m=swMembers();if(!m.length){closeSite();return}
   const addr=siteVal(m,'address'),nm=siteVal(m,'siteName'),pinS=m.find(hasPin),lead=pinS||m[0],fl=[...new Set(m.map(flags).filter(Boolean))];
   const sv=f=>esc(siteVal(m,f)),ad=S.sw.adding,tab=S.sw.tab||'det',vis=swVisits(m),ls=lastStop(m),nxs=m.filter(isOpen).map(x=>x.nextFollow).filter(Boolean).sort()[0]||'',ev=String(siteVal(m,'followEvery')||'');
-  box.innerHTML=`<div class="swhead"><div><div class="swkick">Job site · ${m.length} customer${m.length>1?'s':''}</div><h2 id="swHead" class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h2>${nm&&addr?`<div class="swname">${esc(nm)}</div>`:''}<label class="swstat">Site status <select class="pill pillsel ${PHCLS[sitePh(m)]}" data-swstatus="1" aria-label="Status for the whole site">${Object.keys(PHASE).map(k=>swOpt(k,k,sitePh(m))).join('')}${swMine()?'<option value="__stmgr">✏️ Add or delete statuses…</option>':''}</select></label>${fl.length||m.some(bigGap)?`<div class="row" style="gap:6px;margin-top:6px">${m.some(bigGap)?`<span class="gapb">⚠ ${m.length>1?m.filter(bigGap).length+' of '+m.length+' customers are':'Customer is'} missing info. See Customers on site</span>`:''}${fl.join('')}</div>`:''}</div><button type="button" class="ghost swx" data-swclose aria-label="Close site">✕</button></div>
+  box.innerHTML=`<div class="swhead"><div><div class="swkick">Job site · ${m.length} customer${m.length>1?'s':''}</div><h2 id="swHead" class="${addr?'':'noaddr'}">${esc(siteHead(m))}</h2>${nm&&addr?`<div class="swname">${esc(nm)}</div>`:''}<label class="swstat">Site status <select class="pill pillsel ${PHCLS[sitePh(m)]}" data-swstatus="1" aria-label="Status for the whole site">${Object.keys(PHASE).map(k=>swOpt(k,k,sitePh(m))).join('')}${swMine()?'<option value="__stmgr">✏️ Add or delete statuses…</option>':''}</select></label>${fl.length||m.some(bigGap)?`<div class="row" style="gap:6px;margin-top:6px">${m.some(bigGap)?`<span class="gapb">⚠ ${gapTxt(m)}${m.length>1?' for '+m.filter(bigGap).length+' of '+m.length+' customers':''}</span>`:''}${fl.join('')}</div>`:''}</div><button type="button" class="ghost swx" data-swclose aria-label="Close site">✕</button></div>
     <div class="swacts"><a class="btn small" href="${esc(gDir(lead))}" target="_blank" rel="noopener">🚗 Directions</a>${pinS?'<button type="button" class="small" data-swmap="1">Show on map</button>':''}<label class="btn small" style="gap:6px"><input type="checkbox" data-swroute="1" ${m.some(x=>S.route.has(x.id))?'checked':''} style="width:16px;height:16px;margin:0"> In today’s route</label><label class="btn small swattnb" title="Shows on Today and flags the pin on the map"><input type="checkbox" data-swattn="1" ${siteAttnOn(m)?'checked':''}> 🚩 Site needs attention${siteAttnOn(m)&&siteAttnSince(m)?' <span class="muted">(since '+esc(fmt(siteAttnSince(m)))+')</span>':''}</label></div>
     <div class="ctabs swtabs" role="tablist">${[['det','Site details',''],['vis','Visits',vis.length||''],['cus','Customers on site',m.length],['act','Site actions','']].map(([k,l,n])=>`<button type="button" role="tab" data-swtab="${k}" aria-selected="${tab===k}">${l}${n!==''?` <span class="n">${n}</span>`:''}</button>`).join('')}</div>
     <section class="swsec swpane" data-pane="det" ${tab==='det'?'':'hidden'}><h3>Site details</h3><div class="swhint">Shared by every customer on this site. Changes save as you go.</div>
@@ -6752,7 +6756,7 @@ const BGS=[
   document.addEventListener('change',function(e){if(e.target.id==='abView')setTimeout(adopt,60)});
   setInterval(adopt,2500);adopt();window.__flowR(view());document.documentElement.classList.add('fready');
 })();
-</script><script>window.__BUILD__="20261222213552";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261222235947";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
