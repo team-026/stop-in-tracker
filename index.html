@@ -2449,7 +2449,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
       <button type="button" id="dropMode" class="small" aria-pressed="false" title="When ticked, tapping the map drops a pin">☐ Drop pins</button>
       <div class="hint" id="mapSearchMsg" style="width:100%;margin:0"></div>
     </div>
-    <div id="mtoolsBox" hidden><div class="card pad mtools" id="terrCard"></div><div class="card pad mtools" id="arrWrap"><label class="arrsw"><input type="checkbox" id="arrToggle" checked><b>📍 Arrival pop-up</b></label><details class="arrhow"><summary>How</summary><div class="muted">When your live location (the map’s locate button) shows you’ve arrived at a site, its contact and a quick snapshot pop up. Once per site per day.</div></details></div><div class="card pad mtools" id="mRepWrap"><label class="mreplab">Show one rep’s sites<select id="mRep" aria-label="Rep"></select></label></div><div class="card pad mtools" id="mmWrap"><span class="mmtxt"><b>Want streets and satellite?</b> Google My Maps is free.</span><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details class="arrhow"><summary>How</summary><ol>
+    <div id="mtoolsBox" hidden><div class="card pad mtools" id="terrCard"></div><div class="card pad mtools" id="arrWrap"><label class="arrsw"><input type="checkbox" id="arrToggle" checked><b>📍 Arrival pop-up</b></label><details class="arrhow"><summary>How</summary><div class="muted">When your live location (the map’s locate button) shows you’ve arrived at a site, its contact and a quick snapshot pop up. Every time you arrive or go by, and it closes once you leave.</div></details></div><div class="card pad mtools" id="mRepWrap"><label class="mreplab">Show one rep’s sites<select id="mRep" aria-label="Rep"></select></label></div><div class="card pad mtools" id="mmWrap"><span class="mmtxt"><b>Want streets and satellite?</b> Google My Maps is free.</span><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details class="arrhow"><summary>How</summary><ol>
 <li>Go to google.com/mymaps and tap <b>Create a new map</b>.</li><li>In the first layer tap <b>Import</b> and choose the downloaded file.</li><li>Pick <b>Location</b> as the column for the pin and <b>Company</b> as the title.</li><li>Set <b>Base map</b> to <b>Satellite</b>. Use <b>Style</b> to colour pins by Rep or Status.</li><li>To update later, delete the layer and import a fresh download.</li></ol></details></div>
 </div>
     <div class="mapwrap">
@@ -2580,7 +2580,11 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .arrdet{margin-top:4px;font-size:12.5px}.arrdet summary{cursor:pointer;color:var(--accInk);font-weight:600;padding:3px 0}
 .arrrows>div,.arrmore>div{padding:3px 0;border-top:1px solid var(--line)}.arrrows i{font-style:normal;color:var(--muted);font-size:11.5px;margin-right:6px}
 .arrgap{color:var(--bad)}
-.arrbtns{display:flex;gap:6px;margin-top:8px}.arrbtns button{min-height:40px}.arrbtns [data-arrlog]{flex:1}
+.arrbtns{display:flex;gap:6px;margin-top:8px}.arrbtns button{min-height:40px}.arrbtns [data-arrlog],.arrbtns [data-arrq],.arrbtns [data-arrqsave]{flex:1}
+.arrtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.arrtag{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer}
+.arrtag[aria-pressed=true],.arrtag[aria-pressed=true]:hover{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
+.arrqrow{display:flex;gap:6px;margin-top:7px}.arrqrow select,.arrqrow input{flex:1 1 0;min-width:0;min-height:38px;font-size:14px}
 #tpDrawer.arrghost{visibility:hidden!important}
 </style>
 <div class="sitewin" id="siteWin" hidden role="dialog" aria-modal="true" aria-labelledby="swHead"><div class="swbox" id="swBox"></div></div>
@@ -3249,7 +3253,7 @@ map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-lochere
 window.__locResume=()=>{try{if(!LOC.on&&localStorage.getItem('stopin.locOn')==='1')locStart()}catch{}};if(S.view==='map')setTimeout(window.__locResume,0);
 map.on('dragstart',()=>{if(LOC.on&&LOC.follow){LOC.follow=false;locBtnState()}});
 /* ---------- arrival snapshot: live location shows you at a site -> small centred card with the contact + a quick snapshot ---------- */
-const ARR={inside:null,since:0,id:null,k:null,out:0,R:150,DWELL:10000,ACC:100};
+const ARR={inside:null,since:0,id:null,k:null,out:0,R:150,DWELL:10000,ACC:100,seen:new Map(),REARM:180,GAP:30000};
 const arrOn=()=>{try{return localStorage.getItem('stopin.arrOff')!=='1'}catch{return true}};
 function arrSeen(){let o={};try{o=JSON.parse(localStorage.getItem('stopin.arrived')||'{}')||{}}catch{}const t=today();for(const k in o)if(o[k]!==t)delete o[k];return o}
 function arrMark(k){const o=arrSeen();o[k]=today();try{localStorage.setItem('stopin.arrived',JSON.stringify(o))}catch{}}
@@ -3260,11 +3264,14 @@ function arrBusy(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT
 function arrTick(ll,acc){if(!arrOn()||!S.stops||!S.stops.length)return;if(acc>ARR.ACC)return;
   if(ARR.id&&!$('#arrWin').hidden&&!ARR.busy){const s0=swFind(ARR.id),pins=s0?siteOf(s0).filter(hasPin):[],me={lat:ll[0],lng:ll[1]};
     const d=pins.length?Math.min(...pins.map(x=>distM(me,x))):0;if(d>ARR.R){if(++ARR.out>=2){arrClose();toast('Left the site')}}else ARR.out=0}
+  {const me={lat:ll[0],lng:ll[1]},now=Date.now();for(const [k,v] of ARR.seen){if(now-v.t<ARR.GAP)continue;const s0=swFind(v.id),pins=s0?siteOf(s0).filter(hasPin):[];
+    if(!pins.length||Math.min(...pins.map(x=>distM(me,x)))>ARR.REARM)ARR.seen.delete(k)}}
   const n=arrNear(ll);if(!n){ARR.inside=null;return}
   if(ARR.inside!==n.k){ARR.inside=n.k;ARR.since=Date.now();return}
-  if(Date.now()-ARR.since<ARR.DWELL||arrSeen()[n.k]||arrBusy())return;
-  if(S.sw&&!$('#siteWin').hidden&&(S.sw.ids||[]).includes(n.id)){arrMark(n.k);return}
-  arrMark(n.k);ARR.k=n.k;arrShow(n.id,Math.round(n.d))}
+  if(Date.now()-ARR.since<ARR.DWELL||ARR.seen.has(n.k)||arrBusy())return;
+  ARR.seen.set(n.k,{t:Date.now(),id:n.id});
+  if(S.sw&&!$('#siteWin').hidden&&(S.sw.ids||[]).includes(n.id))return;
+  ARR.k=n.k;arrShow(n.id,Math.round(n.d))}
 setInterval(()=>{if(LOC.on&&LOC.last&&Date.now()-LOC.last.t<90000)try{arrTick(LOC.last.ll,LOC.last.acc)}catch{}},3000);
 const arrFreq=v=>{v=+v||0;return !v?'':v===7?'Weekly':v===14?'Every 2 weeks':v===30||v===31?'Monthly':v%7===0?'Every '+v/7+' weeks':'Every '+v+' days'};
 function arrHtml(id,dm){const s0=swFind(id);if(!s0)return '';const all=siteOf(s0),lead=all.find(x=>x.isGC)||all[0],open=all.filter(isOpen);
@@ -3296,18 +3303,44 @@ function arrHtml(id,dm){const s0=swFind(id);if(!s0)return '';const all=siteOf(s0
   <h3 class="arrh" id="arrHead">${esc(nm||addr||siteHead(all))}</h3><div class="arrsub muted">${[cos.length?cos.join(', '):'',stl?esc(stl):'',pt?esc(pt):''].filter(Boolean).join(' · ')}</div>
   ${con}<div class="arrchips">${chips}</div>${note?`<div class="arrnote">${note}</div>`:''}
   <details class="arrdet"><summary>More${tasks.length?` · ${tasks.length} to-do${tasks.length>1?'s':''}`:''}${gp.length?' · ⚠ '+gapTxt([lead]):''}</summary>${more}<div class="arrrows">${det}</div></details>
-  <div class="arrbtns"><button type="button" class="primary" data-arrlog="${esc(id)}">✓ Log touch point</button><button type="button" class="small" data-arrtp="${esc(id)}" title="Log it with a note or a different contact">📝 Note</button><button type="button" class="small" data-arropen="${esc(id)}">Open</button></div>`}
+  <div class="arrbtns"><button type="button" class="primary" data-arrq="${esc(id)}">✓ Log touch point</button><button type="button" class="small" data-arropen="${esc(id)}">Open site</button></div>`}
+const ARR_TAGS=['Left card','Contact busy','No one around','Quick hello','Dropped off info','No access'];
+function arrQuickHtml(id){const s0=swFind(id);if(!s0)return '';const all=siteOf(s0),withCo=all.filter(x=>x.company);
+  const sc=cacNorm(siteVal(all,'siteCon')||(all.find(x=>x.contactName)||{}).contactName||'');let opts='',sel='';
+  for(const x of withCo){const L=conList({company:x.company});if(!L.length)continue;opts+=`<optgroup label="${esc(x.company)}">`+L.map(c=>{const v=x.id+'|'+c.name;if(!sel&&sc&&cacNorm(c.name)===sc)sel=v;return `<option value="${esc(v)}">${esc(c.name)}${c.role?' · '+esc(c.role):''}</option>`}).join('')+'</optgroup>'}
+  const newOpt=withCo.length?`<option value="__new">+ Someone new…</option>`:'';
+  return `<div class="arrtop"><span class="arrhi">⚡ Quick touch</span><button type="button" class="ghost small" data-arrx aria-label="Close">✕</button></div>
+  <h3 class="arrh" id="arrHead">${esc(siteVal(all,'siteName')||siteHead(all))}</h3>
+  <div class="arrtags" role="group" aria-label="What happened">${ARR_TAGS.map(t=>`<button type="button" class="arrtag" data-arrtag aria-pressed="false">${esc(t)}</button>`).join('')}</div>
+  <div class="arrqrow"><select id="arrQCon" aria-label="Contact"><option value="">No one / didn’t speak to anyone</option>${opts}${newOpt}</select></div>
+  <div class="arrqrow" id="arrQNewRow" hidden><input id="arrQNew" autocomplete="off" placeholder="Their name" aria-label="New contact name">${withCo.length>1?`<select id="arrQNewCo" aria-label="Works for">${withCo.map(x=>`<option value="${esc(x.id)}">${esc(x.company)}</option>`).join('')}</select>`:''}</div>
+  <div class="arrqrow"><input id="arrQNote" autocomplete="off" placeholder="Anything else? (optional)" aria-label="Short note"></div>
+  <div class="arrbtns"><button type="button" class="primary" data-arrqsave="${esc(id)}">✓ Log it</button><button type="button" class="small" data-arrtp="${esc(id)}" title="Open the full touch point form">Full form</button><button type="button" class="small" data-arrback="${esc(id)}">Back</button></div>`
+  .replace('<option value="'+esc(sel)+'">','<option value="'+esc(sel)+'" selected>')}
+function arrQuick(id){ARR.q=true;ARR.busy=true;$('#arrBox').innerHTML=arrQuickHtml(id);const c=$('#arrQCon');if(c)c.onchange=()=>{const n=$('#arrQNewRow');n.hidden=c.value!=='__new';if(!n.hidden)$('#arrQNew').focus()}}
 function arrShow(id,dm){const w=$('#arrWin');if(!w)return;ARR.id=id;$('#arrBox').innerHTML=arrHtml(id,dm);w.hidden=false;try{navigator.vibrate&&navigator.vibrate(120)}catch{}}
-function arrClose(){$('#arrWin').hidden=true;ARR.id=null;ARR.out=0}
-async function arrQuickLog(id,btn){if(typeof openTpStop!=='function'){openSite(id);return}const dr=$('#tpDrawer');
+function arrClose(){$('#arrWin').hidden=true;ARR.id=null;ARR.out=0;ARR.q=false;ARR.busy=false}
+async function arrQuickLog(id,btn,q){if(typeof openTpStop!=='function'){openSite(id);return}const dr=$('#tpDrawer');
   ARR.busy=true;btn.disabled=true;btn.textContent='Logging…';dr.classList.add('arrghost');
-  try{openTpStop();if(dr.hidden)throw 0;tpPick(id);$('#tpMsg').hidden=true;$('#tpEd').requestSubmit();
+  try{openTpStop();if(dr.hidden)throw 0;tpPick(id);$('#tpMsg').hidden=true;
+    if(q){$('#t-note').value=q.note;$$('#t-who [data-vrow]').forEach(r=>{const c=r.querySelector('[data-vc]');c.checked=false;r.querySelector('.swvcon').hidden=true;tpConClear(r)});
+      if(q.sid){const r=$(`#t-who [data-vrow="${CSS.escape(q.sid)}"]`);if(r){r.querySelector('[data-vc]').checked=true;r.querySelector('.swvcon').hidden=false;const sl=r.querySelector('select.tpcon');
+        if(q.neu||![...sl.options].some(o=>o.value===q.name)){sl.value='__new';const b=r.querySelector('.tpnew');b.hidden=false;b.querySelector('[name=ncn]').value=q.name}else sl.value=q.name}}}
+    $('#tpEd').requestSubmit();
     const t0=Date.now();while(!dr.hidden&&$('#tpMsg').hidden&&Date.now()-t0<10000)await new Promise(r=>setTimeout(r,120));
     if(dr.hidden){arrClose();const s0=swFind(id);toast('✓ Touch point logged'+(s0?' at '+siteHead(siteOf(s0)):'')+'. Taken off today’s route.');try{render()}catch{}}
     else{arrClose();toast('Finish the touch point here')}}
-  catch{if(!dr.hidden)arrClose()}finally{dr.classList.remove('arrghost');ARR.busy=false;btn.disabled=false}}
+  catch{if(!dr.hidden)arrClose()}finally{dr.classList.remove('arrghost');ARR.busy=!!ARR.q&&!$('#arrWin').hidden;btn.disabled=false}}
+function arrQRead(){const tags=$$('#arrBox [data-arrtag][aria-pressed=true]').map(b=>b.textContent),extra=($('#arrQNote')?.value||'').trim(),v=$('#arrQCon')?.value||'';
+  const note=[tags.join(', '),extra].filter(Boolean).join('. ');if(v==='__new'){const name=($('#arrQNew')?.value||'').trim();if(!name){toast('Type their name, or pick No one');$('#arrQNew').focus();return null}
+    const co=$('#arrQNewCo');return {note,sid:co?co.value:(siteOf(swFind(ARR.id)).find(x=>x.company)||{}).id,name,neu:1}}
+  if(!v)return {note};const i=v.indexOf('|');return {note,sid:v.slice(0,i),name:v.slice(i+1)}}
 $('#arrWin').addEventListener('click',e=>{const T=e.target;if(T===e.currentTarget||T.closest('[data-arrx]')){arrClose();return}
   const lg=T.closest('[data-arrlog]');if(lg){arrQuickLog(lg.dataset.arrlog,lg);return}
+  const qo=T.closest('[data-arrq]');if(qo){arrQuick(qo.dataset.arrq);return}
+  const tg=T.closest('[data-arrtag]');if(tg){tg.setAttribute('aria-pressed',tg.getAttribute('aria-pressed')==='true'?'false':'true');return}
+  const qs=T.closest('[data-arrqsave]');if(qs){const q=arrQRead();if(q)arrQuickLog(qs.dataset.arrqsave,qs,q);return}
+  const bk=T.closest('[data-arrback]');if(bk){ARR.q=false;ARR.busy=false;$('#arrBox').innerHTML=arrHtml(bk.dataset.arrback);return}
   const tp=T.closest('[data-arrtp]');if(tp){arrClose();if(typeof openTpStop!=='function'){openSite(tp.dataset.arrtp);return}openTpStop();if($('#tpDrawer').hidden)return;tpPick(tp.dataset.arrtp);return}
   const op=T.closest('[data-arropen]');if(op){arrClose();openSite(op.dataset.arropen)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#arrWin').hidden)arrClose()});
@@ -6883,7 +6916,7 @@ const BGS=[
   document.addEventListener('change',function(e){if(e.target.id==='abView')setTimeout(adopt,60)});
   setInterval(adopt,2500);adopt();window.__flowR(view());document.documentElement.classList.add('fready');
 })();
-</script><script>window.__BUILD__="20261224001234";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261224004056";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
