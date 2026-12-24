@@ -21,7 +21,7 @@
 
   /* ---------- in-memory copy + write queue ---------- */
   var data={},subs={},uid=null,view=null,profiles=[],isMgr=false,ready=null,readyRes;ready=new Promise(function(r){readyRes=r});
-  function emit(n){var docs=Object.keys(data[n]||{}).map(function(id){var d=n==='customers'?withMates(id,data[n][id]):data[n][id];return{id:id,data:function(){return JSON.parse(JSON.stringify(d))}}});(subs[n]||[]).forEach(function(f){try{f({docs:docs})}catch(e){console.error(e)}})}
+  function emit(n){var docs=Object.keys(data[n]||{}).filter(function(id){return !SHR[n]||!hid(n,id)||(n==='customers'&&ovl(id))}).map(function(id){var d=n==='customers'?withMates(id,hid(n,id)?{name:data[n][id].name}:data[n][id]):data[n][id];return{id:id,data:function(){return JSON.parse(JSON.stringify(d))}}});(subs[n]||[]).forEach(function(f){try{f({docs:docs})}catch(e){console.error(e)}})}
   function emitSoon(n){setTimeout(function(){emit(n)},0)}
   var PREFIX={stops:1,deals:1,tasks:1,followups:1,mappins:1};
   /* Team list is shared by everyone (table team_shared). Falls back to per-rep rows until that table exists. */
@@ -33,13 +33,27 @@
   async function loadAll(){var who=view||uid,out={},from=0,size=1000;for(;;){var r=await rest('GET','?select=owner,coll,id,data&order=coll,id'+(who==='all'?'':'&owner=eq.'+who),null,{'Range':from+'-'+(from+size-1)});var rows=await r.json();rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(who!=='all')c[x.id]=x.data;else if(PREFIX[x.coll]){var d=Object.assign({},x.data);var pn=profName(x.owner);if(x.coll==='stops'&&pn)d.tags=['👤 '+pn].concat(Array.isArray(d.tags)?d.tags:[]);c[x.owner.slice(0,8)+'_'+x.id]=d}else if(!c[x.id])c[x.id]=x.data});if(rows.length<size)break;from+=size}await mergeShared(out,who);await loadForeign(out,who);return out}
   /* job sites other reps shared with me (their rows, data.shareWith lists my id) */
   var foreign={},theirs={}; /* foreign = I'm the one signed in and may edit; theirs = same list, also filled when a manager looks at a rep's dashboard */
-  var SHR={stops:1,customers:1};
+  var SHR={stops:1,customers:1},SHRK=['stops','customers'];
   /* follow-up schedules stay personal: on someone else's shared site/customer I keep my own (saved as my 'sharefollow' rows), and theirs is left untouched */
   var FOLLOWF=['nextFollow','followEvery','followStart','followAuto','followTitle','followType','followCat','followContact','followNote'],origF={};
   function pickF(d){var o={};FOLLOWF.forEach(function(f){if(d&&d[f]!==undefined&&d[f]!=='')o[f]=d[f]});return o}
-  async function loadForeign(out,who){foreign={};theirs={};overlay={};if(!who||who==='all')return;var me=who===uid;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+who+'&data->shareWith=cs.'+encodeURIComponent('["'+who+'"]'))).json();
-      rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id]){if(x.coll==='customers'){var o=x.data||{};FOLLOWF.forEach(function(f){delete o[f]});(overlay[x.id]=overlay[x.id]||[]).push({owner:x.owner,data:o})}return}var fk=x.coll+'/'+x.id,d=x.data||{},ov=out.sharefollow&&out.sharefollow[x.coll+'~'+x.id];if(ov&&ov.followAuto)ov=null; /* set by the old every-2-weeks default, not by the rep */
-        origF[fk]=pickF(d);FOLLOWF.forEach(function(f){delete d[f]});if(ov)Object.assign(d,pickF(ov));c[x.id]=d;theirs[fk]=x.owner;if(me)foreign[fk]=x.owner})}catch(e){console.warn('shared items:',e&&e.message)}}
+  async function loadForeign(out,who){foreign={};theirs={};overlay={};seen={};effHide={};if(!who||who==='all')return;var me=who===uid;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+who+'&data->shareWith=cs.'+encodeURIComponent('["'+who+'"]'))).json();
+      rows.forEach(function(x){seen[x.owner+x.coll+x.id]=1;var c=(out[x.coll]=out[x.coll]||{});if(c[x.id]){if(x.coll==='customers'){var o=x.data||{};FOLLOWF.forEach(function(f){delete o[f]});(overlay[x.id]=overlay[x.id]||[]).push({owner:x.owner,data:o})}return}var fk=x.coll+'/'+x.id,d=x.data||{},ov=out.sharefollow&&out.sharefollow[x.coll+'~'+x.id];if(ov&&ov.followAuto)ov=null; /* set by the old every-2-weeks default, not by the rep */
+        origF[fk]=pickF(d);FOLLOWF.forEach(function(f){delete d[f]});if(ov)Object.assign(d,pickF(ov));c[x.id]=d;theirs[fk]=x.owner;if(me)foreign[fk]=x.owner});if(me)calcShow()}catch(e){console.warn('shared items:',e&&e.message)}}
+  /* whose shared sites and customers are on screen: a per-device filter, nothing is changed in the database. hide[] lists the people switched off (my own id = my own data) */
+  var effHide={},seen={};
+  function showKey(){return 'stopInTracker.hide.'+uid}
+  function hideList(){try{return JSON.parse(localStorage.getItem(showKey())||'[]')}catch(e){return[]}}
+  function sharers(){var o={};Object.keys(theirs).forEach(function(k){o[theirs[k]]=1});Object.keys(overlay).forEach(function(k){overlay[k].forEach(function(x){o[x.owner]=1})});return Object.keys(o)}
+  function calcShow(){var h=hideList(),all=[uid].concat(sharers()),off=all.filter(function(x){return h.indexOf(x)>=0});effHide={};if(off.length<all.length)off.forEach(function(x){effHide[x]=1})} /* never hide everyone, e.g. after the only person picked stopped sharing */
+  function hid(n,id){return !!effHide[theirs[n+'/'+id]||uid]}
+  function ovl(id){var l=(overlay[id]||[]).filter(function(o){return !effHide[o.owner]});return l.length?l:null}
+  function setHide(l){try{localStorage.setItem(showKey(),JSON.stringify(l))}catch(e){}calcShow();emitSoon('stops');emitSoon('customers')}
+  function showMine(){if(effHide[uid])setHide(hideList().filter(function(x){return x!==uid}))} /* something new of mine is never saved out of sight */
+  function addTo(old,d){var o=clean(old);Object.keys(d).forEach(function(k){var v=d[k];if(Array.isArray(v)&&Array.isArray(o[k])){var has={};o[k].forEach(function(y){has[JSON.stringify(y)]=1});o[k]=o[k].concat(v.filter(function(y){return !has[JSON.stringify(y)]}))}else if(tv(v))o[k]=v});return o}
+  /* a teammate's shared profile, before I save my own for the same company: keep the two side by side instead of writing into theirs */
+  function beside(id){var fk='customers/'+id;if(!theirs[fk]||!data.customers||!data.customers[id])return;(overlay[id]=overlay[id]||[]).unshift({owner:theirs[fk],data:data.customers[id]});delete theirs[fk];delete foreign[fk];delete data.customers[id]}
+  function stopped(){var x=data.settings&&data.settings.sharestop;return (x&&Array.isArray(x.ids))?x.ids:[]}
   /* the same customer kept by two reps: one profile on screen, two records in the database. overlay[id] = teammates' copies.
      withMates() adds their logged touch points and contacts, and fills account details this rep left blank; minePart() takes it all off again before saving.
      custpick/<id> holds this rep's own choices: {f:{field: owner whose value I use}, no:{field: their value I turned down}, on:{contact: 1} teammates' contacts in my list} */
@@ -51,15 +65,15 @@
   function nameOf(id){if(id===uid&&view)return profName(id)||(sess&&sess.user&&sess.user.email)||'';if(id===uid){var me=data.settings&&data.settings.me;return (me&&me.name)||(sess&&sess.user&&sess.user.email)||''}return profName(id)||(function(m){return m?(m.name||m.email):''})((window.__mates||[]).find(function(x){return x.id===id}))||'a teammate'}
   function picks(id){return (data.custpick&&data.custpick[id])||{}}
   /* what a teammate has for this field, and whether it is the value on screen: 'fill' (mine is blank), 'use' (I picked theirs), 'ask' (both filled in, different, not answered) */
-  function mateField(id,k,raw){var l=overlay[id];if(!l||!raw)return null;var P=picks(id),f=(P.f||{})[k],m=l.find(function(o){return tv(o.data[k])&&(!f||o.owner===f)});if(!m)return null;
-    var v=tv(m.data[k]),mine=tv(raw[k]);return{owner:m.owner,name:nameOf(m.owner),value:v,mine:mine,state:f?'use':(P.no||{})[k]===v||mine.toLowerCase()===v.toLowerCase()?'':mine?'ask':'fill'}}
-  function withMates(id,raw){var l=overlay[id];if(!l||!raw)return raw;var d=clean(raw),own={};(raw.contacts||[]).forEach(function(c){own[conKey(c)]=1});
+  function mateField(id,k,raw){var l=ovl(id);if(!l||!raw)return null;var P=picks(id),f=(P.f||{})[k],m=l.find(function(o){return tv(o.data[k])&&(!f||o.owner===f)});if(!m)return null;
+    var v=tv(m.data[k]),mine=tv(raw[k]);return{owner:m.owner,name:nameOf(m.owner),value:v,mine:mine,state:f?'use':(P.no||{})[k]===v||mine.toLowerCase()===v.toLowerCase()||(mine&&k==='rep')?'':mine?'ask':'fill'}} /* each rep may well be the account rep on their own copy: that is no clash, mine stays */
+  function withMates(id,raw){var l=ovl(id);if(!l||!raw)return raw;var d=clean(raw),own={};(raw.contacts||[]).forEach(function(c){own[conKey(c)]=1});
     FILL.forEach(function(k){var x=mateField(id,k,raw);if(x&&(x.state==='fill'||x.state==='use'))d[k]=x.value});
     l.forEach(function(o){var m=clean(o.data);
       if((m.touches||[]).length)d.touches=(d.touches||[]).concat(m.touches.map(function(t){t._mate=o.owner;return t}));
       var add=(m.contacts||[]).filter(function(c){return !own[conKey(c)]}).map(function(c){c._mate=o.owner;c.byId=c.byId||o.owner;return c});if(add.length)d.contacts=(d.contacts||[]).concat(add)});
     return d}
-  function minePart(id,d,raw){var l=overlay[id];if(!l||!d)return d;raw=raw||{};
+  function minePart(id,d,raw){var l=ovl(id);if(!l||!d)return d;raw=raw||{};
     var shown=withMates(id,raw),P=clean(picks(id)),ch=false;
     FILL.forEach(function(k){var x=mateField(id,k,raw);if(!x||(x.state!=='fill'&&x.state!=='use'))return;
       if(!(k in d)||tv(d[k])===tv(shown[k])){if(k in raw)d[k]=raw[k];else delete d[k]}
@@ -81,13 +95,14 @@
     if(n==='stops'){if(k)Object.keys(data.stops||{}).forEach(function(i){var y=data.stops[i];if(String(y.address||'').trim().toLowerCase()===k)add('stops',i,y)});
       var cid=ck(d.company);if(cid&&data.customers&&data.customers[cid])add('customers',cid,data.customers[cid])}
     else{Object.keys(data.stops||{}).forEach(function(i){var y=data.stops[i];if(ck(y.company)===id)add('stops',i,y)})}
-    delete set[me];return Object.keys(set)}
+    delete set[me];var no=stopped();return Object.keys(set).filter(function(x){return no.indexOf(x)<0})}
   var pending={},flushing=false;
   function queue(n,id,doc){pending[n+'\u0000'+id]={n:n,id:id,doc:doc};flush()}
   async function flush(){if(flushing)return;flushing=true;try{while(Object.keys(pending).length){var k=Object.keys(pending)[0],p=pending[k];
-        try{var fk=p.n+'/'+p.id;if(SHR[p.n]&&foreign[fk]){var send=clean(p.doc);FOLLOWF.forEach(function(f){delete send[f]});Object.assign(send,origF[fk]||{});
+        try{var fk=p.n+'/'+p.id;if(SHR[p.n]&&foreign[fk]&&!(p.doc.shareWith||[]).includes(uid)){await rest('POST','',{rec_owner:foreign[fk],rec_coll:p.n,rec_id:p.id},null,'rpc/leave_shared');delete foreign[fk]}
+            else if(SHR[p.n]&&foreign[fk]){var send=clean(p.doc);FOLLOWF.forEach(function(f){delete send[f]});Object.assign(send,origF[fk]||{});
               await rest('PATCH','?owner=eq.'+foreign[fk]+'&coll=eq.'+p.n+'&id=eq.'+encodeURIComponent(p.id),{data:send,updated_at:new Date().toISOString()},{'Prefer':'return=minimal'});
-              var mf=pickF(p.doc),sk=p.n+'~'+p.id;data.sharefollow=data.sharefollow||{};if(JSON.stringify(mf)!==JSON.stringify(data.sharefollow[sk]||{})){data.sharefollow[sk]=mf;queue('sharefollow',sk,mf)}if(!(p.doc.shareWith||[]).includes(uid))delete foreign[fk]}
+              var mf=pickF(p.doc),sk=p.n+'~'+p.id;data.sharefollow=data.sharefollow||{};if(JSON.stringify(mf)!==JSON.stringify(data.sharefollow[sk]||{})){data.sharefollow[sk]=mf;queue('sharefollow',sk,mf)}}
             else if(SHARED[p.n]&&sharedOK){if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id),null,null,'team_shared');
               else await rest('POST','?on_conflict=coll,id',[{coll:p.n,id:p.id,data:p.doc,updated_by:uid,updated_at:new Date().toISOString()}],{'Prefer':'resolution=merge-duplicates,return=minimal'},'team_shared')}
             else if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id));
@@ -97,10 +112,14 @@
     finally{flushing=false}}
   window.addEventListener('online',flush);
   window.addEventListener('beforeunload',function(e){if(Object.keys(pending).length){e.preventDefault();e.returnValue=''}});
-  async function bulkSave(obj){var rows=[];Object.keys(obj).forEach(function(n){Object.keys(obj[n]||{}).forEach(function(id){rows.push({owner:uid,coll:n,id:id,data:obj[n][id],updated_at:new Date().toISOString()})})});
+  async function bulkSave(obj){var rows=[];Object.keys(obj).forEach(function(n){Object.keys(obj[n]||{}).forEach(function(id){if(n==='settings'&&id==='sharestop')return;rows.push({owner:uid,coll:n,id:id,data:obj[n][id],updated_at:new Date().toISOString()})})});
     for(var i=0;i<rows.length;i+=200)await rest('POST','?on_conflict=owner,coll,id',rows.slice(i,i+200),{'Prefer':'resolution=merge-duplicates,return=minimal'});return rows.length}
   /* pick up changes made on another device when this tab comes back */
   var lastLoad=0;document.addEventListener('visibilitychange',async function(){if(document.visibilityState!=='visible'||!uid||Date.now()-lastLoad<60000||Object.keys(pending).length)return;try{var d=await loadAll();lastLoad=Date.now();var names={};Object.keys(data).concat(Object.keys(d)).forEach(function(n){names[n]=1});data=d;Object.keys(names).forEach(emit);pullTags()}catch(e){}});
+  /* a screen left open: every 3 minutes check whether something was taken back or newly shared, and reload only then */
+  async function checkShared(){if(!uid||view||document.visibilityState!=='visible'||Object.keys(pending).length)return;try{var now={},rows=await (await rest('GET','?select=owner,coll,id&coll=in.(stops,customers)&owner=neq.'+uid+'&data->shareWith=cs.'+encodeURIComponent('["'+uid+'"]'))).json();rows.forEach(function(x){now[x.owner+x.coll+x.id]=1});
+      if(Object.keys(now).sort().join()===Object.keys(seen).sort().join())return;var d=await loadAll();if(view||Object.keys(pending).length)return;lastLoad=Date.now();data=d;emit('stops');emit('customers')}catch(e){}}
+  setInterval(checkShared,180000);
 
   function rid(){var c='abcdefghijklmnopqrstuvwxyz0123456789',s='';for(var i=0;i<20;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
   function clean(o){return JSON.parse(JSON.stringify(o))}
@@ -109,11 +128,20 @@
   function col(n){return{
     onSnapshot:function(f){(subs[n]=subs[n]||[]).push(f);emitSoon(n);return function(){subs[n]=subs[n].filter(function(x){return x!==f})}},
     doc:function(id){id=id||rid();return{id:id,
-      set:async function(d){ro();data[n]=data[n]||{};var old=data[n][id];d=clean(d);if(n==='customers')d=minePart(id,stampCons(id,d,old),old);
+      set:async function(d){ro();data[n]=data[n]||{};var old=data[n][id];d=clean(d);
+        if(SHR[n]&&!old)showMine();
+        if(n==='customers'&&old&&hid(n,id)){var fk=n+'/'+id,base={name:old.name}; /* the profile I already have, or a teammate's, is switched off on screen: add to mine, never write over either */
+          d=minePart(id,stampCons(id,d,base),base);
+          if(theirs[fk]){beside(id);old=undefined;delete d.shareWith}
+          else{old=clean(old);d=addTo(old,d);d.shareWith=old.shareWith||[]}
+          showMine()}
+        else if(n==='customers')d=minePart(id,stampCons(id,d,old),old);
         if(SHR[n]){if(old&&old.shareWith&&!('shareWith' in d))d.shareWith=old.shareWith;if(!old&&!(d.shareWith&&d.shareWith.length)){var a=autoShare(n,id,d);if(a.length)d.shareWith=a}}
         data[n][id]=d;queue(n,id,data[n][id]);emitSoon(n);if(n==='custpick')emitSoon('customers')},
-      update:async function(u){ro();data[n]=data[n]||{};if(!data[n][id])throw{code:'not_found'};var x=data[n][id],ov=n==='customers'&&overlay[id],raw=x;if(ov)x=withMates(id,raw);u=clean(u);Object.keys(u).forEach(function(k){if(u[k]&&u[k].__delete__)delete x[k];else x[k]=u[k]});if(n==='customers')stampCons(id,x,raw);if(ov)data[n][id]=x=minePart(id,x,raw);queue(n,id,x);emitSoon(n)},
-      delete:async function(){ro();if(SHR[n]&&foreign[n+'/'+id]&&data[n]&&data[n][id]){var x=data[n][id];x.shareWith=(x.shareWith||[]).filter(function(u){return u!==uid});delete data[n][id];queue(n,id,x);emitSoon(n);return}
+      update:async function(u){ro();data[n]=data[n]||{};if(!data[n][id])throw{code:'not_found'};
+        if(n==='customers'&&hid(n,id)){var b={name:data[n][id].name},y=withMates(id,b);y=clean(y);u=clean(u);Object.keys(u).forEach(function(k){if(u[k]&&u[k].__delete__)delete y[k];else y[k]=u[k]});return this.set(y)}
+        var x=data[n][id],ov=n==='customers'&&ovl(id),raw=x;if(ov)x=withMates(id,raw);u=clean(u);Object.keys(u).forEach(function(k){if(u[k]&&u[k].__delete__)delete x[k];else x[k]=u[k]});if(n==='customers')stampCons(id,x,raw);if(ov)data[n][id]=x=minePart(id,x,raw);queue(n,id,x);emitSoon(n)},
+      delete:async function(){ro();if(SHR[n]&&hid(n,id))return;if(SHR[n]&&foreign[n+'/'+id]&&data[n]&&data[n][id]){var x=data[n][id];x.shareWith=(x.shareWith||[]).filter(function(u){return u!==uid});delete data[n][id];queue(n,id,x);emitSoon(n);return}
         if(data[n])delete data[n][id];queue(n,id,null);emitSoon(n)}}}}}
   var db={collection:col};
   var downloads={save:async function(o){var b=new Blob([o.data],{type:o.mimeType||'text/plain'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=o.filename||'download.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)}};
@@ -268,9 +296,19 @@
     if(/Safari\//.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua))return showSteps('Add to your Dock','<p style="margin:6px 0 0">In Safari’s menu bar choose <b>File → Add to Dock…</b>, then click <b>Add</b>.</p>');
     showSteps('Install the app','<p style="margin:6px 0 0">Click the install icon <b>⊕</b> at the right end of the address bar, or open the browser menu <b>⋮</b> and choose <b>Install SiteLine</b> (in Edge: <b>Apps → Install this site as an app</b>).</p><p style="margin:10px 0 0;color:#555;font-size:13.5px">If you don’t see it yet, reload the page once and try again.</p>')}
   window.__cloud={myId:function(){return uid},dashId:function(){return view||uid},fromMate:function(c,id){return !!theirs[c+'/'+id]},ownerOf:function(c,id){return theirs[c+'/'+id]||view||uid},nameOf:nameOf,conId:conId,
-    mateField:function(id,k){return mateField(id,k,data.customers&&data.customers[id])},mateNotes:function(id){return (overlay[id]||[]).map(function(o){return{name:nameOf(o.owner),notes:[o.data.notes,o.data.otherContacts].map(tv).filter(Boolean).join('\n\n')}}).filter(function(x){return x.notes})},mates:async function(){await ready;if(!window.__mates){try{window.__mates=await teammates()}catch(e){window.__mates=[]}}return window.__mates},
+    mateField:function(id,k){return effHide[uid]?null:mateField(id,k,data.customers&&data.customers[id])},mateNotes:function(id){return (ovl(id)||[]).map(function(o){return{name:nameOf(o.owner),notes:[o.data.notes,o.data.otherContacts].map(tv).filter(Boolean).join('\n\n')}}).filter(function(x){return x.notes})},mates:async function(){await ready;if(!window.__mates){try{window.__mates=await teammates()}catch(e){window.__mates=[]}}return window.__mates},
     shareInfo:function(id,c){var o=foreign[(c||'stops')+'/'+id];if(!o)return {by:'',owner:''};var m=(window.__mates||[]).find(function(p){return p.id===o});return {by:m?(m.name||m.email):'a teammate',owner:o}},
-    getDefaultShare:function(){var d=data.settings&&data.settings.share&&data.settings.share.defaultWith;return Array.isArray(d)?d.slice():[]},
+    getDefaultShare:function(){var d=data.settings&&data.settings.share&&data.settings.share.defaultWith,no=stopped();return Array.isArray(d)?d.filter(function(x){return no.indexOf(x)<0}):[]},
+    /* the "Showing" filter; null when nobody shares with me or I'm looking at someone else's dashboard */
+    showing:function(){if(view||!uid)return null;var s=sharers();return s.length?[uid].concat(s).map(function(x){return{id:x,me:x===uid,name:nameOf(x),on:!effHide[x]}}):null},
+    setShowing:function(id,on){var h=hideList().filter(function(x){return x!==id});if(!on)h.push(id);setHide(h)},
+    sharedNow:function(id){var c=0,a={};Object.keys(data.customers||{}).forEach(function(i){if(!theirs['customers/'+i]&&(data.customers[i].shareWith||[]).indexOf(id)>=0)c++});Object.keys(data.stops||{}).forEach(function(i){var x=data.stops[i];if(!theirs['stops/'+i]&&(x.shareWith||[]).indexOf(id)>=0)a[tv(x.address).toLowerCase()||i]=1});return{sites:Object.keys(a).length,customers:c}},
+    beside:beside,
+    allowShare:function(id){var l=stopped();if(view||l.indexOf(id)<0)return;data.settings.sharestop={ids:l.filter(function(x){return x!==id})};queue('settings','sharestop',data.settings.sharestop)},
+    stopSharing:async function(id){ro();for(var i=0;i<40&&Object.keys(pending).length;i++)await new Promise(function(r){setTimeout(r,250)});
+      await rest('POST','',{who:id},null,'rpc/stop_sharing');
+      SHRK.forEach(function(n){Object.keys(data[n]||{}).forEach(function(i){var x=data[n][i];if(!theirs[n+'/'+i]&&x.shareWith)x.shareWith=x.shareWith.filter(function(u){return u!==id})})});
+      data.settings=data.settings||{};var sh=data.settings.share;if(sh&&sh.defaultWith)sh.defaultWith=sh.defaultWith.filter(function(u){return u!==id});data.settings.sharestop={ids:stopped().filter(function(u){return u!==id}).concat([id])};emit('stops');emit('customers')},
     setDefaultShare:function(a){if(view&&view!==uid)return;data.settings=data.settings||{};data.settings.share={defaultWith:a};queue('settings','share',data.settings.share)},
     teamStatus:function(){return{ok:sharedOK,err:sharedErr}},setName:async function(n){if(!uid)return;try{await rest('PATCH','?id=eq.'+uid,{name:n},{'Prefer':'return=minimal'},'profiles')}catch(e){}},myEmail:function(){return (sess&&sess.user&&sess.user.email)||''},exportData:function(){var mine=view&&view!==uid;if(!mine){data.settings=data.settings||{};data.settings.backup={lastExport:new Date().toISOString()};queue('settings','backup',data.settings.backup);setTimeout(checkBackup,0)}downloads.save({filename:'siteline-data-'+(function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(new Date())+'.json',data:JSON.stringify(data,null,1),mimeType:'application/json'})},
     importData:function(file){if(view&&view!==uid){alert('Switch back to “My dashboard” to import.');return}var fr=new FileReader();fr.onload=async function(){var d;try{d=JSON.parse(fr.result);if(!d||typeof d!=='object'||!d.stops)throw 0}catch(e){alert('That file doesn’t look like a tracker export.');return}

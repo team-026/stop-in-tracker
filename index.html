@@ -38,7 +38,7 @@
 
   /* ---------- in-memory copy + write queue ---------- */
   var data={},subs={},uid=null,view=null,profiles=[],isMgr=false,ready=null,readyRes;ready=new Promise(function(r){readyRes=r});
-  function emit(n){var docs=Object.keys(data[n]||{}).map(function(id){var d=n==='customers'?withMates(id,data[n][id]):data[n][id];return{id:id,data:function(){return JSON.parse(JSON.stringify(d))}}});(subs[n]||[]).forEach(function(f){try{f({docs:docs})}catch(e){console.error(e)}})}
+  function emit(n){var docs=Object.keys(data[n]||{}).filter(function(id){return !SHR[n]||!hid(n,id)||(n==='customers'&&ovl(id))}).map(function(id){var d=n==='customers'?withMates(id,hid(n,id)?{name:data[n][id].name}:data[n][id]):data[n][id];return{id:id,data:function(){return JSON.parse(JSON.stringify(d))}}});(subs[n]||[]).forEach(function(f){try{f({docs:docs})}catch(e){console.error(e)}})}
   function emitSoon(n){setTimeout(function(){emit(n)},0)}
   var PREFIX={stops:1,deals:1,tasks:1,followups:1,mappins:1};
   /* Team list is shared by everyone (table team_shared). Falls back to per-rep rows until that table exists. */
@@ -50,13 +50,27 @@
   async function loadAll(){var who=view||uid,out={},from=0,size=1000;for(;;){var r=await rest('GET','?select=owner,coll,id,data&order=coll,id'+(who==='all'?'':'&owner=eq.'+who),null,{'Range':from+'-'+(from+size-1)});var rows=await r.json();rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(who!=='all')c[x.id]=x.data;else if(PREFIX[x.coll]){var d=Object.assign({},x.data);var pn=profName(x.owner);if(x.coll==='stops'&&pn)d.tags=['👤 '+pn].concat(Array.isArray(d.tags)?d.tags:[]);c[x.owner.slice(0,8)+'_'+x.id]=d}else if(!c[x.id])c[x.id]=x.data});if(rows.length<size)break;from+=size}await mergeShared(out,who);await loadForeign(out,who);return out}
   /* job sites other reps shared with me (their rows, data.shareWith lists my id) */
   var foreign={},theirs={}; /* foreign = I'm the one signed in and may edit; theirs = same list, also filled when a manager looks at a rep's dashboard */
-  var SHR={stops:1,customers:1};
+  var SHR={stops:1,customers:1},SHRK=['stops','customers'];
   /* follow-up schedules stay personal: on someone else's shared site/customer I keep my own (saved as my 'sharefollow' rows), and theirs is left untouched */
   var FOLLOWF=['nextFollow','followEvery','followStart','followAuto','followTitle','followType','followCat','followContact','followNote'],origF={};
   function pickF(d){var o={};FOLLOWF.forEach(function(f){if(d&&d[f]!==undefined&&d[f]!=='')o[f]=d[f]});return o}
-  async function loadForeign(out,who){foreign={};theirs={};overlay={};if(!who||who==='all')return;var me=who===uid;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+who+'&data->shareWith=cs.'+encodeURIComponent('["'+who+'"]'))).json();
-      rows.forEach(function(x){var c=(out[x.coll]=out[x.coll]||{});if(c[x.id]){if(x.coll==='customers'){var o=x.data||{};FOLLOWF.forEach(function(f){delete o[f]});(overlay[x.id]=overlay[x.id]||[]).push({owner:x.owner,data:o})}return}var fk=x.coll+'/'+x.id,d=x.data||{},ov=out.sharefollow&&out.sharefollow[x.coll+'~'+x.id];if(ov&&ov.followAuto)ov=null; /* set by the old every-2-weeks default, not by the rep */
-        origF[fk]=pickF(d);FOLLOWF.forEach(function(f){delete d[f]});if(ov)Object.assign(d,pickF(ov));c[x.id]=d;theirs[fk]=x.owner;if(me)foreign[fk]=x.owner})}catch(e){console.warn('shared items:',e&&e.message)}}
+  async function loadForeign(out,who){foreign={};theirs={};overlay={};seen={};effHide={};if(!who||who==='all')return;var me=who===uid;try{var rows=await (await rest('GET','?select=owner,coll,id,data&coll=in.(stops,customers)&owner=neq.'+who+'&data->shareWith=cs.'+encodeURIComponent('["'+who+'"]'))).json();
+      rows.forEach(function(x){seen[x.owner+x.coll+x.id]=1;var c=(out[x.coll]=out[x.coll]||{});if(c[x.id]){if(x.coll==='customers'){var o=x.data||{};FOLLOWF.forEach(function(f){delete o[f]});(overlay[x.id]=overlay[x.id]||[]).push({owner:x.owner,data:o})}return}var fk=x.coll+'/'+x.id,d=x.data||{},ov=out.sharefollow&&out.sharefollow[x.coll+'~'+x.id];if(ov&&ov.followAuto)ov=null; /* set by the old every-2-weeks default, not by the rep */
+        origF[fk]=pickF(d);FOLLOWF.forEach(function(f){delete d[f]});if(ov)Object.assign(d,pickF(ov));c[x.id]=d;theirs[fk]=x.owner;if(me)foreign[fk]=x.owner});if(me)calcShow()}catch(e){console.warn('shared items:',e&&e.message)}}
+  /* whose shared sites and customers are on screen: a per-device filter, nothing is changed in the database. hide[] lists the people switched off (my own id = my own data) */
+  var effHide={},seen={};
+  function showKey(){return 'stopInTracker.hide.'+uid}
+  function hideList(){try{return JSON.parse(localStorage.getItem(showKey())||'[]')}catch(e){return[]}}
+  function sharers(){var o={};Object.keys(theirs).forEach(function(k){o[theirs[k]]=1});Object.keys(overlay).forEach(function(k){overlay[k].forEach(function(x){o[x.owner]=1})});return Object.keys(o)}
+  function calcShow(){var h=hideList(),all=[uid].concat(sharers()),off=all.filter(function(x){return h.indexOf(x)>=0});effHide={};if(off.length<all.length)off.forEach(function(x){effHide[x]=1})} /* never hide everyone, e.g. after the only person picked stopped sharing */
+  function hid(n,id){return !!effHide[theirs[n+'/'+id]||uid]}
+  function ovl(id){var l=(overlay[id]||[]).filter(function(o){return !effHide[o.owner]});return l.length?l:null}
+  function setHide(l){try{localStorage.setItem(showKey(),JSON.stringify(l))}catch(e){}calcShow();emitSoon('stops');emitSoon('customers')}
+  function showMine(){if(effHide[uid])setHide(hideList().filter(function(x){return x!==uid}))} /* something new of mine is never saved out of sight */
+  function addTo(old,d){var o=clean(old);Object.keys(d).forEach(function(k){var v=d[k];if(Array.isArray(v)&&Array.isArray(o[k])){var has={};o[k].forEach(function(y){has[JSON.stringify(y)]=1});o[k]=o[k].concat(v.filter(function(y){return !has[JSON.stringify(y)]}))}else if(tv(v))o[k]=v});return o}
+  /* a teammate's shared profile, before I save my own for the same company: keep the two side by side instead of writing into theirs */
+  function beside(id){var fk='customers/'+id;if(!theirs[fk]||!data.customers||!data.customers[id])return;(overlay[id]=overlay[id]||[]).unshift({owner:theirs[fk],data:data.customers[id]});delete theirs[fk];delete foreign[fk];delete data.customers[id]}
+  function stopped(){var x=data.settings&&data.settings.sharestop;return (x&&Array.isArray(x.ids))?x.ids:[]}
   /* the same customer kept by two reps: one profile on screen, two records in the database. overlay[id] = teammates' copies.
      withMates() adds their logged touch points and contacts, and fills account details this rep left blank; minePart() takes it all off again before saving.
      custpick/<id> holds this rep's own choices: {f:{field: owner whose value I use}, no:{field: their value I turned down}, on:{contact: 1} teammates' contacts in my list} */
@@ -68,15 +82,15 @@
   function nameOf(id){if(id===uid&&view)return profName(id)||(sess&&sess.user&&sess.user.email)||'';if(id===uid){var me=data.settings&&data.settings.me;return (me&&me.name)||(sess&&sess.user&&sess.user.email)||''}return profName(id)||(function(m){return m?(m.name||m.email):''})((window.__mates||[]).find(function(x){return x.id===id}))||'a teammate'}
   function picks(id){return (data.custpick&&data.custpick[id])||{}}
   /* what a teammate has for this field, and whether it is the value on screen: 'fill' (mine is blank), 'use' (I picked theirs), 'ask' (both filled in, different, not answered) */
-  function mateField(id,k,raw){var l=overlay[id];if(!l||!raw)return null;var P=picks(id),f=(P.f||{})[k],m=l.find(function(o){return tv(o.data[k])&&(!f||o.owner===f)});if(!m)return null;
-    var v=tv(m.data[k]),mine=tv(raw[k]);return{owner:m.owner,name:nameOf(m.owner),value:v,mine:mine,state:f?'use':(P.no||{})[k]===v||mine.toLowerCase()===v.toLowerCase()?'':mine?'ask':'fill'}}
-  function withMates(id,raw){var l=overlay[id];if(!l||!raw)return raw;var d=clean(raw),own={};(raw.contacts||[]).forEach(function(c){own[conKey(c)]=1});
+  function mateField(id,k,raw){var l=ovl(id);if(!l||!raw)return null;var P=picks(id),f=(P.f||{})[k],m=l.find(function(o){return tv(o.data[k])&&(!f||o.owner===f)});if(!m)return null;
+    var v=tv(m.data[k]),mine=tv(raw[k]);return{owner:m.owner,name:nameOf(m.owner),value:v,mine:mine,state:f?'use':(P.no||{})[k]===v||mine.toLowerCase()===v.toLowerCase()||(mine&&k==='rep')?'':mine?'ask':'fill'}} /* each rep may well be the account rep on their own copy: that is no clash, mine stays */
+  function withMates(id,raw){var l=ovl(id);if(!l||!raw)return raw;var d=clean(raw),own={};(raw.contacts||[]).forEach(function(c){own[conKey(c)]=1});
     FILL.forEach(function(k){var x=mateField(id,k,raw);if(x&&(x.state==='fill'||x.state==='use'))d[k]=x.value});
     l.forEach(function(o){var m=clean(o.data);
       if((m.touches||[]).length)d.touches=(d.touches||[]).concat(m.touches.map(function(t){t._mate=o.owner;return t}));
       var add=(m.contacts||[]).filter(function(c){return !own[conKey(c)]}).map(function(c){c._mate=o.owner;c.byId=c.byId||o.owner;return c});if(add.length)d.contacts=(d.contacts||[]).concat(add)});
     return d}
-  function minePart(id,d,raw){var l=overlay[id];if(!l||!d)return d;raw=raw||{};
+  function minePart(id,d,raw){var l=ovl(id);if(!l||!d)return d;raw=raw||{};
     var shown=withMates(id,raw),P=clean(picks(id)),ch=false;
     FILL.forEach(function(k){var x=mateField(id,k,raw);if(!x||(x.state!=='fill'&&x.state!=='use'))return;
       if(!(k in d)||tv(d[k])===tv(shown[k])){if(k in raw)d[k]=raw[k];else delete d[k]}
@@ -98,13 +112,14 @@
     if(n==='stops'){if(k)Object.keys(data.stops||{}).forEach(function(i){var y=data.stops[i];if(String(y.address||'').trim().toLowerCase()===k)add('stops',i,y)});
       var cid=ck(d.company);if(cid&&data.customers&&data.customers[cid])add('customers',cid,data.customers[cid])}
     else{Object.keys(data.stops||{}).forEach(function(i){var y=data.stops[i];if(ck(y.company)===id)add('stops',i,y)})}
-    delete set[me];return Object.keys(set)}
+    delete set[me];var no=stopped();return Object.keys(set).filter(function(x){return no.indexOf(x)<0})}
   var pending={},flushing=false;
   function queue(n,id,doc){pending[n+'\u0000'+id]={n:n,id:id,doc:doc};flush()}
   async function flush(){if(flushing)return;flushing=true;try{while(Object.keys(pending).length){var k=Object.keys(pending)[0],p=pending[k];
-        try{var fk=p.n+'/'+p.id;if(SHR[p.n]&&foreign[fk]){var send=clean(p.doc);FOLLOWF.forEach(function(f){delete send[f]});Object.assign(send,origF[fk]||{});
+        try{var fk=p.n+'/'+p.id;if(SHR[p.n]&&foreign[fk]&&!(p.doc.shareWith||[]).includes(uid)){await rest('POST','',{rec_owner:foreign[fk],rec_coll:p.n,rec_id:p.id},null,'rpc/leave_shared');delete foreign[fk]}
+            else if(SHR[p.n]&&foreign[fk]){var send=clean(p.doc);FOLLOWF.forEach(function(f){delete send[f]});Object.assign(send,origF[fk]||{});
               await rest('PATCH','?owner=eq.'+foreign[fk]+'&coll=eq.'+p.n+'&id=eq.'+encodeURIComponent(p.id),{data:send,updated_at:new Date().toISOString()},{'Prefer':'return=minimal'});
-              var mf=pickF(p.doc),sk=p.n+'~'+p.id;data.sharefollow=data.sharefollow||{};if(JSON.stringify(mf)!==JSON.stringify(data.sharefollow[sk]||{})){data.sharefollow[sk]=mf;queue('sharefollow',sk,mf)}if(!(p.doc.shareWith||[]).includes(uid))delete foreign[fk]}
+              var mf=pickF(p.doc),sk=p.n+'~'+p.id;data.sharefollow=data.sharefollow||{};if(JSON.stringify(mf)!==JSON.stringify(data.sharefollow[sk]||{})){data.sharefollow[sk]=mf;queue('sharefollow',sk,mf)}}
             else if(SHARED[p.n]&&sharedOK){if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id),null,null,'team_shared');
               else await rest('POST','?on_conflict=coll,id',[{coll:p.n,id:p.id,data:p.doc,updated_by:uid,updated_at:new Date().toISOString()}],{'Prefer':'resolution=merge-duplicates,return=minimal'},'team_shared')}
             else if(p.doc===null)await rest('DELETE','?coll=eq.'+encodeURIComponent(p.n)+'&id=eq.'+encodeURIComponent(p.id));
@@ -114,10 +129,14 @@
     finally{flushing=false}}
   window.addEventListener('online',flush);
   window.addEventListener('beforeunload',function(e){if(Object.keys(pending).length){e.preventDefault();e.returnValue=''}});
-  async function bulkSave(obj){var rows=[];Object.keys(obj).forEach(function(n){Object.keys(obj[n]||{}).forEach(function(id){rows.push({owner:uid,coll:n,id:id,data:obj[n][id],updated_at:new Date().toISOString()})})});
+  async function bulkSave(obj){var rows=[];Object.keys(obj).forEach(function(n){Object.keys(obj[n]||{}).forEach(function(id){if(n==='settings'&&id==='sharestop')return;rows.push({owner:uid,coll:n,id:id,data:obj[n][id],updated_at:new Date().toISOString()})})});
     for(var i=0;i<rows.length;i+=200)await rest('POST','?on_conflict=owner,coll,id',rows.slice(i,i+200),{'Prefer':'resolution=merge-duplicates,return=minimal'});return rows.length}
   /* pick up changes made on another device when this tab comes back */
   var lastLoad=0;document.addEventListener('visibilitychange',async function(){if(document.visibilityState!=='visible'||!uid||Date.now()-lastLoad<60000||Object.keys(pending).length)return;try{var d=await loadAll();lastLoad=Date.now();var names={};Object.keys(data).concat(Object.keys(d)).forEach(function(n){names[n]=1});data=d;Object.keys(names).forEach(emit);pullTags()}catch(e){}});
+  /* a screen left open: every 3 minutes check whether something was taken back or newly shared, and reload only then */
+  async function checkShared(){if(!uid||view||document.visibilityState!=='visible'||Object.keys(pending).length)return;try{var now={},rows=await (await rest('GET','?select=owner,coll,id&coll=in.(stops,customers)&owner=neq.'+uid+'&data->shareWith=cs.'+encodeURIComponent('["'+uid+'"]'))).json();rows.forEach(function(x){now[x.owner+x.coll+x.id]=1});
+      if(Object.keys(now).sort().join()===Object.keys(seen).sort().join())return;var d=await loadAll();if(view||Object.keys(pending).length)return;lastLoad=Date.now();data=d;emit('stops');emit('customers')}catch(e){}}
+  setInterval(checkShared,180000);
 
   function rid(){var c='abcdefghijklmnopqrstuvwxyz0123456789',s='';for(var i=0;i<20;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
   function clean(o){return JSON.parse(JSON.stringify(o))}
@@ -126,11 +145,20 @@
   function col(n){return{
     onSnapshot:function(f){(subs[n]=subs[n]||[]).push(f);emitSoon(n);return function(){subs[n]=subs[n].filter(function(x){return x!==f})}},
     doc:function(id){id=id||rid();return{id:id,
-      set:async function(d){ro();data[n]=data[n]||{};var old=data[n][id];d=clean(d);if(n==='customers')d=minePart(id,stampCons(id,d,old),old);
+      set:async function(d){ro();data[n]=data[n]||{};var old=data[n][id];d=clean(d);
+        if(SHR[n]&&!old)showMine();
+        if(n==='customers'&&old&&hid(n,id)){var fk=n+'/'+id,base={name:old.name}; /* the profile I already have, or a teammate's, is switched off on screen: add to mine, never write over either */
+          d=minePart(id,stampCons(id,d,base),base);
+          if(theirs[fk]){beside(id);old=undefined;delete d.shareWith}
+          else{old=clean(old);d=addTo(old,d);d.shareWith=old.shareWith||[]}
+          showMine()}
+        else if(n==='customers')d=minePart(id,stampCons(id,d,old),old);
         if(SHR[n]){if(old&&old.shareWith&&!('shareWith' in d))d.shareWith=old.shareWith;if(!old&&!(d.shareWith&&d.shareWith.length)){var a=autoShare(n,id,d);if(a.length)d.shareWith=a}}
         data[n][id]=d;queue(n,id,data[n][id]);emitSoon(n);if(n==='custpick')emitSoon('customers')},
-      update:async function(u){ro();data[n]=data[n]||{};if(!data[n][id])throw{code:'not_found'};var x=data[n][id],ov=n==='customers'&&overlay[id],raw=x;if(ov)x=withMates(id,raw);u=clean(u);Object.keys(u).forEach(function(k){if(u[k]&&u[k].__delete__)delete x[k];else x[k]=u[k]});if(n==='customers')stampCons(id,x,raw);if(ov)data[n][id]=x=minePart(id,x,raw);queue(n,id,x);emitSoon(n)},
-      delete:async function(){ro();if(SHR[n]&&foreign[n+'/'+id]&&data[n]&&data[n][id]){var x=data[n][id];x.shareWith=(x.shareWith||[]).filter(function(u){return u!==uid});delete data[n][id];queue(n,id,x);emitSoon(n);return}
+      update:async function(u){ro();data[n]=data[n]||{};if(!data[n][id])throw{code:'not_found'};
+        if(n==='customers'&&hid(n,id)){var b={name:data[n][id].name},y=withMates(id,b);y=clean(y);u=clean(u);Object.keys(u).forEach(function(k){if(u[k]&&u[k].__delete__)delete y[k];else y[k]=u[k]});return this.set(y)}
+        var x=data[n][id],ov=n==='customers'&&ovl(id),raw=x;if(ov)x=withMates(id,raw);u=clean(u);Object.keys(u).forEach(function(k){if(u[k]&&u[k].__delete__)delete x[k];else x[k]=u[k]});if(n==='customers')stampCons(id,x,raw);if(ov)data[n][id]=x=minePart(id,x,raw);queue(n,id,x);emitSoon(n)},
+      delete:async function(){ro();if(SHR[n]&&hid(n,id))return;if(SHR[n]&&foreign[n+'/'+id]&&data[n]&&data[n][id]){var x=data[n][id];x.shareWith=(x.shareWith||[]).filter(function(u){return u!==uid});delete data[n][id];queue(n,id,x);emitSoon(n);return}
         if(data[n])delete data[n][id];queue(n,id,null);emitSoon(n)}}}}}
   var db={collection:col};
   var downloads={save:async function(o){var b=new Blob([o.data],{type:o.mimeType||'text/plain'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=o.filename||'download.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)}};
@@ -285,9 +313,19 @@
     if(/Safari\//.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua))return showSteps('Add to your Dock','<p style="margin:6px 0 0">In Safari’s menu bar choose <b>File → Add to Dock…</b>, then click <b>Add</b>.</p>');
     showSteps('Install the app','<p style="margin:6px 0 0">Click the install icon <b>⊕</b> at the right end of the address bar, or open the browser menu <b>⋮</b> and choose <b>Install SiteLine</b> (in Edge: <b>Apps → Install this site as an app</b>).</p><p style="margin:10px 0 0;color:#555;font-size:13.5px">If you don’t see it yet, reload the page once and try again.</p>')}
   window.__cloud={myId:function(){return uid},dashId:function(){return view||uid},fromMate:function(c,id){return !!theirs[c+'/'+id]},ownerOf:function(c,id){return theirs[c+'/'+id]||view||uid},nameOf:nameOf,conId:conId,
-    mateField:function(id,k){return mateField(id,k,data.customers&&data.customers[id])},mateNotes:function(id){return (overlay[id]||[]).map(function(o){return{name:nameOf(o.owner),notes:[o.data.notes,o.data.otherContacts].map(tv).filter(Boolean).join('\n\n')}}).filter(function(x){return x.notes})},mates:async function(){await ready;if(!window.__mates){try{window.__mates=await teammates()}catch(e){window.__mates=[]}}return window.__mates},
+    mateField:function(id,k){return effHide[uid]?null:mateField(id,k,data.customers&&data.customers[id])},mateNotes:function(id){return (ovl(id)||[]).map(function(o){return{name:nameOf(o.owner),notes:[o.data.notes,o.data.otherContacts].map(tv).filter(Boolean).join('\n\n')}}).filter(function(x){return x.notes})},mates:async function(){await ready;if(!window.__mates){try{window.__mates=await teammates()}catch(e){window.__mates=[]}}return window.__mates},
     shareInfo:function(id,c){var o=foreign[(c||'stops')+'/'+id];if(!o)return {by:'',owner:''};var m=(window.__mates||[]).find(function(p){return p.id===o});return {by:m?(m.name||m.email):'a teammate',owner:o}},
-    getDefaultShare:function(){var d=data.settings&&data.settings.share&&data.settings.share.defaultWith;return Array.isArray(d)?d.slice():[]},
+    getDefaultShare:function(){var d=data.settings&&data.settings.share&&data.settings.share.defaultWith,no=stopped();return Array.isArray(d)?d.filter(function(x){return no.indexOf(x)<0}):[]},
+    /* the "Showing" filter; null when nobody shares with me or I'm looking at someone else's dashboard */
+    showing:function(){if(view||!uid)return null;var s=sharers();return s.length?[uid].concat(s).map(function(x){return{id:x,me:x===uid,name:nameOf(x),on:!effHide[x]}}):null},
+    setShowing:function(id,on){var h=hideList().filter(function(x){return x!==id});if(!on)h.push(id);setHide(h)},
+    sharedNow:function(id){var c=0,a={};Object.keys(data.customers||{}).forEach(function(i){if(!theirs['customers/'+i]&&(data.customers[i].shareWith||[]).indexOf(id)>=0)c++});Object.keys(data.stops||{}).forEach(function(i){var x=data.stops[i];if(!theirs['stops/'+i]&&(x.shareWith||[]).indexOf(id)>=0)a[tv(x.address).toLowerCase()||i]=1});return{sites:Object.keys(a).length,customers:c}},
+    beside:beside,
+    allowShare:function(id){var l=stopped();if(view||l.indexOf(id)<0)return;data.settings.sharestop={ids:l.filter(function(x){return x!==id})};queue('settings','sharestop',data.settings.sharestop)},
+    stopSharing:async function(id){ro();for(var i=0;i<40&&Object.keys(pending).length;i++)await new Promise(function(r){setTimeout(r,250)});
+      await rest('POST','',{who:id},null,'rpc/stop_sharing');
+      SHRK.forEach(function(n){Object.keys(data[n]||{}).forEach(function(i){var x=data[n][i];if(!theirs[n+'/'+i]&&x.shareWith)x.shareWith=x.shareWith.filter(function(u){return u!==id})})});
+      data.settings=data.settings||{};var sh=data.settings.share;if(sh&&sh.defaultWith)sh.defaultWith=sh.defaultWith.filter(function(u){return u!==id});data.settings.sharestop={ids:stopped().filter(function(u){return u!==id}).concat([id])};emit('stops');emit('customers')},
     setDefaultShare:function(a){if(view&&view!==uid)return;data.settings=data.settings||{};data.settings.share={defaultWith:a};queue('settings','share',data.settings.share)},
     teamStatus:function(){return{ok:sharedOK,err:sharedErr}},setName:async function(n){if(!uid)return;try{await rest('PATCH','?id=eq.'+uid,{name:n},{'Prefer':'return=minimal'},'profiles')}catch(e){}},myEmail:function(){return (sess&&sess.user&&sess.user.email)||''},exportData:function(){var mine=view&&view!==uid;if(!mine){data.settings=data.settings||{};data.settings.backup={lastExport:new Date().toISOString()};queue('settings','backup',data.settings.backup);setTimeout(checkBackup,0)}downloads.save({filename:'siteline-data-'+(function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(new Date())+'.json',data:JSON.stringify(data,null,1),mimeType:'application/json'})},
     importData:function(file){if(view&&view!==uid){alert('Switch back to “My dashboard” to import.');return}var fr=new FileReader();fr.onload=async function(){var d;try{d=JSON.parse(fr.result);if(!d||typeof d!=='object'||!d.stops)throw 0}catch(e){alert('That file doesn’t look like a tracker export.');return}
@@ -2171,6 +2209,8 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 .prof.one .site .thumbs{margin-top:4px}
 .prof.one .csite .ptype{color:var(--ink);font-weight:600}.prof.one .csite [data-tagsite]{margin:0!important}
 .cbar{position:relative;z-index:45;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+#showDD{display:inline-block;margin-top:8px}#showDD[hidden]{display:none}#showDD.on>summary{border-color:var(--accent,#d2483f)}#showDD input{width:18px;height:18px;min-height:0;margin:0}
+.shnow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0;margin-top:12px;font-size:14px}.shnow+.shnow{margin-top:0}
 .mategrp{margin-top:10px}.mategrp>summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0}.mategrp>summary .n{opacity:.6;font-weight:500}
 .matef{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12.5px;margin-top:5px;color:var(--muted)}.matef b{color:var(--ink)}
 .mategrp .crow{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 60px}
@@ -2327,7 +2367,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
 <main>
   <div class="mbrand"><span class="slogo" role="img" aria-label="SiteLine. Every site. Every stop. In line."><svg class="slmark" viewBox="2 0 62 62" aria-hidden="true"><g transform="translate(0 -2)"><path d="M10 56H34A8 8 0 0 0 42 48V46" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="10" cy="56" r="6.5" fill="currentColor"/><path class="sla" fill-rule="evenodd" d="M38 48V45C38 39 25 33 25 22A17 17 0 0 1 59 22C59 33 46 39 46 45V48ZM42 15.5A6.5 6.5 0 1 0 42 28.5A6.5 6.5 0 1 0 42 15.5Z"/></g></svg><span class="sltx"><svg class="slword" viewBox="72.6 19 204 40.2" aria-hidden="true"><path fill="currentColor" d="M87.85 58.76Q83.48 58.76 80.13 57.19Q76.78 55.62 74.89 52.71Q73 49.79 73 45.69V44.18H80.02V45.69Q80.02 49.09 82.13 50.79Q84.23 52.49 87.85 52.49Q91.52 52.49 93.33 51.03Q95.14 49.58 95.14 47.31Q95.14 45.74 94.25 44.77Q93.36 43.8 91.66 43.18Q89.96 42.56 87.53 42.02L86.28 41.75Q82.4 40.88 79.62 39.56Q76.83 38.24 75.35 36.08Q73.86 33.92 73.86 30.46Q73.86 27 75.51 24.55Q77.16 22.09 80.16 20.77Q83.15 19.44 87.2 19.44Q91.25 19.44 94.41 20.82Q97.57 22.2 99.38 24.93Q101.19 27.65 101.19 31.76V33.38H94.17V31.76Q94.17 29.6 93.33 28.27Q92.49 26.95 90.93 26.33Q89.36 25.71 87.2 25.71Q83.96 25.71 82.42 26.92Q80.88 28.14 80.88 30.24Q80.88 31.65 81.61 32.62Q82.34 33.59 83.8 34.24Q85.26 34.89 87.53 35.37L88.77 35.64Q92.82 36.51 95.81 37.86Q98.81 39.21 100.49 41.42Q102.16 43.64 102.16 47.09Q102.16 50.55 100.41 53.17Q98.65 55.79 95.44 57.27Q92.22 58.76 87.85 58.76ZM107.13 58V31.22H113.93V58ZM110.53 28.08Q108.69 28.08 107.42 26.9Q106.16 25.71 106.16 23.76Q106.16 21.82 107.42 20.63Q108.69 19.44 110.53 19.44Q112.42 19.44 113.66 20.63Q114.9 21.82 114.9 23.76Q114.9 25.71 113.66 26.9Q112.42 28.08 110.53 28.08ZM131.21 58Q128.57 58 126.92 56.35Q125.27 54.71 125.27 51.95V36.83H118.58V31.22H125.27V22.9H132.08V31.22H139.42V36.83H132.08V50.76Q132.08 52.38 133.59 52.38H138.77V58ZM157.24 58.76Q153.24 58.76 150.19 57.05Q147.14 55.35 145.44 52.25Q143.74 49.14 143.74 44.93V44.28Q143.74 40.07 145.41 36.97Q147.09 33.86 150.11 32.16Q153.14 30.46 157.13 30.46Q161.07 30.46 163.99 32.22Q166.91 33.97 168.53 37.08Q170.15 40.18 170.15 44.28V46.61H150.65Q150.76 49.36 152.7 51.09Q154.65 52.82 157.46 52.82Q160.32 52.82 161.67 51.57Q163.02 50.33 163.72 48.82L169.28 51.74Q168.53 53.14 167.09 54.79Q165.66 56.43 163.29 57.59Q160.91 58.76 157.24 58.76ZM150.71 41.53H163.23Q163.02 39.21 161.37 37.8Q159.72 36.4 157.08 36.4Q154.32 36.4 152.7 37.8Q151.08 39.21 150.71 41.53ZM175.44 58V20.2H182.57V51.52H199.85V58ZM204.38 58V31.22H211.19V58ZM207.78 28.08Q205.95 28.08 204.68 26.9Q203.41 25.71 203.41 23.76Q203.41 21.82 204.68 20.63Q205.95 19.44 207.78 19.44Q209.67 19.44 210.92 20.63Q212.16 21.82 212.16 23.76Q212.16 25.71 210.92 26.9Q209.67 28.08 207.78 28.08ZM218.21 58V31.22H224.9V34.73H225.87Q226.52 33.32 228.3 32.05Q230.09 30.78 233.7 30.78Q236.84 30.78 239.19 32.22Q241.53 33.65 242.83 36.16Q244.13 38.67 244.13 42.02V58H237.32V42.56Q237.32 39.53 235.84 38.02Q234.35 36.51 231.6 36.51Q228.47 36.51 226.74 38.59Q225.01 40.67 225.01 44.39V58ZM263.13 58.76Q259.14 58.76 256.09 57.05Q253.04 55.35 251.33 52.25Q249.63 49.14 249.63 44.93V44.28Q249.63 40.07 251.31 36.97Q252.98 33.86 256.01 32.16Q259.03 30.46 263.03 30.46Q266.97 30.46 269.88 32.22Q272.8 33.97 274.42 37.08Q276.04 40.18 276.04 44.28V46.61H256.55Q256.65 49.36 258.6 51.09Q260.54 52.82 263.35 52.82Q266.21 52.82 267.56 51.57Q268.91 50.33 269.61 48.82L275.18 51.74Q274.42 53.14 272.99 54.79Q271.56 56.43 269.18 57.59Q266.81 58.76 263.13 58.76ZM256.6 41.53H269.13Q268.91 39.21 267.26 37.8Q265.62 36.4 262.97 36.4Q260.22 36.4 258.6 37.8Q256.98 39.21 256.6 41.53Z"/></svg><span class="slslog">Every site. Every stop. In line.</span></span></span><a href="#profile" class="welcome" data-goprof="1"></a></div>
   <div class="top">
-    <div><h1 id="vTitle">Today</h1><div class="sub" id="vSub"></div></div>
+    <div><h1 id="vTitle">Today</h1><div class="sub" id="vSub"></div><details class="cdd" id="showDD" hidden><summary></summary><div class="cddp"><div class="cddh">Show sites and customers from</div><div class="shlist"></div></div></details></div>
     <div class="grow"></div>
     <div class="topbtns"><button type="button" id="newCustBtn" hidden>+ New customer</button>
     <div class="expwrap"><button type="button" id="expBtn" aria-haspopup="true" aria-expanded="false">⬇ Export ▾</button>
@@ -2502,7 +2542,7 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
       <div class="row" style="margin-top:16px"><button class="primary" type="submit">Save my profile</button></div>
     </form>
     <div class="card pad" id="meShare" style="max-width:680px;margin-top:16px" hidden><h2>🤝 Sharing</h2><p class="hint" style="margin-top:-4px">New job sites and customers you add get shared with the teammates ticked here. They can see and edit them, and so can you. You can change who a site is shared with in its site window.</p><div class="shlist" id="meShareList"></div>
-      <div class="row" style="margin-top:12px;gap:8px;align-items:center"><button type="button" id="meShareAll">🤝 Share everything I have now with them</button><span class="hint" id="meShareAllMsg" style="margin:0"></span></div></div>
+      <div class="row" style="margin-top:12px;gap:8px;align-items:center"><button type="button" id="meShareAll">🤝 Share everything I have now with them</button><span class="hint" id="meShareAllMsg" style="margin:0"></span></div><div id="meShareNow"></div></div>
     <div class="card pad" id="meAcct" style="max-width:680px;margin-top:16px" hidden><h2>Account</h2><p class="hint" id="meWho" style="margin-top:-4px"></p>
       <div class="row" style="margin-top:10px"><button type="button" data-acct="abPw">🔑 Change password</button><button type="button" class="danger" data-acct="abOut">Sign out</button></div></div>
   </section>
@@ -3296,12 +3336,18 @@ function match(s,q,r,st,tag,comp){
 function sorted(list){const {k,d}=S.sort;return [...list].sort((a,b)=>{const x=String(a[k]||''),y=String(b[k]||'');if(!x&&y)return 1;if(x&&!y)return -1;return x.localeCompare(y,undefined,{numeric:true})*d})}
 
 /* ---------- render ---------- */
+/* whose sites and customers are on screen; only there once a teammate shares something with this rep */
+function drawShowing(){const box=$('#showDD'),L=window.__cloud?.showing?.()||null;box.hidden=!L;if(!L)return;const on=L.filter(x=>x.on),all=on.length===L.length,nm=x=>x.me?'Mine':x.name;
+  const h=`👥 ${all?'Showing everyone’s':on.length===1&&on[0].me?'Showing only mine':on.length===1?`Showing only ${esc(on[0].name)}’s`:'Showing '+esc(on.map(nm).join(', '))}<span class="car">▾</span>`,sm=box.querySelector('summary');box.classList.toggle('on',!all);if(sm.dataset.h!==h){sm.dataset.h=h;sm.innerHTML=h}
+  const b=L.map(x=>`<label class="shopt"><input type="checkbox" data-showof="${esc(x.id)}" ${x.on?'checked':''} ${x.on&&on.length===1?'disabled':''}> ${esc(nm(x))}</label>`).join(''),l=box.querySelector('.shlist');if(l.dataset.h!==b){l.dataset.h=b;l.innerHTML=b}}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.showof)return;$('#showDD .shlist').dataset.h='';window.__cloud.setShowing(t.dataset.showof,t.checked)});
+document.addEventListener('click',e=>{const d=$('#showDD');if(d.open&&!d.contains(e.target)&&e.target.isConnected)d.open=false});
 function render(){const had=RC;RC=RC||{};try{renderNow()}finally{RC=had}}
 function renderNow(){
   const t=today(),ds=dueSites(),od=ds.filter(x=>x.nx<t).length,dt=ds.filter(x=>x.nx===t).length;
   $('#bToday').hidden=!(od+dt);$('#bToday').textContent=od+dt;$('#bSites').hidden=!S.stops.length;{const nu=S.tasks.filter(x=>x.status!=='done'&&x.due&&days(x.due,t)<=2).length;$('#bTasks').hidden=!nu;$('#bTasks').textContent=nu}$('#bSites').textContent=activeSiteN();$('#bSites').title='Active job sites';{const nc=customers().length;$('#bCusts').hidden=!nc;$('#bCusts').textContent=nc}{const nn=S.notes.filter(x=>x.status!=='done'&&nDueCls(x.due)).length;$('#bNotes').hidden=!nn;$('#bNotes').textContent=nn}
   try{({today:rToday,calendar:rCal,map:rMap,plan:rPlan,sites:rSites,customers:rCust,deals:rDeals,competitors:rComp,reports:rReports,reps:rReps,profile:rProfile,tasks:rTasks,notes:rNotes})[S.view]()}catch(err){console.error(err);toast('Something went wrong showing this page: '+(err&&err.message||err))}
-  renderTray();
+  renderTray();drawShowing();
   if(S.sw&&!$('#siteWin').hidden)swRefresh();
   if(window.__flowR)try{window.__flowR(S.view)}catch(err){console.error(err)}
 }
@@ -3438,7 +3484,8 @@ async function renameCust(c,nn,doc){const old=c.name,ok=c.key,nk=ckey(nn),now=ne
   for(const d of (S.fups||[]).filter(x=>same(x.company)))await S.db.collection('followups').doc(d.id).update({company:nn});
   for(const d of (S.notes||[]).filter(x=>same(x.customer))){const{id,...r}=d;await S.db.collection('notes').doc(id).set({...r,customer:nn})}
   let nd={...doc,name:nn};delete nd.id;
-  if(other){const t=S.custs.find(x=>x.id===nk)||{};nd={...nd,...Object.fromEntries(Object.entries(t).filter(([,v])=>v!==''&&v!=null&&!(Array.isArray(v)&&!v.length))),name:nn};
+  const beside=other&&notMine(other.doc,'customers')&&!notMine(c.doc,'customers');if(beside)window.__cloud.beside(nk);
+  if(other&&!beside){const t=S.custs.find(x=>x.id===nk)||{};nd={...nd,...Object.fromEntries(Object.entries(t).filter(([,v])=>v!==''&&v!=null&&!(Array.isArray(v)&&!v.length))),name:nn};
     nd.contacts=[...(t.contacts||[]),...(doc.contacts||[]).filter(p=>!(t.contacts||[]).some(q=>cacNorm(q.name)===cacNorm(p.name)))];
     nd.touches=[...(t.touches||[]),...(doc.touches||[])];nd.tags=[...new Set([...(t.tags||[]),...(doc.tags||[])])];
     if(t.notes&&doc.notes&&t.notes!==doc.notes)nd.notes=t.notes+'\n\n'+doc.notes;delete nd.id}
@@ -5763,31 +5810,34 @@ $('#tkQ').addEventListener('input',()=>{S.tk.q=$('#tkQ').value;rTasks()});
 /* ---------- share a job site with teammates ---------- */
 const shBy=x=>window.__cloud&&window.__cloud.shareInfo?window.__cloud.shareInfo(x.id).by:'';
 async function swShareDraw(m){const box=$('#swShare');if(!box||!window.__cloud)return;const mates=await window.__cloud.mates();if(!box.isConnected)return;
-  const by=[...new Set(m.map(shBy).filter(Boolean))],owners=m.map(x=>window.__cloud.shareInfo(x.id).owner).filter(Boolean);
+  const by=[...new Set(m.map(shBy).filter(Boolean))],owners=m.map(x=>window.__cloud.shareInfo(x.id).owner).filter(Boolean),own=m.filter(x=>!notMine(x));
   box.innerHTML=`<h4>🤝 Share this site</h4>${by.length?`<div class="swhint" style="margin:0 0 6px">Shared with you by <b>${esc(by.join(', '))}</b>. You can both edit it.</div>`:''}
-    ${mates.length?`<div class="swhint" style="margin:0 0 8px">Teammates you tick see this site on their map and lists, and can edit it too.</div><div class="shlist">${mates.filter(p=>!owners.includes(p.id)).map(p=>{const on=m.every(x=>(x.shareWith||[]).includes(p.id));return `<label class="shopt"><input type="checkbox" data-shareto="${esc(p.id)}" ${on?'checked':''}> ${esc(p.name||p.email)}</label>`}).join('')}</div>`:'<div class="swhint">No teammates have signed in yet. Once they have, they’ll show up here.</div>'}`}
-$('#swBox').addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.shareto||!S.db)return;const id=t.dataset.shareto,on=t.checked,m=swMembers(),now=new Date().toISOString();
+    ${!own.length?'':mates.length?`<div class="swhint" style="margin:0 0 8px">Teammates you tick see this site on their map and lists, and can edit it too.</div><div class="shlist">${mates.filter(p=>!owners.includes(p.id)).map(p=>{const on=own.every(x=>(x.shareWith||[]).includes(p.id));return `<label class="shopt"><input type="checkbox" data-shareto="${esc(p.id)}" ${on?'checked':''}> ${esc(p.name||p.email)}</label>`}).join('')}</div>`:'<div class="swhint">No teammates have signed in yet. Once they have, they’ll show up here.</div>'}`}
+$('#swBox').addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.shareto||!S.db)return;const id=t.dataset.shareto,on=t.checked,m=swMembers().filter(x=>!notMine(x)),now=new Date().toISOString();if(on)window.__cloud.allowShare(id);
   try{for(const x of m){const a=new Set(x.shareWith||[]);if(on)a.add(id);else a.delete(id);await S.db.collection('stops').doc(x.id).update({shareWith:[...a],updatedAt:now})}
     toast(on?'Site shared with '+t.parentNode.textContent.trim():'Stopped sharing with '+t.parentNode.textContent.trim())}catch{toast('Couldn’t save that. Try again.')}});
 async function drawShareDef(){const box=$('#meShare');if(!box)return;box.hidden=!window.__cloud;if(box.hidden)return;const l=$('#meShareList'),mates=await window.__cloud.mates(),cur=window.__cloud.getDefaultShare();
-  l.innerHTML=mates.length?mates.map(p=>`<label class="shopt"><input type="checkbox" data-sharedef="${esc(p.id)}" ${cur.includes(p.id)?'checked':''}> ${esc(p.name||p.email)}</label>`).join(''):'<div class="hint">No teammates have signed in yet.</div>'}
+  l.innerHTML=mates.length?mates.map(p=>`<label class="shopt"><input type="checkbox" data-sharedef="${esc(p.id)}" ${cur.includes(p.id)?'checked':''}> ${esc(p.name||p.email)}</label>`).join(''):'<div class="hint">No teammates have signed in yet.</div>';drawShareNow()}
+function drawShareNow(){const mates=window.__mates||[],n=(k,w)=>`${k} ${w}${k===1?'':'s'}`;$('#meShareNow').innerHTML=mates.map(p=>[p,window.__cloud.sharedNow(p.id)]).filter(([,c])=>c.sites+c.customers).map(([p,c])=>`<div class="shnow"><span><b>${esc(p.name||p.email)}</b> can see ${n(c.sites,'site')} and ${n(c.customers,'customer')} of yours.</span><button type="button" class="small danger" data-stopshare="${esc(p.id)}" data-nm="${esc(p.name||p.email)}">Stop sharing</button></div>`).join('')}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-stopshare]');if(!b||!window.__cloud)return;const nm=b.dataset.nm;if(!b.dataset.armed){b.dataset.armed='1';b.textContent=`Tap again to take it all back from ${nm}`;return}
+  b.disabled=true;b.textContent='Taking it back…';try{await window.__cloud.stopSharing(b.dataset.stopshare);toast(`${nm} can’t see your sites or customers any more`);$('#meShareAllMsg').textContent='';drawShareDef()}catch{b.disabled=false;delete b.dataset.armed;b.textContent='Stop sharing';toast('Couldn’t take it back. Check your connection and try again.')}});
 $('#meShareAll').onclick=async()=>{if(!S.db||!window.__cloud)return;const ids=window.__cloud.getDefaultShare(),msg=$('#meShareAllMsg'),b=$('#meShareAll');if(!ids.length){msg.textContent='Tick at least one teammate above first.';return}
   const mine=S.stops.filter(x=>!window.__cloud.shareInfo(x.id).owner),cs=customers().filter(c=>!window.__cloud.shareInfo(c.key,'customers').owner);
   if(!confirm(`Share all ${mine.length} of your site records and ${cs.length} customers with the ticked teammate${ids.length>1?'s':''}? They’ll be able to see and edit them.`))return;
   b.disabled=true;const now=new Date().toISOString(),add=a=>[...new Set([...(a||[]),...ids])];let n=0;
   try{for(const x of mine){if(ids.every(i=>(x.shareWith||[]).includes(i)))continue;await S.db.collection('stops').doc(x.id).update({shareWith:add(x.shareWith),updatedAt:now});n++}
     for(const c of cs){const old=S.custs.find(d=>d.id===c.key)||{};if(ids.every(i=>(old.shareWith||[]).includes(i)))continue;const doc={...old,name:old.name||c.name,shareWith:add(old.shareWith)};delete doc.id;await S.db.collection('customers').doc(c.key).set(doc);n++}
-    msg.textContent=`✓ Shared ${mine.length} site records and ${cs.length} customers.`;toast('Everything shared')}catch{msg.textContent='Some didn’t save. Tap again to finish.'}b.disabled=false};
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.sharedef||!window.__cloud)return;const a=new Set(window.__cloud.getDefaultShare());if(t.checked)a.add(t.dataset.sharedef);else a.delete(t.dataset.sharedef);window.__cloud.setDefaultShare([...a]);toast('Saved. New sites will be shared automatically.')});
+    msg.textContent=`✓ Shared ${mine.length} site records and ${cs.length} customers.`;toast('Everything shared');drawShareNow()}catch{msg.textContent='Some didn’t save. Tap again to finish.'}b.disabled=false};
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.sharedef||!window.__cloud)return;const a=new Set(window.__cloud.getDefaultShare());if(t.checked){a.add(t.dataset.sharedef);window.__cloud.allowShare(t.dataset.sharedef)}else a.delete(t.dataset.sharedef);window.__cloud.setDefaultShare([...a]);toast('Saved. New sites will be shared automatically.')});
 
 /* ---------- share a customer with teammates ---------- */
 function custShareBox(c){const mates=window.__mates;if(!mates){if(!custShareBox.wait){custShareBox.wait=1;window.__cloud.mates().then(()=>{if(S.view==='customers')render()}).finally(()=>{custShareBox.wait=0})}return ''}
   const sw=c.doc.shareWith||[],by=window.__cloud.shareInfo(c.key,'customers'),owners=[by.owner,...c.sites.map(x=>window.__cloud.shareInfo(x.id).owner)].filter(Boolean),list=mates.filter(p=>!owners.includes(p.id));
-  if(!list.length&&!by.by)return '';
-  return `<div class="cshare"><b>🤝 Share</b>${by.by?` <span class="muted">Shared with you by ${esc(by.by)}</span>`:''}<div class="shlist" style="margin-top:6px">${list.map(p=>`<label class="shopt"><input type="checkbox" data-cshare="${esc(p.id)}" data-ckey="${esc(c.key)}" data-cname="${esc(c.name)}" ${sw.includes(p.id)?'checked':''}> ${esc(p.name||p.email)}</label>`).join('')}</div><div class="muted" style="font-size:12.5px;margin-top:4px">Ticked teammates see this customer and all their sites, and can edit them.</div></div>`}
-document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.cshare||!S.db)return;const pid=t.dataset.cshare,k=t.dataset.ckey,on=t.checked,now=new Date().toISOString(),fix=a=>{const z=new Set(a||[]);if(on)z.add(pid);else z.delete(pid);return [...z]};
+  if(!list.length&&!by.by)return '';if(by.by)list.length=0;
+  return `<div class="cshare"><b>🤝 Share</b>${by.by?` <span class="muted">Shared with you by ${esc(by.by)}</span>`:''}<div class="shlist" style="margin-top:6px">${list.map(p=>`<label class="shopt"><input type="checkbox" data-cshare="${esc(p.id)}" data-ckey="${esc(c.key)}" data-cname="${esc(c.name)}" ${sw.includes(p.id)?'checked':''}> ${esc(p.name||p.email)}</label>`).join('')}</div><div class="muted" style="font-size:12.5px;margin-top:4px" ${list.length?'':'hidden'}>Ticked teammates see this customer and all their sites, and can edit them.</div></div>`}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.cshare||!S.db)return;const pid=t.dataset.cshare,k=t.dataset.ckey,on=t.checked,now=new Date().toISOString(),fix=a=>{const z=new Set(a||[]);if(on)z.add(pid);else z.delete(pid);return [...z]};if(on)window.__cloud.allowShare(pid);
   try{const old=S.custs.find(c=>c.id===k)||{};const doc={...old,name:old.name||t.dataset.cname,shareWith:fix(old.shareWith)};delete doc.id;await S.db.collection('customers').doc(k).set(doc);
-    for(const x of S.stops.filter(x=>ckey(x.company)===k))await S.db.collection('stops').doc(x.id).update({shareWith:fix(x.shareWith),updatedAt:now});
+    for(const x of S.stops.filter(x=>ckey(x.company)===k&&!notMine(x)))await S.db.collection('stops').doc(x.id).update({shareWith:fix(x.shareWith),updatedAt:now});
     const who=t.parentNode.textContent.trim();toast(on?`${doc.name} shared with ${who}`:`Stopped sharing ${doc.name} with ${who}`)}catch{toast('Couldn’t save that. Try again.')}});
 
 /* ---------- export / print reports ---------- */
@@ -6833,7 +6883,7 @@ const BGS=[
   document.addEventListener('change',function(e){if(e.target.id==='abView')setTimeout(adopt,60)});
   setInterval(adopt,2500);adopt();window.__flowR(view());document.documentElement.classList.add('fready');
 })();
-</script><script>window.__BUILD__="20261223223807";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261224001234";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){

@@ -146,3 +146,51 @@ begin
 end $function$;
 drop trigger if exists records_keep_logs on public.records;
 create trigger records_keep_logs before update on public.records for each row execute function public.records_keep_logs();
+
+-- Only the owner decides who sees a record, and once the owner stops sharing with someone, nothing (not even an old open screen) can share it with them again until the owner chooses to.
+create or replace function public.records_share_guard() returns trigger language plpgsql set search_path to '' as $f$
+declare me text := auth.uid()::text; sw jsonb; stopped jsonb;
+begin
+  if new.coll not in ('stops','customers') or jsonb_typeof(new.data) <> 'object' then return new; end if;
+  if tg_op = 'UPDATE' and me is not null and old.owner::text <> me then
+    sw := coalesce(old.data->'shareWith','[]'::jsonb);
+    if not coalesce(new.data->'shareWith','[]'::jsonb) ? me then sw := sw - me; end if;
+    new.data := jsonb_set(new.data,'{shareWith}',sw);
+  end if;
+  sw := new.data->'shareWith';
+  if jsonb_typeof(sw) = 'array' and sw <> '[]'::jsonb then
+    select r.data->'ids' into stopped from public.records r where r.owner = new.owner and r.coll = 'settings' and r.id = 'sharestop';
+    if jsonb_typeof(stopped) = 'array' then
+      new.data := jsonb_set(new.data,'{shareWith}', sw - array(select jsonb_array_elements_text(stopped)));
+    end if;
+  end if;
+  return new;
+end $f$;
+drop trigger if exists records_share_guard on public.records;
+create trigger records_share_guard before insert or update on public.records for each row execute function public.records_share_guard();
+
+-- Take back everything the signed-in rep shared with one teammate, in one step.
+create or replace function public.stop_sharing(who uuid) returns integer language plpgsql security invoker set search_path to '' as $f$
+declare me uuid := auth.uid(); n integer;
+begin
+  if me is null or who is null or who = me then raise exception 'not allowed'; end if;
+  insert into public.records(owner,coll,id,data,updated_at) values (me,'settings','sharestop',jsonb_build_object('ids',jsonb_build_array(who::text)),now())
+    on conflict (owner,coll,id) do update set updated_at = now(),
+      data = jsonb_build_object('ids', (coalesce(public.records.data->'ids','[]'::jsonb) - who::text) || jsonb_build_array(who::text));
+  update public.records set updated_at = now(), data = jsonb_set(data,'{defaultWith}',(data->'defaultWith') - who::text)
+    where owner = me and coll = 'settings' and id = 'share' and jsonb_typeof(data->'defaultWith') = 'array';
+  update public.records set updated_at = now(), data = jsonb_set(data,'{shareWith}',(data->'shareWith') - who::text)
+    where owner = me and coll in ('stops','customers') and jsonb_typeof(data->'shareWith') = 'array' and data->'shareWith' ? who::text;
+  get diagnostics n = row_count;
+  return n;
+end $f$;
+revoke all on function public.stop_sharing(uuid) from public, anon;
+grant execute on function public.stop_sharing(uuid) to authenticated;
+
+-- A teammate removes one shared record from their own dashboard. It stays with its owner.
+create or replace function public.leave_shared(rec_owner uuid, rec_coll text, rec_id text) returns void language sql security definer set search_path to '' as $f$
+  update public.records set data = jsonb_set(data,'{shareWith}',(data->'shareWith') - auth.uid()::text)
+    where owner = rec_owner and coll = rec_coll and id = rec_id and coll in ('stops','customers') and auth.uid() is not null and data->'shareWith' ? auth.uid()::text;
+$f$;
+revoke all on function public.leave_shared(uuid,text,text) from public, anon;
+grant execute on function public.leave_shared(uuid,text,text) to authenticated;
