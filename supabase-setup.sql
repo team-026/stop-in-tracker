@@ -118,3 +118,31 @@ begin
   return new;
 end $b$;
 create or replace trigger records_keep_owner before update on public.records for each row execute function public.records_keep_owner();
+
+-- Someone a record is shared with can add to it, but can't remove or change what others logged, and can't touch the owner's follow-up schedule.
+create or replace function public.records_keep_logs() returns trigger language plpgsql set search_path to '' as $function$
+declare me text := auth.uid()::text; k text; o jsonb; n jsonb; merged jsonb;
+begin
+  if me is null or old.owner::text = me or new.coll not in ('stops','customers') or jsonb_typeof(new.data) <> 'object' then return new; end if;
+  foreach k in array array['history','siteVisits','touches'] loop
+    o := case when jsonb_typeof(old.data->k)='array' then old.data->k else '[]'::jsonb end;
+    n := case when jsonb_typeof(new.data->k)='array' then new.data->k else '[]'::jsonb end;
+    if o = n or (o = '[]'::jsonb and n = '[]'::jsonb) then continue; end if;
+    select coalesce(jsonb_agg(e order by g, i),'[]'::jsonb) into merged from (
+      -- what they sent: untouched entries, their own, and unsigned lines such as status changes
+      select e, 0 g, i from jsonb_array_elements(n) with ordinality x(e,i)
+        where e in (select jsonb_array_elements(o)) or coalesce(e->>'byId',me) = me
+      union all
+      -- what others logged and is missing from what they sent
+      select e, 1 g, i from jsonb_array_elements(o) with ordinality x(e,i)
+        where coalesce(e->>'byId','') <> me and e not in (select jsonb_array_elements(n))
+    ) z;
+    new.data := jsonb_set(new.data, array[k], merged);
+  end loop;
+  foreach k in array array['nextFollow','followEvery','followStart','followAuto','followTitle','followType','followCat','followContact','followNote'] loop
+    if old.data ? k then new.data := jsonb_set(new.data, array[k], old.data->k); else new.data := new.data - k; end if;
+  end loop;
+  return new;
+end $function$;
+drop trigger if exists records_keep_logs on public.records;
+create trigger records_keep_logs before update on public.records for each row execute function public.records_keep_logs();
