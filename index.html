@@ -1645,6 +1645,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 #arrWrap .arrsw input{flex:none;width:18px;height:18px;margin:0}
 .mreplab{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;font-weight:600;white-space:nowrap}
 .mreplab select{width:auto;min-width:150px;max-width:220px;height:36px;padding-top:4px;padding-bottom:4px}
+#mViewWrap{gap:8px 14px!important}#mViewWrap>b{font-size:13.5px}.mviewseg{display:flex;gap:6px;flex:1;max-width:420px}.mviewseg button{flex:1;min-height:42px;margin:0}
+.leaflet-control-layers-base label{min-height:34px;margin:0!important}
 #mmWrap .mmtxt{font-size:13.5px}#mmWrap ol{margin:0;padding:0 6px 8px 24px;font-size:12.5px;line-height:1.5}
 .arrhow{font-size:13px}
 #arrWrap .arrhow[open]{flex:1;min-width:0}#mmWrap .arrhow[open]{flex:1 1 100%}
@@ -2443,13 +2445,13 @@ label.l,.sitecalls label,.kpi span,th{color:#4f4e48!important}
   <!-- MAP -->
   <section class="wrap" data-v="map" hidden>
     <div class="filters"><input id="mq" type="search" placeholder="Search sites" aria-label="Search sites"><select id="mStatus" aria-label="Status" hidden></select><details class="mstat" id="mStatDD"><summary id="mStatSum">All statuses</summary><div class="mstatbox" id="mStatBox"></div></details></div>
-    <div class="mbar"><button type="button" id="planBtn" class="primary">🗓 Plan my day</button><button type="button" id="mtoolsBtn" aria-expanded="false" aria-controls="mtoolsBox">🧰 Map tools<span class="muted" style="font-weight:500" id="mtoolsSub"> · territory, rep filter, My Maps</span></button></div>
+    <div class="mbar"><button type="button" id="planBtn" class="primary">🗓 Plan my day</button><button type="button" id="mtoolsBtn" aria-expanded="false" aria-controls="mtoolsBox">🧰 Map tools<span class="muted" style="font-weight:500" id="mtoolsSub"> · satellite, territory, rep filter</span></button></div>
     <div class="mtools" id="mSearchBar">
       <div class="acwrap" style="flex:1;min-width:200px"><input id="mapSearch" type="search" autocomplete="off" placeholder="Search an address to drop a pin" aria-label="Search an address"><div id="mapSearchRes" class="acbox" hidden></div></div>
       <button type="button" id="dropMode" class="small" aria-pressed="false" title="When ticked, tapping the map drops a pin">☐ Drop pins</button>
       <div class="hint" id="mapSearchMsg" style="width:100%;margin:0"></div>
     </div>
-    <div id="mtoolsBox" hidden><div class="card pad mtools" id="terrCard"></div><div class="card pad mtools" id="arrWrap"><label class="arrsw"><input type="checkbox" id="arrToggle" checked><b>📍 Arrival pop-up</b></label><details class="arrhow"><summary>How</summary><div class="muted">When your live location (the map’s locate button) shows you’ve arrived at a site, its contact and a quick snapshot pop up. Every time you arrive or go by, and it closes once you leave.</div></details></div><div class="card pad mtools" id="mRepWrap"><label class="mreplab">Show one rep’s sites<select id="mRep" aria-label="Rep"></select></label></div><div class="card pad mtools" id="mmWrap"><span class="mmtxt"><b>Want streets and satellite?</b> Google My Maps is free.</span><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details class="arrhow"><summary>How</summary><ol>
+    <div id="mtoolsBox" hidden><div class="card pad mtools" id="mViewWrap"><b id="mViewLab">Map view</b><div class="mviewseg" id="mView" role="group" aria-labelledby="mViewLab"><button type="button" data-mview="Mapbox streets" aria-pressed="false">Streets</button><button type="button" data-mview="Mapbox satellite" aria-pressed="false">Satellite</button><button type="button" data-mview="Light (CARTO)" aria-pressed="false">Light</button></div></div><div class="card pad mtools" id="terrCard"></div><div class="card pad mtools" id="arrWrap"><label class="arrsw"><input type="checkbox" id="arrToggle" checked><b>📍 Arrival pop-up</b></label><details class="arrhow"><summary>How</summary><div class="muted">When your live location (the map’s locate button) shows you’ve arrived at a site, its contact and a quick snapshot pop up. Every time you arrive or go by, and it closes once you leave.</div></details></div><div class="card pad mtools" id="mRepWrap"><label class="mreplab">Show one rep’s sites<select id="mRep" aria-label="Rep"></select></label></div><div class="card pad mtools" id="mmWrap"><span class="mmtxt"><b>Google My Maps</b> Download your sites to use there.</span><button type="button" class="small primary" id="myMapsBtn">Download for Google My Maps</button><details class="arrhow"><summary>How</summary><ol>
 <li>Go to google.com/mymaps and tap <b>Create a new map</b>.</li><li>In the first layer tap <b>Import</b> and choose the downloaded file.</li><li>Pick <b>Location</b> as the column for the pin and <b>Company</b> as the title.</li><li>Set <b>Base map</b> to <b>Satellite</b>. Use <b>Style</b> to colour pins by Rep or Status.</li><li>To update later, delete the layer and import a fresh download.</li></ol></details></div>
 </div>
     <div class="mapwrap">
@@ -3419,7 +3421,7 @@ function mapErr(what,err){const n=$('#mapErr');if(n){n.hidden=false;n.textConten
 function rMap(){const me=$('#mapErr');if(me)me.hidden=true;
   repOpts($('#mRep'),'<option value="">All reps</option><option value="__none">No rep yet</option>',$('#mRep').value);
   const q=$('#mq').value.trim().toLowerCase(),list=sorted(S.stops.filter(s=>match(s,q,$('#mRep').value,'')&&mStatOk(s)));
-  {const rv=$('#mRep').value,sub=$('#mtoolsSub');if(sub)sub.textContent=rv?' · Rep: '+(rv==='__none'?'No rep yet':rv):' · territory, rep filter, My Maps'}
+  {const rv=$('#mRep').value,sub=$('#mtoolsSub');if(sub)sub.textContent=rv?' · Rep: '+(rv==='__none'?'No rep yet':rv):' · satellite, territory, rep filter'}
   $('#legend').innerHTML=Object.values(URG).map(([c,t])=>`<span class="lg"><i style="background:${c}"></i>${t}</span>`).join('')+'<span class="lg muted">Hollow = to visit / watching</span><span class="lg">⚑ Flag = needs attention (same colours)</span><span class="lg muted">Pin size = customer priority (big High, medium, small Low)</span><span class="lg muted">Small Z = dormant</span>';
   const msites=[];{const seen=new Set();for(const x of list){const k=siteOf(x)[0].id;if(!seen.has(k)){seen.add(k);const m=siteOf(x);msites.push({s:list.find(y=>hasPin(y)&&m.includes(y))||x,m})}}}
   $('#mapList').innerHTML=!mlOpen()?'':msites.length?msites.map(({s,m})=>{const on=m.some(x=>S.route.has(x.id)),nx=m.filter(isOpen).map(x=>x.nextFollow).filter(Boolean).sort()[0]||'';return `<div class="mapcard${on?' sel':''}"><input type="checkbox" data-route="${esc(s.id)}" ${on?'checked':''} aria-label="Add ${esc(coList(m))} to route">
@@ -5246,8 +5248,14 @@ const street=mb('streets-v12'),sat=mb('satellite-streets-v12'),light=L.tileLayer
 let saved='Mapbox streets';try{saved=localStorage.getItem('stopInTracker.basemap')||saved}catch{}
 const bases={'Mapbox streets':street,'Mapbox satellite':sat,'Light (CARTO)':light};(bases[saved]||street).addTo(map);
 L.control.layers(bases,null,{position:'topright',collapsed:false}).addTo(map);
-map.on('baselayerchange',e=>{try{localStorage.setItem('stopInTracker.basemap',e.name)}catch{}});
-let errs=0,ok=0;[street,sat].forEach(t=>{t.on('tileload',()=>{ok++});t.on('tileerror',()=>{if(++errs>=6&&!ok&&map.hasLayer(t)){map.removeLayer(t);light.addTo(map);toast('Mapbox map didn’t load, so the light map is showing instead')}})});
+let auto=false; // true while the light map stands in for one that didn't load: not Rick's pick, so it isn't remembered
+const mark=()=>document.querySelectorAll('[data-mview]').forEach(x=>{const on=map.hasLayer(bases[x.dataset.mview]);x.setAttribute('aria-pressed',on);x.classList.toggle('primary',on)});
+map.on('baselayerchange',e=>{if(!auto)try{localStorage.setItem('stopInTracker.basemap',e.name)}catch{}mark()});
+$('#mView').onclick=e=>{const x=e.target.closest('[data-mview]');if(!x)return;const l=bases[x.dataset.mview];if(map.hasLayer(l))return;Object.values(bases).forEach(o=>{if(o!==l&&map.hasLayer(o))map.removeLayer(o)});l.addTo(map)};
+// each try starts from zero, so an earlier bad moment (no signal) can't throw out the next pick
+[[street,'street'],[sat,'satellite']].forEach(([t,n])=>{let errs=0,ok=0;t.on('add',()=>{errs=ok=0});t.on('tileload',()=>{ok++});t.on('tileerror',()=>{errs++});
+  t.on('load',()=>setTimeout(()=>{if(!errs||ok||!map.hasLayer(t))return;auto=true;map.removeLayer(t);light.addTo(map);auto=false;toast('The '+n+' map didn’t load, so the light map is showing. Check your signal and tap '+(n==='street'?'Streets':'Satellite')+' again.')},0))});
+mark();
 let lerr=0,lok=0;light.on('tileload',()=>{lok++;if(noTiles){noTiles=false;drawTowns()}});light.on('tileerror',()=>{if(++lerr>=6&&!lok&&!noTiles){noTiles=true;drawTowns()}});})();
 map.on('click',e=>{if(!picking)return;if(S.swPick){const la=+e.latlng.lat.toFixed(6),ln=+e.latlng.lng.toFixed(6);endPick();swSetPin({lat:la,lng:ln},'Pin placed from the map.');return}$('#f-pin').value=e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5);$('#f-pin').dataset.auto='';endPick();setFind();edFillAddr()});
 
@@ -6916,7 +6924,7 @@ const BGS=[
   document.addEventListener('change',function(e){if(e.target.id==='abView')setTimeout(adopt,60)});
   setInterval(adopt,2500);adopt();window.__flowR(view());document.documentElement.classList.add('fready');
 })();
-</script><script>window.__BUILD__="20261224004056";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
+</script><script>window.__BUILD__="20261227180930";</script><script>/* Auto-update: when a new version of the site is published, every open copy (browser tabs and the installed app)
    reloads itself to pick it up. It never reloads while a window or form is open or something is being typed;
    it waits for a safe moment, or the person can tap "Refresh now". */
 (function(){
