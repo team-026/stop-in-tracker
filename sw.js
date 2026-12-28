@@ -1,9 +1,10 @@
-/* SiteLine service worker: lets the site install as an app and open without signal.
-   The page is fetched fresh when online (network first); data always goes straight to the database. */
-var CACHE='siteline-v1',SHELL=['./','./index.html','./manifest.webmanifest','./siteline-192.png','./siteline-512.png','./siteline-touch-180.png','./favicon.svg'];
+/* Opens SiteLine without signal. The page is fetched fresh when online; files under assets/ never change, so they come from the device.
+   Your records always go straight to the database and are never kept here. */
+var PRE="siteline-app-",CACHE=PRE+"20261228160747",SHELL=["./", "./manifest.webmanifest", "./siteline-192.png", "./favicon.svg", "./assets/MenuBottomSheet-lbl3XqgD.js", "./assets/MenuBottomSheetActionList-P3ixawuZ.js", "./assets/SwipeActionsLayer-CmAVzyyr.js", "./assets/Tooltip-niD1DbSQ.js", "./assets/cutText-oiBgE0Ce.js", "./assets/drag-measure-D066T3Uo.js", "./assets/index-BraY9QZZ.js", "./assets/index-D1dPLA0r.css", "./assets/layout-fetched-DJgCrMw0.js", "./assets/measure-JiGlAqJu.js", "./assets/rolldown-runtime-BLXQ4ufn.js", "./assets/useTooltip-P2ZiM2JM.js"];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL)}).then(function(){return self.skipWaiting()}))});
-self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==CACHE}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
-self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
-  if(/version\.json/.test(r.url))return; /* update checks always go to the network */
-  var nav=r.mode==='navigate'||/\/(index\.html)?$/.test(new URL(r.url).pathname);
-  e.respondWith((nav?fetch(r.url,{cache:'no-cache',credentials:'same-origin'}):fetch(r)).then(function(res){if(res.ok){var cp=res.clone();caches.open(CACHE).then(function(c){c.put(r,cp)})}return res}).catch(function(){return caches.match(r).then(function(m){return m||caches.match('./index.html')})}))});
+self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return (x.indexOf(PRE)===0||x==='siteline-v1')&&x!==CACHE}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
+self.addEventListener('fetch',function(e){var r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||/version\.json/.test(u.pathname))return;
+  var keep=function(s){if(s.ok&&s.status===200){var c=s.clone();e.waitUntil(caches.open(CACHE).then(function(k){return k.put(r,c)}))}return s};
+  if(/\/assets\//.test(u.pathname))return e.respondWith(caches.open(CACHE).then(function(c){return c.match(r)}).then(function(m){return m||fetch(r).then(keep)}));
+  var nav=r.mode==='navigate';
+  e.respondWith((nav?fetch(r.url,{cache:'no-cache',credentials:'same-origin'}):fetch(r)).then(keep).catch(function(){return caches.open(CACHE).then(function(c){return c.match(r).then(function(m){return m||(nav?c.match('./'):Response.error())})})}))});
